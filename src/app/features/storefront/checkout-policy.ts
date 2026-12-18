@@ -1,0 +1,94 @@
+import { CartLine, QuoteResponse, QuoteRequest, CodOrderRequest } from './storefront.models';
+
+export const checkoutKey = (items: CartLine[]) =>
+  JSON.stringify(
+    [...items]
+      .sort((a, b) => a.productId - b.productId)
+      .map(({ slug, productId, quantity }) => [slug, productId, quantity]),
+  );
+export function normalPhone(value: string): string {
+  const digits = value
+    .replace(/[٠-٩۰-۹]/g, (c) => String(c.charCodeAt(0) % 16))
+    .replace(/[ ()-]/g, '');
+  return digits.startsWith('+20')
+    ? '0' + digits.slice(3)
+    : digits.startsWith('0020')
+      ? '0' + digits.slice(4)
+      : digits;
+}
+export interface Contact {
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  shippingCity: string;
+  shippingAddress: string;
+}
+const textOk = (s: string, min: number, max: number) =>
+  s.trim().length >= min && s.trim().length <= max && !/[\u0000-\u001f\u007f]/.test(s);
+export function contactValid(c: Contact): boolean {
+  return (
+    textOk(c.customerName, 2, 160) &&
+    textOk(c.customerPhone, 1, 40) &&
+    /^01[0-9]{9}$/.test(normalPhone(c.customerPhone)) &&
+    (!c.customerEmail.trim() ||
+      (textOk(c.customerEmail, 1, 254) &&
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.customerEmail.trim()))) &&
+    textOk(c.shippingCity, 2, 100) &&
+    textOk(c.shippingAddress.replace(/[\r\n]+/g, ' '), 8, 500)
+  );
+}
+const amount = (n: unknown): n is number =>
+  typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 2147483647;
+export function quoteValid(q: QuoteResponse, request: QuoteRequest): boolean {
+  return (
+    !!q &&
+    q.country === 'EG' &&
+    q.currency === 'EGP' &&
+    q.minorUnitExponent === 2 &&
+    q.taxInclusive === true &&
+    q.governorate === request.governorate &&
+    Array.isArray(q.lines) &&
+    checkoutKey(q.lines) === checkoutKey(request.items) &&
+    q.lines.every(
+      (l) =>
+        amount(l.unitPriceMinor) &&
+        l.unitPriceMinor > 0 &&
+        amount(l.lineTotalMinor) &&
+        l.lineTotalMinor === l.unitPriceMinor * l.quantity,
+    ) &&
+    amount(q.subtotalMinor) &&
+    amount(q.shippingMinor) &&
+    amount(q.totalMinor) &&
+    q.subtotalMinor === q.lines.reduce((sum, l) => sum + l.lineTotalMinor, 0) &&
+    q.totalMinor === q.subtotalMinor + q.shippingMinor
+  );
+}
+export function quoteFingerprint(q: QuoteResponse): string {
+  return JSON.stringify([
+    q.governorate,
+    q.shippingMinor,
+    q.totalMinor,
+    [...q.lines]
+      .sort((a, b) => a.productId - b.productId)
+      .map((l) => [l.productId, l.slug, l.quantity, l.unitPriceMinor]),
+  ]);
+}
+export function orderBody(q: QuoteResponse, request: QuoteRequest, c: Contact): CodOrderRequest {
+  return {
+    items: q.lines.map(({ slug, productId, quantity, unitPriceMinor }) => ({
+      slug,
+      productId,
+      quantity,
+      expectedUnitPriceMinor: unitPriceMinor,
+    })),
+    governorate: q.governorate,
+    locale: request.locale,
+    paymentMethod: 'cod',
+    expectedShippingMinor: q.shippingMinor,
+    customerName: c.customerName.trim(),
+    customerPhone: '+20' + normalPhone(c.customerPhone).slice(1),
+    ...(c.customerEmail.trim() ? { customerEmail: c.customerEmail.trim() } : {}),
+    shippingCity: c.shippingCity.trim(),
+    shippingAddress: c.shippingAddress.replace(/[\r\n]+/g, ' ').trim(),
+  };
+}

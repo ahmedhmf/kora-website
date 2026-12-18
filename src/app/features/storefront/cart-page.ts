@@ -20,6 +20,7 @@ import { CatalogResult, CartLineView, resolveCartLine } from './storefront-cart-
 import { formatEgp } from './storefront-format';
 import { StorefrontLanguage } from './storefront-language';
 import { StorefrontMedia } from './storefront-media';
+import { CheckoutSession } from './checkout-session';
 import { StorefrontSeo } from './storefront-seo';
 
 @Component({
@@ -61,7 +62,32 @@ export class CartPage {
     () => this.availableSubtotal() > CART_MAX_AMOUNT_MINOR,
   );
 
+  protected readonly checkout = inject(CheckoutSession);
+  protected readonly checkoutReady = signal(false);
+  protected readonly eligible = computed(
+    () =>
+      this.cart.count() > 0 && !this.needsAttention() && !this.changed() && !this.exceedsAmount(),
+  );
   constructor() {
+    effect((onCleanup) => {
+      this.reload();
+      if (!this.eligible() || this.checkout.uncertain()) {
+        this.checkoutReady.set(false);
+        return;
+      }
+      this.checkoutReady.set(false);
+      const sub = this.api
+        .governorates()
+        .pipe(timeout(12000))
+        .subscribe({
+          next: (v) =>
+            this.checkoutReady.set(
+              v.country === 'EG' && Array.isArray(v.governorates) && v.governorates.length > 0,
+            ),
+          error: () => this.checkoutReady.set(false),
+        });
+      onCleanup(() => sub.unsubscribe());
+    });
     effect((onCleanup) => {
       this.reload();
       this.cart.identityKey();
@@ -84,14 +110,17 @@ export class CartPage {
         )
         .subscribe(([slug, result]) => {
           // Present each response as it arrives; a slow listing must not block other rows.
-          this.results.update(previous => new Map(previous).set(slug, result));
+          this.results.update((previous) => new Map(previous).set(slug, result));
           untracked(() => {
-            const updates = this.cart.lines().filter(line => line.slug === slug).flatMap((line) => {
-              const view = resolveCartLine(line, result);
-              return view.current
-                ? [{ slug: line.slug, productId: line.productId, snapshot: view.current }]
-                : [];
-            });
+            const updates = this.cart
+              .lines()
+              .filter((line) => line.slug === slug)
+              .flatMap((line) => {
+                const view = resolveCartLine(line, result);
+                return view.current
+                  ? [{ slug: line.slug, productId: line.productId, snapshot: view.current }]
+                  : [];
+              });
             this.cart.refreshSnapshots(updates);
           });
         });

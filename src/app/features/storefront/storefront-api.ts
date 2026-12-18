@@ -1,7 +1,18 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CatalogPage, CatalogQuery, ProductDetail, StoreLocale } from './storefront.models';
+import {
+  CatalogPage,
+  CatalogQuery,
+  ProductDetail,
+  StoreLocale,
+  GovernoratesResponse,
+  QuoteRequest,
+  QuoteResponse,
+  SessionResponse,
+  CodOrderRequest,
+  TrackingResponse,
+} from './storefront.models';
 import { storefrontConfig } from './storefront.config';
 
 export const STOREFRONT_API_BASE = new InjectionToken<string>('Public storefront API base', {
@@ -46,6 +57,7 @@ export function storeError(error: unknown): StoreError {
 export class StorefrontApi {
   private readonly http = inject(HttpClient);
   private readonly base = inject(STOREFRONT_API_BASE).replace(/\/+$/, '');
+  private readonly checkoutUrl = this.base + '/storefront/v1/checkout';
   private readonly productsUrl = this.base + '/storefront/v1/products';
   // No staff credentials, cookies, or SSR transfer-cache of mutable data.
   private readonly options = {
@@ -68,6 +80,36 @@ export class StorefrontApi {
     return this.http.get<ProductDetail>(this.productsUrl + '/' + encodeURIComponent(slug), {
       ...this.options,
       params: new HttpParams().set('locale', locale),
+    });
+  }
+
+  governorates(): Observable<GovernoratesResponse> {
+    return this.http.get<GovernoratesResponse>(this.checkoutUrl + '/governorates', this.options);
+  }
+
+  quote(request: QuoteRequest): Observable<QuoteResponse> {
+    return this.http.post<QuoteResponse>(this.checkoutUrl + '/quote', request, this.options);
+  }
+
+  session(turnstileToken: string): Observable<SessionResponse> {
+    return this.http.post<SessionResponse>(
+      this.checkoutUrl + '/session',
+      { turnstileToken },
+      this.options,
+    );
+  }
+
+  createOrder(token: string, request: CodOrderRequest): Observable<TrackingResponse> {
+    return this.http.post<TrackingResponse>(this.checkoutUrl + '/order', request, {
+      ...this.options,
+      headers: { Authorization: 'Bearer ' + token },
+    });
+  }
+
+  track(token: string): Observable<TrackingResponse> {
+    return this.http.get<TrackingResponse>(this.checkoutUrl + '/order', {
+      ...this.options,
+      headers: { Authorization: 'Bearer ' + token },
     });
   }
 

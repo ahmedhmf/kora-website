@@ -219,6 +219,9 @@ describe('lazy storefront routes', () => {
     await harness.navigateByUrl('/cart');
     http.expectOne(url + '/fixture?locale=ar').flush({ ...product, locale: 'ar', name: 'منتج' });
     harness.detectChanges();
+    http
+      .expectOne('https://test.invalid/api/storefront/v1/checkout/governorates')
+      .flush({}, { status: 404, statusText: 'Disabled' });
     expect(harness.routeNativeElement?.querySelector('.item-name')?.textContent).toContain('منتج');
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
       'noindex, follow',
@@ -270,7 +273,7 @@ describe('lazy storefront routes', () => {
       await harness.navigateByUrl(path);
       expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain(title);
       expect(harness.routeNativeElement?.textContent).toContain(
-        'This service is not available yet.',
+        path === '/checkout' ? 'Your cart is empty' : 'No order available to track',
       );
     }
   });

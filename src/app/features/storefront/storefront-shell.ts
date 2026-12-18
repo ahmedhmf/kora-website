@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { StorefrontLanguage } from './storefront-language';
 import { StorefrontSeo } from './storefront-seo';
+import { CheckoutSession } from './checkout-session';
 import { StorefrontCart } from './storefront-cart';
 
 @Component({
@@ -61,6 +62,9 @@ import { StorefrontCart } from './storefront-cart';
         <span>© KORA</span>
         <nav [attr.aria-label]="lang.pick('Website information', 'معلومات الموقع')">
           <a routerLink="/">{{ lang.pick('KORA website', 'موقع كورا') }}</a>
+          @if (checkout.hasTracking() || checkout.uncertain()) {
+            <a routerLink="/order">{{ lang.pick('Track order', 'تتبع الطلب') }}</a>
+          }
           <a routerLink="/privacy-policy">{{ lang.pick('Privacy policy', 'سياسة الخصوصية') }}</a>
           <a routerLink="/legal-information">{{
             lang.pick('Legal information', 'المعلومات القانونية')
@@ -75,6 +79,7 @@ import { StorefrontCart } from './storefront-cart';
 export class StorefrontShell {
   protected readonly lang = inject(StorefrontLanguage);
   protected readonly cart = inject(StorefrontCart);
+  protected readonly checkout = inject(CheckoutSession);
   protected cartCount(): string {
     return new Intl.NumberFormat(this.lang.locale() === 'ar' ? 'ar-EG' : 'en-EG').format(
       this.cart.count(),

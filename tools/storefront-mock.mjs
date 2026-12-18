@@ -1,4 +1,5 @@
 // Local-only mock. Never served by Angular or bundled in production.
+import { randomBytes, createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 
@@ -109,12 +110,76 @@ function fixture(locale, index) {
   return { summary, detail, media };
 }
 
-createServer((req, res) => {
+const checkoutEnabled = process.env.KORA_MOCK_CHECKOUT === '1';
+const sessions = new Map();
+const checkout = '/storefront/v1/checkout';
+const governorates = ['Cairo', 'Giza'];
+let nextOrder = 1;
+async function body(req) {
+  let raw = '';
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > 20000) throw Error('Body too large');
+  }
+  return JSON.parse(raw);
+}
+function makeQuote(value) {
+  if (
+    !governorates.includes(value.governorate) ||
+    !Array.isArray(value.items) ||
+    !value.items.length ||
+    value.items.length > 10 ||
+    !['en', 'ar'].includes(value.locale)
+  )
+    throw Error('Invalid quote');
+  const ids = new Set();
+  const lines = value.items.map(({ slug, productId, quantity }) => {
+    const index = Number(slug?.split('-')[1]);
+    const detail = definitions[index - 1] && fixture(value.locale, index).detail;
+    const variant = detail?.variants.find((v) => v.productId === productId);
+    if (
+      !detail ||
+      detail.slug !== slug ||
+      !variant ||
+      variant.availability !== 'in_stock' ||
+      !Number.isInteger(quantity) ||
+      quantity < 1 ||
+      quantity > 5 ||
+      ids.has(productId)
+    )
+      throw Error('Unavailable SKU');
+    ids.add(productId);
+    return {
+      slug,
+      productId,
+      quantity,
+      name: detail.name,
+      size: variant.size,
+      color: variant.color,
+      unitPriceMinor: variant.price.amountMinor,
+      lineTotalMinor: variant.price.amountMinor * quantity,
+    };
+  });
+  if (lines.reduce((sum, l) => sum + l.quantity, 0) > 20) throw Error('Cart limit');
+  const subtotalMinor = lines.reduce((sum, l) => sum + l.lineTotalMinor, 0);
+  const shippingMinor = value.governorate === 'Cairo' ? 5000 : 6500;
+  return {
+    country: 'EG',
+    ...money,
+    governorate: value.governorate,
+    lines,
+    subtotalMinor,
+    shippingMinor,
+    totalMinor: subtotalMinor + shippingMinor,
+  };
+}
+createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (origin === 'http://localhost:4200' || origin === 'http://127.0.0.1:4200') {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   }
   res.setHeader('Cache-Control', 'no-store');
   const json = (status, data) => {
@@ -126,8 +191,76 @@ createServer((req, res) => {
     res.end();
     return;
   }
-  if (req.method !== 'GET') return json(405, { message: 'Read-only fixture' });
   const url = new URL(req.url, 'http://localhost');
+  if (url.pathname.startsWith(checkout + '/')) {
+    if (!checkoutEnabled) return json(404, { message: 'Local checkout disabled' });
+    try {
+      if (url.pathname === checkout + '/governorates' && req.method === 'GET')
+        return json(200, { country: 'EG', governorates });
+      if (url.pathname === checkout + '/quote' && req.method === 'POST')
+        return json(200, makeQuote(await body(req)));
+      if (url.pathname === checkout + '/session' && req.method === 'POST') {
+        const { turnstileToken } = await body(req);
+        if (!turnstileToken) return json(400, { message: 'Verification required' });
+        // Local fixture only, no real verification or real orders; never use in production.
+        const checkoutToken = randomBytes(32).toString('base64url'),
+          expiresAt = new Date(Date.now() + 1800000).toISOString();
+        sessions.set(checkoutToken, { expiresAt });
+        return json(201, { checkoutToken, expiresAt });
+      }
+      if (url.pathname === checkout + '/order') {
+        const session = sessions.get(req.headers.authorization?.replace(/^Bearer /, ''));
+        if (!session) return json(404, { message: 'Not found' });
+        if (req.method === 'GET')
+          return session.order ? json(200, session.order) : json(404, { message: 'Not found' });
+        if (req.method === 'POST') {
+          const value = await body(req),
+            hash = createHash('sha256').update(JSON.stringify(value)).digest('hex');
+          if (session.order)
+            return hash === session.hash
+              ? json(201, session.order)
+              : json(409, { message: 'Conflict' });
+          if (Date.parse(session.expiresAt) <= Date.now()) return json(404, { message: 'Expired' });
+          const q = makeQuote(value);
+          if (
+            value.paymentMethod !== 'cod' ||
+            q.shippingMinor !== value.expectedShippingMinor ||
+            q.lines.some(
+              (l) =>
+                value.items.find((i) => i.productId === l.productId)?.expectedUnitPriceMinor !==
+                l.unitPriceMinor,
+            )
+          )
+            return json(409, { message: 'Quote changed' });
+          const phoneHash = createHash('sha256').update(String(value.customerPhone)).digest('hex');
+          if ([...sessions.values()].some((s) => s.order && s.phoneHash === phoneHash))
+            return json(409, { message: 'Active order' });
+          const createdAt = new Date().toISOString();
+          const { country, governorate, ...amounts } = q;
+          session.order = {
+            ...amounts,
+            orderNumber: 'KORA-' + String(nextOrder++).padStart(7, '0'),
+            status: 'confirmed',
+            paymentMethod: 'cod',
+            paymentStatus: 'pending',
+            createdAt,
+            trackingExpiresAt: new Date(Date.now() + 90 * 86400000).toISOString(),
+            reservationExpiresAt: null,
+            shipmentStatus: null,
+            courier: null,
+            trackingNumber: null,
+          };
+          session.hash = hash;
+          session.phoneHash = phoneHash;
+          return json(201, session.order);
+        }
+      }
+      return json(404, { message: 'Not found' });
+    } catch {
+      return json(409, { message: 'Local fixture rejected request' });
+    }
+  }
+  if (req.method !== 'GET') return json(405, { message: 'Read-only fixture' });
   const locale = url.searchParams.get('locale') ?? 'en';
   if (!['en', 'ar'].includes(locale)) return json(400, { message: 'Invalid locale' });
   const products = definitions.map((_, i) => fixture(locale, i + 1));
@@ -164,5 +297,9 @@ createServer((req, res) => {
   }
   return json(404, { message: 'Not available in local fixture' });
 }).listen(3000, 'localhost', () =>
-  console.log('Local KORA fixture API: http://localhost:3000 (no checkout or real data)'),
+  console.log(
+    'Local KORA fixture API: http://localhost:3000 (synthetic data only; checkout ' +
+      (checkoutEnabled ? 'enabled' : 'disabled') +
+      ')',
+  ),
 );

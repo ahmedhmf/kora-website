@@ -1,0 +1,326 @@
+<section class="checkout">
+  <header class="heading">
+    <div>
+      <a routerLink="/cart">{{ lang.pick('Back to cart', 'العودة للسلة') }}</a>
+      <h1>{{ lang.pick('Checkout', 'إتمام الطلب') }}</h1>
+      <p>
+        {{
+          lang.pick(
+            'Delivery within Egypt · Cash on delivery',
+            'التوصيل داخل مصر · الدفع عند الاستلام'
+          )
+        }}
+      </p>
+    </div>
+  </header>
+  @if (session.uncertain()) {
+    <div class="panel" role="status">
+      <h2>{{ lang.pick('We’re checking your order', 'جارٍ التحقق من طلبك') }}</h2>
+      <p>
+        {{
+          lang.pick(
+            'The previous submission may have succeeded. Do not start a new order. Check its status first.',
+            'ربما تم تسجيل طلبك السابق. لا تبدأ طلباً جديداً قبل التحقق من حالته.'
+          )
+        }}
+      </p>
+      <button class="primary" [disabled]="busy() || session.coolingDown()" (click)="recover()">
+        {{ lang.pick('Check order status', 'التحقق من حالة الطلب') }}
+      </button>
+      @if (session.canRetry()) {
+        <button
+          class="secondary"
+          [disabled]="busy() || session.coolingDown()"
+          (click)="retryOrder()"
+        >
+          {{ lang.pick('Retry the same order', 'إعادة إرسال الطلب نفسه') }}
+        </button>
+      }
+      <p>
+        {{
+          lang.pick(
+            'After reloading, the original contact details are not saved and the request cannot be resent. Keep checking here; if unresolved, contact KORA.',
+            'بعد إعادة تحميل الصفحة لا تُحفظ بيانات الاتصال ولا يمكن إعادة إرسال الطلب. تحقق من الحالة أو تواصل مع كورا.'
+          )
+        }}
+      </p>
+      @if (session.issue()) {
+        <p role="alert">{{ errorMessage(session.issue()) }}</p>
+      }
+    </div>
+  } @else if (!cart.count()) {
+    <div class="panel">
+      <h2>{{ lang.pick('Your cart is empty', 'سلتك فارغة') }}</h2>
+      <a class="primary" routerLink="/shop">{{ lang.pick('Explore the shop', 'تصفح المتجر') }}</a>
+    </div>
+  } @else if (regions() === null) {
+    <div class="panel" role="status">
+      {{ lang.pick('Checking delivery availability…', 'جارٍ التحقق من توفر التوصيل…') }}
+    </div>
+  } @else if (!enabled()) {
+    <div class="panel">
+      <h2>{{ lang.pick('Checkout is currently unavailable', 'إتمام الطلب غير متاح حالياً') }}</h2>
+      <p>
+        {{
+          regionError()
+            ? errorMessage(regionError())
+            : lang.pick(
+                'Delivery is not configured at the moment.',
+                'التوصيل غير متاح في الوقت الحالي.'
+              )
+        }}
+      </p>
+      <button class="secondary" [disabled]="session.coolingDown()" (click)="reloadRegions()">
+        {{ lang.pick('Try again', 'حاول مرة أخرى') }}
+      </button>
+    </div>
+  } @else {
+    <form class="layout" (ngSubmit)="place()">
+      <div class="details">
+        <fieldset class="panel" [disabled]="busy()">
+          <legend>{{ lang.pick('Contact details', 'بيانات الاتصال') }}</legend>
+          <div class="fields">
+            <label
+              >{{ lang.pick('Full name', 'الاسم الكامل')
+              }}<input
+                name="name"
+                autocomplete="name"
+                required
+                minlength="2"
+                maxlength="160"
+                [ngModel]="contact().customerName"
+                (ngModelChange)="update('customerName', $event)"
+            /></label>
+            <label
+              >{{ lang.pick('Egyptian mobile number', 'رقم الهاتف المصري')
+              }}<input
+                name="phone"
+                type="tel"
+                dir="ltr"
+                autocomplete="tel"
+                required
+                maxlength="40"
+                placeholder="01XXXXXXXXX"
+                [ngModel]="contact().customerPhone"
+                (ngModelChange)="update('customerPhone', $event)"
+              />
+              @if (phoneInvalid()) {
+                <small role="status">{{
+                  lang.pick(
+                    'Enter an Egyptian mobile number (11 digits).',
+                    'أدخل رقم هاتف مصري مكوناً من 11 رقماً.'
+                  )
+                }}</small>
+              }
+            </label>
+            <label class="wide"
+              >{{ lang.pick('Email (optional)', 'البريد الإلكتروني (اختياري)')
+              }}<input
+                name="email"
+                type="email"
+                dir="ltr"
+                autocomplete="email"
+                maxlength="254"
+                [ngModel]="contact().customerEmail"
+                (ngModelChange)="update('customerEmail', $event)"
+            /></label>
+          </div>
+        </fieldset>
+        <fieldset class="panel" [disabled]="busy()">
+          <legend>{{ lang.pick('Delivery address', 'عنوان التوصيل') }}</legend>
+          <div class="fields">
+            <label
+              >{{ lang.pick('Country', 'الدولة')
+              }}<input disabled [value]="lang.pick('Egypt', 'مصر')"
+            /></label>
+            <label
+              >{{ lang.pick('Governorate', 'المحافظة')
+              }}<select
+                name="governorate"
+                required
+                [ngModel]="governorate()"
+                (ngModelChange)="governorate.set($event)"
+              >
+                <option value="">{{ lang.pick('Select governorate', 'اختر المحافظة') }}</option>
+                @for (region of regions(); track region) {
+                  <option [value]="region">{{ region }}</option>
+                }
+              </select></label
+            >
+            <label class="wide"
+              >{{ lang.pick('City or district', 'المدينة أو المنطقة')
+              }}<input
+                name="city"
+                autocomplete="address-level2"
+                required
+                minlength="2"
+                maxlength="100"
+                [ngModel]="contact().shippingCity"
+                (ngModelChange)="update('shippingCity', $event)"
+            /></label>
+            <label class="wide"
+              >{{ lang.pick('Street, building and apartment', 'الشارع ورقم المبنى والشقة')
+              }}<textarea
+                name="address"
+                autocomplete="street-address"
+                required
+                minlength="8"
+                maxlength="500"
+                rows="3"
+                [ngModel]="contact().shippingAddress"
+                (ngModelChange)="update('shippingAddress', $event)"
+              ></textarea>
+            </label>
+          </div>
+        </fieldset>
+        <div class="panel payment">
+          <h2>{{ lang.pick('Payment', 'الدفع') }}</h2>
+          <strong>{{ lang.pick('Cash on delivery', 'الدفع نقداً عند الاستلام') }}</strong>
+          <p>
+            {{
+              lang.pick(
+                'Pay the full order total when your courier delivers the order. No online payment is taken.',
+                'ادفع إجمالي الطلب للمندوب عند الاستلام. لن يتم خصم أي مبلغ عبر الإنترنت.'
+              )
+            }}
+          </p>
+        </div>
+        <p class="privacy">
+          {{
+            lang.pick(
+              'Your contact and address details are sent to KORA World to fulfil your order.',
+              'تُرسل بيانات الاتصال والعنوان إلى كورا لتنفيذ طلبك.'
+            )
+          }}
+          <a routerLink="/privacy-policy">{{ lang.pick('Privacy policy', 'سياسة الخصوصية') }}</a>
+        </p>
+      </div>
+      <aside class="panel summary">
+        <h2>{{ lang.pick('Order summary', 'ملخص الطلب') }}</h2>
+        @if (quoting()) {
+          <p role="status">
+            {{ lang.pick('Calculating prices and delivery…', 'جارٍ حساب الأسعار والشحن…') }}
+          </p>
+        }
+        @if (quote(); as q) {
+          @for (line of q.lines; track line.productId) {
+            <div class="line">
+              <div>
+                <strong>{{ line.name }}</strong
+                ><small>{{ line.size }} {{ line.color }} · × {{ line.quantity }}</small>
+              </div>
+              <b>{{ money(line.lineTotalMinor) }}</b>
+            </div>
+          }
+          <dl>
+            <div>
+              <dt>{{ lang.pick('Subtotal', 'الإجمالي الفرعي') }}</dt>
+              <dd>{{ money(q.subtotalMinor) }}</dd>
+            </div>
+            <div>
+              <dt>{{ lang.pick('Delivery', 'الشحن') }}</dt>
+              <dd>{{ money(q.shippingMinor) }}</dd>
+            </div>
+            <div class="total">
+              <dt>{{ lang.pick('Total to pay', 'إجمالي المبلغ المستحق') }}</dt>
+              <dd>{{ money(q.totalMinor) }}</dd>
+            </div>
+          </dl>
+          <small>{{
+            lang.pick(
+              'Tax included. Prices and stock are confirmed when your order is placed.',
+              'شامل الضريبة. يتم تأكيد السعر والتوفر عند تسجيل الطلب.'
+            )
+          }}</small>
+          @if (changed()) {
+            <p class="notice" role="alert">
+              {{
+                lang.pick(
+                  'Your prices or delivery fee changed. Review the new total and confirm again.',
+                  'تغيّرت الأسعار أو تكلفة الشحن. راجع الإجمالي الجديد وأكد مرة أخرى.'
+                )
+              }}
+            </p>
+          }
+          <label class="accept"
+            ><input
+              type="checkbox"
+              name="accepted"
+              [disabled]="busy()"
+              [ngModel]="accepted()"
+              (ngModelChange)="accepted.set($event)"
+            />{{
+              lang.pick(
+                'I accept this total and will pay on delivery.',
+                'أوافق على هذا الإجمالي وسأدفع عند الاستلام.'
+              )
+            }}</label
+          >
+          @if (!busy()) {
+            <app-checkout-challenge (token)="challenge.set($event)" />
+          }
+          <button class="primary full" type="submit" [disabled]="!canPlace()">
+            {{
+              busy()
+                ? lang.pick('Placing order…', 'جارٍ تسجيل الطلب…')
+                : lang.pick('Place COD order', 'تأكيد الطلب بالدفع عند الاستلام')
+            }}
+          </button>
+          @if (!canPlace() && !busy()) {
+            <p class="hint">
+              {{
+                lang.pick(
+                  'Complete all required details, accept the total and finish verification to place your order.',
+                  'أكمل البيانات المطلوبة ووافق على الإجمالي وأتم التحقق لتأكيد طلبك.'
+                )
+              }}
+            </p>
+          }
+        } @else if (!quoting()) {
+          <p>
+            {{
+              lang.pick(
+                'Select your governorate to see the current order total.',
+                'اختر المحافظة لعرض إجمالي الطلب الحالي.'
+              )
+            }}
+          </p>
+        }
+        @if (quoteError()) {
+          <p class="notice" role="alert">{{ errorMessage(quoteError()) }}</p>
+          <button
+            type="button"
+            class="secondary"
+            [disabled]="session.coolingDown()"
+            (click)="refresh()"
+          >
+            {{ lang.pick('Refresh quote', 'تحديث الأسعار') }}</button
+          ><a routerLink="/cart">{{ lang.pick('Review cart', 'راجع السلة') }}</a>
+        }
+        @if (session.coolingDown()) {
+          <p class="notice" role="status">
+            {{
+              lang.pick(
+                'Please wait one minute before retrying.',
+                'انتظر دقيقة قبل إعادة المحاولة.'
+              )
+            }}
+          </p>
+        }
+        @if (session.issue()) {
+          <p class="notice" role="alert">{{ errorMessage(session.issue()) }}</p>
+        }
+        @if (!session.storageAvailable()) {
+          <p class="notice">
+            {{
+              lang.pick(
+                'Browser storage is unavailable. Keep this tab open to retain order access.',
+                'تخزين المتصفح غير متاح. أبقِ هذه الصفحة مفتوحة للاحتفاظ بإمكانية متابعة الطلب.'
+              )
+            }}
+          </p>
+        }
+      </aside>
+    </form>
+  }
+</section>

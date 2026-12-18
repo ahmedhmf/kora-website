@@ -1,0 +1,219 @@
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { DestroyRef, Injectable, computed, inject, PLATFORM_ID, signal } from '@angular/core';
+import { firstValueFrom, timeout } from 'rxjs';
+import { StorefrontApi, StoreError, storeError } from './storefront-api';
+import { StorefrontCart } from './storefront-cart';
+import { CodOrderRequest, SessionResponse, TrackingResponse } from './storefront.models';
+
+export const PENDING_KEY = 'kora.checkout.pending.v1';
+export const TRACKING_KEY = 'kora.checkout.tracking.v1';
+interface Credential {
+  token: string;
+  expiresAt: string;
+}
+const validCredential = (v: Credential | null): v is Credential =>
+  !!v && /^[A-Za-z0-9_-]{43}$/.test(v.token) && Number.isFinite(Date.parse(v.expiresAt));
+const live = (v: Credential) => Date.parse(v.expiresAt) > Date.now();
+function validTracking(v: TrackingResponse): boolean {
+  return (
+    !!v &&
+    /^KORA-\d+$/.test(v.orderNumber) &&
+    v.currency === 'EGP' &&
+    v.minorUnitExponent === 2 &&
+    v.taxInclusive === true &&
+    Array.isArray(v.lines) &&
+    v.lines.length > 0 &&
+    Number.isFinite(Date.parse(v.trackingExpiresAt)) &&
+    ['cod', 'prepaid'].includes(v.paymentMethod)
+  );
+}
+
+@Injectable({ providedIn: 'root' })
+export class CheckoutSession {
+  private readonly api = inject(StorefrontApi);
+  private readonly cart = inject(StorefrontCart);
+  private readonly doc = inject(DOCUMENT);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly pending = signal<Credential | null>(null);
+  private readonly tracking = signal<Credential | null>(null);
+  private original: CodOrderRequest | null = null;
+  private definitive: StoreError | null = null;
+  readonly busy = signal(false);
+  readonly coolingDown = signal(false);
+  private cooldownTimer: ReturnType<typeof setTimeout> | undefined;
+  pauseRetries() {
+    this.coolingDown.set(true);
+    clearTimeout(this.cooldownTimer);
+    this.cooldownTimer = setTimeout(() => this.coolingDown.set(false), 60000);
+  }
+  private report(error: StoreError) {
+    this.issue.set(error);
+    if (error === 'rate-limited') this.pauseRetries();
+  }
+  readonly issue = signal<StoreError | null>(null);
+  readonly snapshot = signal<TrackingResponse | null>(null);
+  readonly storageAvailable = signal(true);
+  readonly uncertain = computed(() => !!this.pending());
+  readonly hasTracking = computed(() => !!this.tracking());
+  readonly canRetry = signal(false);
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.cooldownTimer));
+    this.pending.set(this.read(PENDING_KEY));
+    const t = this.read(TRACKING_KEY);
+    if (t && live(t)) this.tracking.set(t);
+    else this.write(TRACKING_KEY, null);
+  }
+  private read(key: string): Credential | null {
+    if (!this.browser) return null;
+    try {
+      const raw = this.doc.defaultView?.sessionStorage.getItem(key);
+      const value = raw ? (JSON.parse(raw) as Credential) : null;
+      return validCredential(value) ? { token: value.token, expiresAt: value.expiresAt } : null;
+    } catch {
+      this.storageAvailable.set(false);
+      return null;
+    }
+  }
+  private write(key: string, value: Credential | null) {
+    if (!this.browser) return;
+    try {
+      if (value) this.doc.defaultView!.sessionStorage.setItem(key, JSON.stringify(value));
+      else this.doc.defaultView!.sessionStorage.removeItem(key);
+    } catch {
+      this.storageAvailable.set(false);
+    }
+  }
+  private remember(value: Credential | null) {
+    this.pending.set(value);
+    this.write(PENDING_KEY, value);
+    if (!value) {
+      this.original = null;
+      this.definitive = null;
+      this.canRetry.set(false);
+    }
+  }
+  private finish(value: TrackingResponse, token: string, consume: boolean) {
+    if (!validTracking(value)) throw new Error('Invalid tracking response');
+    const credential = { token, expiresAt: value.trackingExpiresAt };
+    this.tracking.set(credential);
+    this.write(TRACKING_KEY, credential);
+    // Only the pending submission may consume the cart; manual tracking never does.
+    if (consume) this.cart.consume(value.lines);
+    this.remember(null);
+    this.snapshot.set(value);
+    this.issue.set(null);
+  }
+  async submit(body: CodOrderRequest, challenge: string): Promise<void> {
+    if (this.busy() || this.coolingDown() || this.pending()) return;
+    this.busy.set(true);
+    this.issue.set(null);
+    this.snapshot.set(null);
+    try {
+      const session: SessionResponse = await firstValueFrom(
+        this.api.session(challenge).pipe(timeout(15000)),
+      );
+      const credential = { token: session.checkoutToken, expiresAt: session.expiresAt };
+      if (!validCredential(credential) || !live(credential)) throw new Error('Invalid session');
+      this.original = structuredClone(body);
+      this.definitive = null;
+      this.remember(credential);
+      await this.post();
+    } catch (e) {
+      this.report(storeError(e));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+  private async post() {
+    const current = this.pending(),
+      body = this.original;
+    if (!current || !body) return;
+    this.canRetry.set(false);
+    try {
+      const value = await firstValueFrom(
+        this.api.createOrder(current.token, body).pipe(timeout(20000)),
+      );
+      this.finish(value, current.token, true);
+    } catch (e) {
+      const error = storeError(e);
+      // A definitive server rejection can be released only after checking this exact session.
+      this.definitive = ['invalid', 'conflict', 'unavailable'].includes(error) ? error : null;
+      this.report(error);
+      await this.lookupPending();
+    }
+  }
+  private async lookupPending(): Promise<void> {
+    const current = this.pending();
+    if (!current) return;
+    this.canRetry.set(false);
+    try {
+      const value = await firstValueFrom(this.api.track(current.token).pipe(timeout(15000)));
+      this.finish(value, current.token, true);
+    } catch (e) {
+      const error = storeError(e);
+      if (error === 'unavailable' && (this.definitive || !live(current))) {
+        const reason = this.definitive ?? 'unavailable';
+        this.remember(null);
+        this.issue.set(reason);
+      } else {
+        // A 404 alone while the session is live is ambiguous (order may still be committing).
+        this.canRetry.set(error === 'unavailable' && !!this.original && live(current));
+        if (!this.issue() || error === 'rate-limited') this.report(error);
+      }
+    }
+  }
+  async checkPending() {
+    if (this.busy() || this.coolingDown() || !this.pending()) return;
+    this.busy.set(true);
+    this.issue.set(null);
+    try {
+      await this.lookupPending();
+    } finally {
+      this.busy.set(false);
+    }
+  }
+  async retry() {
+    if (this.busy() || this.coolingDown() || !this.pending() || !this.original) return;
+    this.busy.set(true);
+    this.issue.set(null);
+    try {
+      await this.lookupPending();
+      if (this.canRetry()) await this.post();
+    } finally {
+      this.busy.set(false);
+    }
+  }
+  async refreshTracking() {
+    if (this.busy() || this.coolingDown()) return;
+    if (this.pending()) {
+      await this.checkPending();
+      return;
+    }
+    const current = this.tracking();
+    if (!current) return;
+    this.busy.set(true);
+    this.issue.set(null);
+    try {
+      if (!live(current)) {
+        this.tracking.set(null);
+        this.snapshot.set(null);
+        this.write(TRACKING_KEY, null);
+        this.issue.set('unavailable');
+        return;
+      }
+      const value = await firstValueFrom(this.api.track(current.token).pipe(timeout(15000)));
+      if (!validTracking(value)) throw new Error('Invalid tracking response');
+      this.snapshot.set(value);
+    } catch (e) {
+      this.report(storeError(e));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+  forget() {
+    if (this.pending() || this.busy()) return;
+    this.tracking.set(null);
+    this.snapshot.set(null);
+    this.write(TRACKING_KEY, null);
+  }
+}

@@ -233,14 +233,24 @@
             )
           }}
         </p>
-        <div class="checkout-unavailable" role="status">
-          {{
-            lang.pick(
-              'Online checkout is not available yet.',
-              'إتمام الطلب عبر الإنترنت غير متاح حالياً.'
-            )
-          }}
-        </div>
+        @if (checkout.uncertain()) {
+          <a class="primary" routerLink="/checkout">{{
+            lang.pick('Recover previous order', 'استعادة الطلب السابق')
+          }}</a>
+        } @else if (checkoutReady() && eligible()) {
+          <a class="primary" routerLink="/checkout">{{
+            lang.pick('Proceed to checkout', 'إتمام الطلب')
+          }}</a>
+        } @else {
+          <div class="checkout-unavailable" role="status">
+            {{
+              lang.pick(
+                'Online checkout is not available yet.',
+                'إتمام الطلب عبر الإنترنت غير متاح حالياً.'
+              )
+            }}
+          </div>
+        }
         <a routerLink="/shop" class="primary">{{
           lang.pick('Continue shopping', 'متابعة التسوق')
         }}</a>

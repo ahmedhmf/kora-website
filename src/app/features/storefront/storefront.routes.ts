@@ -21,13 +21,11 @@ export const storefrontRoutes: Routes = [
       },
       {
         path: 'checkout',
-        loadComponent: () => import('./pending-page').then((m) => m.PendingPage),
-        data: { page: 'checkout' },
+        loadComponent: () => import('./checkout-page').then((m) => m.CheckoutPage),
       },
       {
         path: 'order',
-        loadComponent: () => import('./pending-page').then((m) => m.PendingPage),
-        data: { page: 'order' },
+        loadComponent: () => import('./order-page').then((m) => m.OrderPage),
       },
     ],
   },

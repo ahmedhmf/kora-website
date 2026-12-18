@@ -90,6 +90,9 @@ describe('cart page with public API revalidation', () => {
     http.expectOne(url + '/fixture?locale=en').flush(product());
     harness.detectChanges();
     expect(root.querySelector('.summary-total')?.textContent).toContain('1,000.00');
+    http
+      .expectOne('https://test.invalid/api/storefront/v1/checkout/governorates')
+      .flush({}, { status: 404, statusText: 'Disabled' });
     (root.querySelector('.remove') as HTMLButtonElement).click();
     harness.detectChanges();
     expect(cart.count()).toBe(0);
@@ -113,5 +116,10 @@ describe('cart page with public API revalidation', () => {
     expect(root.querySelector('output')?.textContent?.trim()).toBe('٣');
     expect(cart.quoteItems()).toEqual([{ slug: 'fixture', productId: 2, quantity: 3 }]);
     expect(root.querySelector('.cart-count')?.textContent?.trim()).toBe('٣');
+    http
+      .expectOne('https://test.invalid/api/storefront/v1/checkout/governorates')
+      .flush({ country: 'EG', governorates: ['Cairo'] });
+    harness.detectChanges();
+    expect(root.querySelector('a[href="/checkout"]')).not.toBeNull();
   });
 });

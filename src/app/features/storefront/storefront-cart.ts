@@ -182,7 +182,13 @@ export class StorefrontCart {
   }
 
   add(detail: ProductDetail, productId: number, quantity: number): CartMutation {
-    if (!validQuantity(quantity) || !validId(productId) || !detail || !validSlug(detail.slug) || !Array.isArray(detail.variants))
+    if (
+      !validQuantity(quantity) ||
+      !validId(productId) ||
+      !detail ||
+      !validSlug(detail.slug) ||
+      !Array.isArray(detail.variants)
+    )
       return 'invalid';
     const variant = detail.variants.find((v) => v.productId === productId);
     if (!variant || variant.availability !== 'in_stock') return 'unavailable';
@@ -243,6 +249,19 @@ export class StorefrontCart {
       };
     });
     this.commit(next);
+  }
+
+  // Remove only quantities covered by a confirmed order; preserve additions made in another tab.
+  consume(items: CartLine[]): void {
+    this.commit(
+      this.lines().flatMap((line) => {
+        const bought = items.find(
+          (item) => item.productId === line.productId && item.slug === line.slug,
+        );
+        const quantity = line.quantity - (bought?.quantity ?? 0);
+        return quantity > 0 ? [{ ...line, quantity }] : [];
+      }),
+    );
   }
 
   private commit(lines: StoredCartLine[]): void {

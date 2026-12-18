@@ -64,7 +64,7 @@ export interface CatalogPage {
   nextCursor: string | null;
 }
 
-// Checkout v1 contracts, reserved for S3/S4. No checkout HTTP calls are exposed in S1.
+// Public guest checkout v1 contracts.
 export interface CartLine {
   slug: string;
   productId: number;

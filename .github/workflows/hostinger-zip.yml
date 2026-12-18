@@ -35,11 +35,13 @@ jobs:
           cp -a dist/kora-web-site/browser/. hostinger-upload/
           # Angular's public/ PHP endpoints should be copied into the browser
           # output, but ensure the deployable package always contains them.
-          cp public/contact.php public/subscribe.php public/turnstile-sitekey.php hostinger-upload/
+          cp public/contact.php public/subscribe.php public/turnstile-sitekey.php public/checkout-sitekey.php hostinger-upload/
           test -f hostinger-upload/index.html
+          test -f hostinger-upload/index.csr.html
           test -f hostinger-upload/contact.php
           test -f hostinger-upload/subscribe.php
           test -f hostinger-upload/turnstile-sitekey.php
+          test -f hostinger-upload/checkout-sitekey.php
           test -f hostinger-upload/privacy-policy/index.html
           test -f hostinger-upload/legal-information/index.html
           cat > hostinger-upload/.htaccess <<'APACHE'
@@ -47,6 +49,11 @@ jobs:
           DirectoryIndex index.html
           <IfModule mod_rewrite.c>
           RewriteEngine On
+          # Storefront routes are explicitly client-rendered. Never hydrate the
+          # prerendered landing page as a direct shop/cart/checkout/order visit.
+          RewriteCond %{REQUEST_FILENAME} !-f
+          RewriteCond %{REQUEST_FILENAME} !-d
+          RewriteRule ^(shop(/.*)?|cart/?|checkout/?|order/?)$ index.csr.html [L]
           RewriteCond %{REQUEST_FILENAME} !-f
           RewriteCond %{REQUEST_FILENAME} !-d
           RewriteRule ^ index.html [L]

@@ -1,0 +1,260 @@
+<section class="cart-page">
+  <header class="cart-heading">
+    <div>
+      <h1>{{ lang.pick('Your cart', 'سلة التسوق') }}</h1>
+      <p>
+        {{ lang.pick('Items:', 'عدد القطع:') }} <strong>{{ number(cart.count()) }}</strong>
+      </p>
+    </div>
+    <a class="text-link" routerLink="/shop">{{
+      lang.pick('Continue shopping', 'متابعة التسوق')
+    }}</a>
+  </header>
+
+  @if (!cart.persistent()) {
+    <p class="notice" role="status">
+      {{
+        lang.pick(
+          'Your browser could not save the cart. Items will be lost if you reload.',
+          'تعذر حفظ السلة في المتصفح. ستفقد المنتجات عند إعادة تحميل الصفحة.'
+        )
+      }}
+    </p>
+  }
+
+  @if (!views().length) {
+    <div class="empty">
+      <img src="/assets/kora/Logomark.svg" alt="" aria-hidden="true" />
+      <h2>{{ lang.pick('Your cart is empty', 'سلتك فارغة') }}</h2>
+      <p>
+        {{
+          lang.pick(
+            'Explore the KORA collection and add your favorite products.',
+            'اكتشف مجموعة كورا وأضف منتجاتك المفضلة.'
+          )
+        }}
+      </p>
+      <a class="primary" routerLink="/shop">{{ lang.pick('Shop KORA', 'تسوق كورا') }}</a>
+    </div>
+  } @else {
+    <div class="cart-layout">
+      <div class="cart-items" [attr.aria-busy]="checking()">
+        <div class="list-head">
+          <h2>{{ lang.pick('Products', 'المنتجات') }}</h2>
+          <button
+            type="button"
+            class="text-link refresh"
+            (click)="refresh()"
+            [disabled]="checking()"
+          >
+            {{
+              checking()
+                ? lang.pick('Checking…', 'جارٍ التحقق…')
+                : lang.pick('Refresh prices & stock', 'تحديث الأسعار والتوفر')
+            }}
+          </button>
+        </div>
+        @for (view of views(); track view.line.productId) {
+          <article class="cart-item">
+            <a
+              class="item-image"
+              [routerLink]="['/shop', view.line.slug]"
+              [attr.aria-label]="name(view)"
+            >
+              <app-store-media [path]="image(view)" />
+            </a>
+            <div class="item-main">
+              <a class="item-name" [routerLink]="['/shop', view.line.slug]" dir="auto">{{
+                name(view)
+              }}</a>
+              @if (size(view) !== null || color(view) !== null) {
+                <p class="variant">
+                  @if (size(view) !== null) {
+                    <span
+                      >{{ lang.pick('Size:', 'المقاس:') }} <bdi>{{ size(view) }}</bdi></span
+                    >
+                  }
+                  @if (color(view) !== null) {
+                    <span
+                      >{{ lang.pick('Color:', 'اللون:') }} <bdi>{{ color(view) }}</bdi></span
+                    >
+                  }
+                </p>
+              }
+              @if (view.current; as current) {
+                <p class="unit-price">
+                  {{ money(current.unitPriceMinor) }} <span>{{ lang.pick('each', 'للقطعة') }}</span>
+                </p>
+              } @else if (view.line.snapshot; as saved) {
+                <p class="unit-price provisional">
+                  {{ lang.pick('Last seen:', 'آخر سعر:') }} {{ money(saved.unitPriceMinor) }}
+                </p>
+              }
+              <p class="stock" [class.ready]="view.status === 'ready'" role="status">
+                <span aria-hidden="true"></span>{{ status(view) }}
+              </p>
+              @if (view.priceChanged && view.line.snapshot; as saved) {
+                <p class="price-change" role="status">
+                  {{ lang.pick('Price changed from', 'تغير السعر من') }}
+                  <del>{{ money(saved.unitPriceMinor) }}</del> {{ lang.pick('to', 'إلى') }}
+                  <strong>{{ money(view.current!.unitPriceMinor) }}</strong>
+                </p>
+              }
+              <div class="item-controls">
+                <div
+                  class="stepper"
+                  role="group"
+                  [attr.aria-label]="lang.pick('Quantity:', 'الكمية:') + ' ' + name(view)"
+                >
+                  <button
+                    type="button"
+                    [disabled]="view.line.quantity <= 1"
+                    [attr.aria-label]="lang.pick('Decrease quantity', 'تقليل الكمية')"
+                    (click)="change(view, -1)"
+                  >
+                    −
+                  </button>
+                  <output aria-live="polite">{{ number(view.line.quantity) }}</output>
+                  <button
+                    type="button"
+                    [disabled]="view.status !== 'ready' || cart.count() >= maxItems"
+                    [attr.aria-label]="lang.pick('Increase quantity', 'زيادة الكمية')"
+                    (click)="change(view, 1)"
+                  >
+                    +
+                  </button>
+                </div>
+                <button
+                  class="remove"
+                  type="button"
+                  (click)="cart.remove(view.line.productId)"
+                  [attr.aria-label]="lang.pick('Remove', 'إزالة') + ' ' + name(view)"
+                >
+                  {{ lang.pick('Remove', 'إزالة') }}
+                </button>
+              </div>
+            </div>
+            <div class="line-total">
+              @if (view.status === 'ready' && view.current) {
+                <span>{{ lang.pick('Item total', 'إجمالي المنتج') }}</span>
+                <strong>{{ money(view.current.unitPriceMinor * view.line.quantity) }}</strong>
+              } @else {
+                <span>{{ lang.pick('Not included', 'غير مشمول') }}</span>
+                <strong>—</strong>
+              }
+            </div>
+          </article>
+        }
+        @if (changed()) {
+          <div class="notice price-notice">
+            <p>
+              {{
+                lang.pick(
+                  'Some prices have changed. Review the current prices before continuing.',
+                  'تغيرت بعض الأسعار. راجع الأسعار الحالية قبل المتابعة.'
+                )
+              }}
+            </p>
+            <button type="button" class="primary" (click)="acceptPrices()">
+              {{ lang.pick('Accept updated prices', 'قبول الأسعار المحدثة') }}
+            </button>
+          </div>
+        }
+      </div>
+      <aside class="summary" [attr.aria-label]="lang.pick('Order summary', 'ملخص الطلب')">
+        <h2>{{ lang.pick('Order summary', 'ملخص الطلب') }}</h2>
+        <dl>
+          <div>
+            <dt>{{ lang.pick('Items in cart', 'القطع في السلة') }}</dt>
+            <dd>{{ number(cart.count()) }}</dd>
+          </div>
+          <div>
+            <dt>{{ lang.pick('Shipping', 'الشحن') }}</dt>
+            <dd>{{ lang.pick('Calculated at checkout', 'يحسب عند إتمام الطلب') }}</dd>
+          </div>
+          <div class="summary-total">
+            <dt>
+              {{
+                needsAttention()
+                  ? lang.pick('Available items subtotal', 'إجمالي المنتجات المتاحة')
+                  : lang.pick('Subtotal', 'الإجمالي الفرعي')
+              }}
+            </dt>
+            <dd aria-live="polite">{{ hasAvailable() ? money(availableSubtotal()) : '—' }}</dd>
+          </div>
+        </dl>
+        <p class="tax">
+          {{
+            lang.pick(
+              'Prices include tax. Shipping is not included.',
+              'الأسعار شاملة الضريبة ولا تشمل الشحن.'
+            )
+          }}
+        </p>
+        @if (checking()) {
+          <p class="notice" role="status">
+            {{ lang.pick('Checking the cart against KORA World…', 'جارٍ التحقق من السلة…') }}
+          </p>
+        } @else if (needsAttention()) {
+          <p class="notice" role="status">
+            {{
+              lang.pick(
+                'Unavailable or unverified items are excluded from the subtotal. Remove them or refresh to check again.',
+                'المنتجات غير المتاحة أو غير المؤكدة مستبعدة من الإجمالي. أزلها أو حدّث السلة للتحقق مرة أخرى.'
+              )
+            }}
+          </p>
+        }
+        @if (exceedsAmount()) {
+          <p class="notice" role="alert">
+            {{
+              lang.pick(
+                'The subtotal exceeds the allowed order value. Reduce quantities.',
+                'يتجاوز الإجمالي قيمة الطلب المسموح بها. قلّل الكميات.'
+              )
+            }}
+          </p>
+        }
+        @if (cart.count() >= maxItems || cart.lines().length >= maxLines) {
+          <p class="notice">
+            {{
+              lang.pick(
+                'Cart limit: up to 20 items across 10 different variants.',
+                'الحد الأقصى للسلة 20 قطعة من 10 خيارات مختلفة.'
+              )
+            }}
+          </p>
+        }
+        <p class="availability-note">
+          {{
+            lang.pick(
+              'Items in your cart are not reserved. Final prices and quantities are confirmed at checkout.',
+              'المنتجات في السلة غير محجوزة. يتم تأكيد الأسعار والكميات النهائية عند إتمام الطلب.'
+            )
+          }}
+        </p>
+        @if (checkout.uncertain()) {
+          <a class="primary" routerLink="/checkout">{{
+            lang.pick('Recover previous order', 'استعادة الطلب السابق')
+          }}</a>
+        } @else if (checkoutReady() && eligible()) {
+          <a class="primary" routerLink="/checkout">{{
+            lang.pick('Proceed to checkout', 'إتمام الطلب')
+          }}</a>
+        } @else {
+          <div class="checkout-unavailable" role="status">
+            {{
+              lang.pick(
+                'Online checkout is not available yet.',
+                'إتمام الطلب عبر الإنترنت غير متاح حالياً.'
+              )
+            }}
+          </div>
+        }
+        <a routerLink="/shop" class="primary">{{
+          lang.pick('Continue shopping', 'متابعة التسوق')
+        }}</a>
+      </aside>
+    </div>
+  }
+</section>

@@ -1,0 +1,248 @@
+import { Component, effect, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { CheckoutSession } from './checkout-session';
+import { StorefrontLanguage } from './storefront-language';
+import { StorefrontSeo } from './storefront-seo';
+import { formatEgp } from './storefront-format';
+
+@Component({
+  selector: 'app-order-page',
+  imports: [RouterLink],
+  styleUrl: './checkout-page.scss',
+  template: ` <section class="checkout">
+    <header class="heading">
+      <h1>{{ lang.pick('Order tracking', 'تتبع الطلب') }}</h1>
+    </header>
+    @if (session.uncertain()) {
+      <div class="panel">
+        <h2>{{ lang.pick('Order status not yet verified', 'لم يتم التحقق من حالة الطلب بعد') }}</h2>
+        <p>
+          {{
+            lang.pick(
+              'Do not create a new order. Return to checkout to recover the existing submission.',
+              'لا تبدأ طلباً جديداً. عد إلى إتمام الطلب للتحقق من الطلب السابق.'
+            )
+          }}
+        </p>
+        <a class="primary" routerLink="/checkout">{{
+          lang.pick('Recover order', 'استعادة الطلب')
+        }}</a>
+      </div>
+    } @else if (session.snapshot(); as order) {
+      <div class="layout">
+        <div class="details">
+          <div class="panel">
+            <p>{{ lang.pick('Order number', 'رقم الطلب') }}</p>
+            <h2 dir="ltr">{{ order.orderNumber }}</h2>
+            <h2>{{ status(order.status) }}</h2>
+            @if (
+              order.status === 'confirmed' &&
+              order.paymentMethod === 'cod' &&
+              order.paymentStatus === 'pending'
+            ) {
+              <p>
+                {{
+                  lang.pick(
+                    'Your order is confirmed. Payment is due on delivery; no online payment has been taken.',
+                    'تم تأكيد طلبك. الدفع عند الاستلام، ولم يتم خصم أي مبلغ عبر الإنترنت.'
+                  )
+                }}
+              </p>
+            }
+            <dl>
+              <div>
+                <dt>{{ lang.pick('Payment method', 'طريقة الدفع') }}</dt>
+                <dd>
+                  {{
+                    order.paymentMethod === 'cod'
+                      ? lang.pick('Cash on delivery', 'الدفع عند الاستلام')
+                      : lang.pick('Prepaid', 'دفع مسبق')
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt>{{ lang.pick('Payment status', 'حالة الدفع') }}</dt>
+                <dd>{{ status(order.paymentStatus) }}</dd>
+              </div>
+              <div>
+                <dt>{{ lang.pick('Shipment', 'الشحنة') }}</dt>
+                <dd>
+                  {{
+                    order.shipmentStatus
+                      ? status(order.shipmentStatus)
+                      : lang.pick('Not yet shipped', 'لم تُشحن بعد')
+                  }}
+                </dd>
+              </div>
+              @if (order.courier) {
+                <div>
+                  <dt>{{ lang.pick('Courier', 'شركة الشحن') }}</dt>
+                  <dd>{{ order.courier }}</dd>
+                </div>
+              }
+              @if (order.trackingNumber) {
+                <div>
+                  <dt>{{ lang.pick('Tracking number', 'رقم التتبع') }}</dt>
+                  <dd dir="ltr">{{ order.trackingNumber }}</dd>
+                </div>
+              }
+            </dl>
+            <button
+              class="secondary"
+              [disabled]="session.busy() || session.coolingDown()"
+              (click)="session.refreshTracking()"
+            >
+              {{ lang.pick('Refresh order status', 'تحديث حالة الطلب') }}
+            </button>
+            @if (session.issue()) {
+              <p role="alert" class="notice">
+                {{
+                  lang.pick(
+                    'Could not refresh. The displayed status may be outdated.',
+                    'تعذر التحديث. قد تكون الحالة المعروضة غير محدثة.'
+                  )
+                }}
+              </p>
+            }
+          </div>
+          <div class="panel">
+            <h2>{{ lang.pick('Keep your order access', 'احتفظ بإمكانية متابعة طلبك') }}</h2>
+            <p>
+              {{
+                lang.pick(
+                  'Tracking is available in this browser tab until',
+                  'التتبع متاح في صفحة المتصفح هذه حتى'
+                )
+              }}
+              {{ date(order.trackingExpiresAt) }}.
+              {{
+                lang.pick(
+                  'Closing the tab or clearing browser data can remove access. There is no recovery by order number or email. Save the order number for customer support.',
+                  'إغلاق الصفحة أو حذف بيانات المتصفح قد يفقدك إمكانية التتبع. لا يمكن استعادة التتبع برقم الطلب أو البريد. احتفظ برقم الطلب للتواصل مع خدمة العملاء.'
+                )
+              }}
+            </p>
+            @if (!session.storageAvailable()) {
+              <p class="notice">
+                {{
+                  lang.pick(
+                    'Browser storage is unavailable. Access will be lost on reload.',
+                    'تخزين المتصفح غير متاح. ستفقد إمكانية التتبع عند إعادة التحميل.'
+                  )
+                }}
+              </p>
+            }
+            <button class="secondary" [disabled]="session.busy()" (click)="forget()">
+              {{
+                confirmForget
+                  ? lang.pick('Confirm remove access', 'تأكيد حذف الوصول')
+                  : lang.pick('Remove tracking access', 'حذف إمكانية التتبع')
+              }}
+            </button>
+          </div>
+        </div>
+        <aside class="panel summary">
+          <h2>{{ lang.pick('Order summary', 'ملخص الطلب') }}</h2>
+          @for (line of order.lines; track line.productId) {
+            <div class="line">
+              <div>
+                <strong>{{ line.name }}</strong
+                ><small>{{ line.size }} {{ line.color }} · × {{ line.quantity }}</small>
+              </div>
+              <b>{{ money(line.lineTotalMinor) }}</b>
+            </div>
+          }
+          <dl>
+            <div>
+              <dt>{{ lang.pick('Subtotal', 'الإجمالي الفرعي') }}</dt>
+              <dd>{{ money(order.subtotalMinor) }}</dd>
+            </div>
+            <div>
+              <dt>{{ lang.pick('Delivery', 'الشحن') }}</dt>
+              <dd>{{ money(order.shippingMinor) }}</dd>
+            </div>
+            <div class="total">
+              <dt>{{ lang.pick('Order total', 'إجمالي الطلب') }}</dt>
+              <dd>{{ money(order.totalMinor) }}</dd>
+            </div>
+          </dl>
+          <small>{{ lang.pick('Tax included', 'شامل الضريبة') }}</small
+          ><a class="primary" routerLink="/shop">{{
+            lang.pick('Continue shopping', 'متابعة التسوق')
+          }}</a>
+        </aside>
+      </div>
+    } @else {
+      <div class="panel">
+        @if (session.busy()) {
+          <p role="status">
+            {{ lang.pick('Checking order status…', 'جارٍ التحقق من حالة الطلب…') }}
+          </p>
+        } @else {
+          <h2>{{ lang.pick('No order available to track', 'لا يوجد طلب متاح للتتبع') }}</h2>
+          <p>
+            {{
+              lang.pick(
+                'Tracking access may be missing, expired or temporarily unavailable. The order number alone cannot retrieve an order.',
+                'قد يكون الوصول للتتبع مفقوداً أو منتهي الصلاحية أو غير متاح مؤقتاً. رقم الطلب وحده لا يكفي لاسترجاع الطلب.'
+              )
+            }}
+          </p>
+          @if (session.hasTracking()) {
+            <button
+              class="secondary"
+              [disabled]="session.coolingDown()"
+              (click)="session.refreshTracking()"
+            >
+              {{ lang.pick('Try again', 'حاول مرة أخرى') }}
+            </button>
+          }
+          <a routerLink="/shop">{{ lang.pick('Back to shop', 'العودة إلى المتجر') }}</a>
+        }
+      </div>
+    }
+  </section>`,
+})
+export class OrderPage {
+  readonly session = inject(CheckoutSession);
+  readonly lang = inject(StorefrontLanguage);
+  private readonly seo = inject(StorefrontSeo);
+  confirmForget = false;
+  constructor() {
+    effect(() =>
+      this.seo.update(this.lang.pick('Order tracking | KORA', 'تتبع الطلب | كورا'), '', false),
+    );
+    void this.session.refreshTracking();
+  }
+  forget() {
+    if (this.confirmForget) this.session.forget();
+    else this.confirmForget = true;
+  }
+  money(n: number) {
+    return formatEgp(n, this.lang.locale());
+  }
+  date(s: string) {
+    return new Intl.DateTimeFormat(this.lang.locale() === 'ar' ? 'ar-EG' : 'en-EG', {
+      dateStyle: 'long',
+    }).format(new Date(s));
+  }
+  status(s: string): string {
+    const labels: Record<string, [string, string]> = {
+      confirmed: ['Confirmed', 'تم التأكيد'],
+      awaiting_payment: ['Awaiting payment', 'بانتظار الدفع'],
+      fulfilled: ['Fulfilled', 'تم التنفيذ'],
+      cancelled: ['Cancelled', 'ملغى'],
+      expired: ['Expired', 'منتهي الصلاحية'],
+      pending: ['Not paid', 'لم يتم الدفع'],
+      paid: ['Paid', 'تم الدفع'],
+      refunded: ['Refunded', 'تم رد المبلغ'],
+      packed: ['Packed', 'تم التجهيز'],
+      dispatched: ['Dispatched', 'تم الشحن'],
+      delivered: ['Delivered', 'تم التسليم'],
+      failed: ['Delivery failed', 'تعذر التسليم'],
+      returned: ['Returned', 'تم الإرجاع'],
+    };
+    const v = labels[s];
+    return v ? this.lang.pick(...v) : this.lang.pick('Status unavailable', 'الحالة غير متاحة');
+  }
+}

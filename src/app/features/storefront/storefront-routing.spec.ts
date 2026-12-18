@@ -1,0 +1,300 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { routes } from '../../app.routes';
+import { STOREFRONT_API_BASE } from './storefront-api';
+import { StorefrontLanguage } from './storefront-language';
+import { CART_STORAGE_KEY, StorefrontCart } from './storefront-cart';
+import { CatalogPage, ProductDetail, ProductSummary } from './storefront.models';
+
+const url = 'https://test.invalid/api/storefront/v1/products';
+const item: ProductSummary = {
+  slug: 'fixture',
+  market: 'EG',
+  category: 'football',
+  featured: false,
+  name: 'Test fixture',
+  shortDescription: '',
+  availability: 'in_stock',
+  price: {
+    currency: 'EGP',
+    minorUnitExponent: 2,
+    taxInclusive: true,
+    minAmountMinor: 10000,
+    maxAmountMinor: 10000,
+  },
+  image: {
+    id: 'a0b00000-0000-4000-8000-000000000001',
+    alt: 'Test',
+    path: '/storefront/v1/products/fixture/media/a0b00000-0000-4000-8000-000000000001',
+  },
+};
+const page = (
+  items: ProductSummary[],
+  nextCursor: string | null,
+  locale: 'en' | 'ar' = 'en',
+): CatalogPage => ({ market: 'EG', locale, items, nextCursor });
+
+describe('lazy storefront routes', () => {
+  let http: HttpTestingController;
+  beforeEach(() => {
+    localStorage.removeItem('kora.store.locale');
+    localStorage.removeItem(CART_STORAGE_KEY);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: STOREFRONT_API_BASE, useValue: 'https://test.invalid/api' },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => {
+    http.verify();
+    localStorage.removeItem('kora.store.locale');
+    localStorage.removeItem(CART_STORAGE_KEY);
+  });
+
+  it('keeps an opaque cursor on an empty page, loads later products, and resets catalog on Arabic switch', async () => {
+    const harness = await RouterTestingHarness.create('/shop');
+    http.expectOne(url + '?locale=en&limit=12').flush(page([item], 'empty'));
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    expect(root.textContent).toContain('Test fixture');
+    const more = () =>
+      [...root.querySelectorAll('button')].find((button) =>
+        button.textContent?.includes('Load more'),
+      )!;
+    more().click();
+    http.expectOne(url + '?locale=en&limit=12&cursor=empty').flush(page([], 'final'));
+    harness.detectChanges();
+    expect(root.textContent).toContain('Test fixture');
+    more().click();
+    http
+      .expectOne(url + '?locale=en&limit=12&cursor=final')
+      .flush(page([{ ...item, slug: 'second', name: 'Second fixture' }], null));
+    harness.detectChanges();
+    expect(root.textContent).toContain('Second fixture');
+    TestBed.inject(StorefrontLanguage).set('ar');
+    harness.detectChanges();
+    http
+      .expectOne(url + '?locale=ar&limit=12')
+      .flush(page([{ ...item, name: 'منتج تجريبي' }], null, 'ar'));
+    harness.detectChanges();
+    expect(root.querySelector('.store')?.getAttribute('dir')).toBe('rtl');
+    expect(root.textContent).toContain('منتج تجريبي');
+    expect(root.textContent).not.toContain('Second fixture');
+  });
+
+  it('resets the cursor on category and featured filter changes and cancels outstanding requests', async () => {
+    const harness = await RouterTestingHarness.create('/shop?category=football');
+    http.expectOne(url + '?locale=en&category=football&limit=12').flush(page([item], 'next'));
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    expect(root.querySelector('.categories [aria-current]')?.textContent?.trim()).toBe('Football');
+    const more = [...root.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Load more'),
+    )!;
+    more.click();
+    const pending = http.expectOne(url + '?locale=en&category=football&limit=12&cursor=next');
+    await harness.navigateByUrl('/shop?category=handball&featured=true');
+    expect(pending.cancelled).toBe(true);
+    http
+      .expectOne(url + '?locale=en&category=handball&featured=true&limit=12')
+      .flush(page([], null));
+    harness.detectChanges();
+    expect(root.textContent).not.toContain('Test fixture');
+    expect(root.textContent).toContain('No products found');
+    expect(root.querySelector('.featured-filter')?.getAttribute('aria-current')).toBe('true');
+    await harness.navigateByUrl('/shop?category=not-a-category&featured=false');
+    http.expectOne(url + '?locale=en&limit=12').flush(page([item], null));
+    harness.detectChanges();
+    expect(root.querySelector('.categories [aria-current]')?.textContent?.trim()).toBe(
+      'All products',
+    );
+  });
+
+  it('renders the primary gallery image, SKU price, available options, localized metadata and quantity', async () => {
+    const product: ProductDetail = {
+      slug: item.slug,
+      market: item.market,
+      category: item.category,
+      featured: item.featured,
+      name: item.name,
+      shortDescription: 'Short description',
+      description: 'Full description',
+      locale: 'en',
+      seoTitle: 'Fixture SEO | KORA',
+      seoDescription: 'Fixture meta description',
+      variants: [
+        {
+          productId: 1,
+          size: '5',
+          color: 'Red',
+          price: { amountMinor: 123450, currency: 'EGP', minorUnitExponent: 2, taxInclusive: true },
+          availability: 'in_stock',
+        },
+        {
+          productId: 2,
+          size: '5',
+          color: 'Black',
+          price: { amountMinor: 150000, currency: 'EGP', minorUnitExponent: 2, taxInclusive: true },
+          availability: 'in_stock',
+        },
+        {
+          productId: 3,
+          size: '4',
+          color: 'Blue',
+          price: { amountMinor: 99900, currency: 'EGP', minorUnitExponent: 2, taxInclusive: true },
+          availability: 'out_of_stock',
+        },
+      ],
+      media: [
+        { ...item.image, primary: false },
+        {
+          id: 'a0b00000-0000-4000-8000-000000000002',
+          alt: 'Primary image',
+          path: '/storefront/v1/products/fixture/media/a0b00000-0000-4000-8000-000000000002',
+          primary: true,
+        },
+      ],
+    };
+    const harness = await RouterTestingHarness.create(
+      '/shop/fixture?category=football&featured=true',
+    );
+    http.expectOne(url + '/fixture?locale=en').flush(product);
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    expect(root.querySelector('.main-image img')?.getAttribute('alt')).toBe('Primary image');
+    expect(root.querySelector('.price')?.textContent).toContain('1,234.50');
+    expect(document.title).toBe(product.seoTitle);
+    expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
+      product.seoDescription,
+    );
+    expect(root.querySelector('.thumb[aria-pressed="true"]')?.getAttribute('aria-label')).toContain(
+      'Image 2',
+    );
+    (root.querySelector('.thumb') as HTMLButtonElement).click();
+    harness.detectChanges();
+    expect(root.querySelector('.main-image img')?.getAttribute('alt')).toBe('Test');
+    const buttonByText = (text: string) =>
+      [...root.querySelectorAll<HTMLButtonElement>('.variant')].find((b) =>
+        b.textContent?.includes(text),
+      )!;
+    expect(buttonByText('4').disabled).toBe(true);
+    expect(buttonByText('Blue').disabled).toBe(true);
+    expect([...root.querySelectorAll('fieldset')][1].textContent).not.toContain('Blue');
+    buttonByText('Black').click();
+    harness.detectChanges();
+    expect(root.querySelector('.price')?.textContent).toContain('1,500.00');
+    (root.querySelector('button[aria-label="Increase quantity"]') as HTMLButtonElement).click();
+    harness.detectChanges();
+    expect(root.querySelector('output')?.textContent?.trim()).toBe('2');
+    expect(root.querySelector('.subtotal')?.textContent).toContain('3,000.00');
+    expect(root.querySelector('.add-cart')?.textContent).toContain('Add to cart');
+    expect(root.querySelector('.crumbs a')?.getAttribute('href')).toBe(
+      '/shop?category=football&featured=true',
+    );
+    TestBed.inject(StorefrontLanguage).set('ar');
+    harness.detectChanges();
+    http
+      .expectOne(url + '/fixture?locale=ar')
+      .flush({ ...product, locale: 'ar', name: 'منتج', seoTitle: 'منتج | كورا' });
+    harness.detectChanges();
+    expect(root.querySelector('.store')?.getAttribute('dir')).toBe('rtl');
+    expect(root.querySelector('.variant[aria-pressed="true"]')?.textContent).toContain('5');
+    expect(buttonByText('Black').getAttribute('aria-pressed')).toBe('true');
+    expect(root.querySelector('output')?.textContent?.trim()).toBe('٢');
+    expect(document.title).toBe('منتج | كورا');
+    (root.querySelector('.add-cart') as HTMLButtonElement).click();
+    harness.detectChanges();
+    expect(TestBed.inject(StorefrontCart).quoteItems()).toEqual([
+      { slug: 'fixture', productId: 2, quantity: 2 },
+    ]);
+    expect(root.querySelector('.cart-count')?.textContent?.trim()).toBe('٢');
+    await harness.navigateByUrl('/cart');
+    http.expectOne(url + '/fixture?locale=ar').flush({ ...product, locale: 'ar', name: 'منتج' });
+    harness.detectChanges();
+    http
+      .expectOne('https://test.invalid/api/storefront/v1/checkout/governorates')
+      .flush({}, { status: 404, statusText: 'Disabled' });
+    expect(harness.routeNativeElement?.querySelector('.item-name')?.textContent).toContain('منتج');
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
+      'noindex, follow',
+    );
+  });
+
+  it('shows a single sold-out SKU without inventing options or quantities', async () => {
+    const harness = await RouterTestingHarness.create('/shop/fixture');
+    http.expectOne(url + '/fixture?locale=en').flush({
+      ...item,
+      locale: 'en',
+      description: '',
+      seoTitle: '',
+      seoDescription: '',
+      variants: [
+        {
+          productId: 9,
+          size: null,
+          color: null,
+          price: { amountMinor: 10000, currency: 'EGP', minorUnitExponent: 2, taxInclusive: true },
+          availability: 'out_of_stock',
+        },
+      ],
+      media: [],
+    } satisfies ProductDetail);
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    expect(root.querySelector('.stock')?.textContent).toContain('Out of stock');
+    expect(root.querySelector('fieldset')).toBeNull();
+    expect(root.querySelector('.stepper')).toBeNull();
+    expect(root.querySelector('.main-image [role="img"]')?.getAttribute('aria-label')).toBe(
+      'Image unavailable',
+    );
+  });
+
+  it('handles detail 404; checkout, cart and order routes do not call the API', async () => {
+    const harness = await RouterTestingHarness.create('/shop/missing');
+    http.expectOne(url + '/missing?locale=en').flush({}, { status: 404, statusText: 'Not Found' });
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent).toContain(
+      'This product is no longer available.',
+    );
+    await harness.navigateByUrl('/cart');
+    expect(harness.routeNativeElement?.textContent).toContain('Your cart is empty');
+    for (const [path, title] of [
+      ['/checkout', 'Checkout'],
+      ['/order', 'Order tracking'],
+    ]) {
+      await harness.navigateByUrl(path);
+      expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain(title);
+      expect(harness.routeNativeElement?.textContent).toContain(
+        path === '/checkout' ? 'Your cart is empty' : 'No order available to track',
+      );
+    }
+  });
+
+  it('cancels the previous locale request and restores the original document language on leaving the store', async () => {
+    const initialDir = document.documentElement.getAttribute('dir');
+    const initialLang = document.documentElement.getAttribute('lang');
+    const harness = await RouterTestingHarness.create('/shop');
+    const en = http.expectOne(url + '?locale=en&limit=12');
+    TestBed.inject(StorefrontLanguage).set('ar');
+    harness.detectChanges();
+    expect(en.cancelled).toBe(true);
+    http.expectOne(url + '?locale=ar&limit=12').flush(page([], null, 'ar'));
+    harness.detectChanges();
+    expect(document.documentElement.getAttribute('lang')).toBe('ar');
+    expect(document.documentElement.classList.contains('kora-storefront-active')).toBe(true);
+    await harness.navigateByUrl('/about');
+    expect(document.documentElement.getAttribute('dir')).toBe(initialDir);
+    expect(document.documentElement.getAttribute('lang')).toBe(initialLang);
+    expect(document.documentElement.classList.contains('kora-storefront-active')).toBe(false);
+    expect(document.title).toContain('KORA');
+    expect(harness.routeNativeElement?.textContent).toContain('A football creative lab');
+  });
+});

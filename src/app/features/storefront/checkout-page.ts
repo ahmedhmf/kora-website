@@ -1,0 +1,232 @@
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { catchError, firstValueFrom, of, switchMap, timer, timeout } from 'rxjs';
+import { StorefrontApi, StoreError, storeError } from './storefront-api';
+import { StorefrontCart } from './storefront-cart';
+import { StorefrontLanguage } from './storefront-language';
+import { StorefrontSeo } from './storefront-seo';
+import { CheckoutChallenge } from './checkout-challenge';
+import { CheckoutSession } from './checkout-session';
+import {
+  Contact,
+  checkoutKey,
+  contactValid,
+  normalPhone,
+  orderBody,
+  quoteFingerprint,
+  quoteValid,
+} from './checkout-policy';
+import { QuoteRequest, QuoteResponse } from './storefront.models';
+import { formatEgp } from './storefront-format';
+
+@Component({
+  selector: 'app-checkout-page',
+  imports: [FormsModule, RouterLink, CheckoutChallenge],
+  templateUrl: './checkout-page.html',
+  styleUrl: './checkout-page.scss',
+})
+export class CheckoutPage {
+  readonly lang = inject(StorefrontLanguage);
+  readonly cart = inject(StorefrontCart);
+  readonly session = inject(CheckoutSession);
+  private readonly api = inject(StorefrontApi);
+  private readonly router = inject(Router);
+  private readonly seo = inject(StorefrontSeo);
+  readonly regions = signal<string[] | null>(null);
+  readonly regionError = signal<StoreError | null>(null);
+  readonly governorate = signal('');
+  readonly contact = signal<Contact>({
+    customerName: '',
+    customerPhone: '',
+    customerEmail: '',
+    shippingCity: '',
+    shippingAddress: '',
+  });
+  readonly quote = signal<QuoteResponse | null>(null);
+  readonly quoteError = signal<StoreError | null>(null);
+  readonly quoting = signal(false);
+  readonly accepted = signal(false);
+  readonly challenge = signal('');
+  readonly submitting = signal(false);
+  readonly changed = signal(false);
+  readonly attempted = signal(false);
+  private readonly refreshKey = signal(0);
+  private readonly regionReload = signal(0);
+  readonly request = computed<QuoteRequest>(() => ({
+    items: this.cart.quoteItems(),
+    governorate: this.governorate(),
+    locale: this.lang.locale(),
+  }));
+  readonly enabled = computed(() => !!this.regions()?.length);
+  readonly busy = computed(() => this.submitting() || this.session.busy());
+  readonly canPlace = computed(
+    () =>
+      !this.busy() &&
+      !this.session.coolingDown() &&
+      !this.session.uncertain() &&
+      !this.quoting() &&
+      !!this.quote() &&
+      this.accepted() &&
+      !!this.challenge() &&
+      contactValid(this.contact()),
+  );
+  constructor() {
+    effect(() =>
+      this.seo.update(this.lang.pick('Checkout | KORA', 'إتمام الطلب | كورا'), '', false),
+    );
+    effect((onCleanup) => {
+      this.regionReload();
+      const count = this.cart.count();
+      if (!count || this.session.uncertain() || this.session.coolingDown()) return;
+      this.regions.set(null);
+      this.regionError.set(null);
+      const sub = this.api
+        .governorates()
+        .pipe(timeout(12000))
+        .subscribe({
+          next: (v) => {
+            const values =
+              v.country === 'EG' && Array.isArray(v.governorates)
+                ? v.governorates.filter(
+                    (x) => typeof x === 'string' && x.length > 0 && x.length <= 100,
+                  )
+                : [];
+            this.regions.set([...new Set(values)]);
+            if (!values.includes(this.governorate())) this.governorate.set('');
+          },
+          error: (e) => {
+            this.regionError.set(storeError(e));
+            this.regions.set([]);
+            if (storeError(e) === 'rate-limited') this.session.pauseRetries();
+          },
+        });
+      onCleanup(() => sub.unsubscribe());
+    });
+    effect((onCleanup) => {
+      this.refreshKey();
+      const request = this.request();
+      const regions = this.regions();
+      if (this.session.uncertain() || this.session.coolingDown()) return;
+      this.quote.set(null);
+      this.quoteError.set(null);
+      this.accepted.set(false);
+      this.quoting.set(false);
+      if (!request.items.length || !regions?.includes(request.governorate)) return;
+      this.quoting.set(true);
+      const sub = timer(250)
+        .pipe(
+          switchMap(() => this.api.quote(request).pipe(timeout(12000))),
+          catchError((e) => of(storeError(e))),
+        )
+        .subscribe((value) => {
+          this.quoting.set(false);
+          if (typeof value === 'string') {
+            this.quoteError.set(value);
+            if (value === 'rate-limited') this.session.pauseRetries();
+          } else if (quoteValid(value, request)) this.quote.set(value);
+          else this.quoteError.set('unexpected');
+        });
+      onCleanup(() => sub.unsubscribe());
+    });
+    if (this.session.uncertain()) void this.recover();
+  }
+  async recover() {
+    await this.session.checkPending();
+    if (this.session.snapshot()) void this.router.navigate(['/order']);
+  }
+  async retryOrder() {
+    await this.session.retry();
+    if (this.session.snapshot()) void this.router.navigate(['/order']);
+  }
+  update(field: keyof Contact, value: string) {
+    this.contact.update((c) => ({ ...c, [field]: value }));
+  }
+  phoneInvalid() {
+    const v = this.contact().customerPhone;
+    return !!v && !/^01[0-9]{9}$/.test(normalPhone(v));
+  }
+  refresh() {
+    if (this.session.coolingDown()) return;
+    this.changed.set(false);
+    this.refreshKey.update((n) => n + 1);
+  }
+  reloadRegions() {
+    if (this.session.coolingDown()) return;
+    this.regionReload.update((n) => n + 1);
+  }
+  money(n: number) {
+    return formatEgp(n, this.lang.locale());
+  }
+  errorMessage(error: StoreError | null): string {
+    if (error === 'conflict')
+      return this.lang.pick(
+        'An item, price or shipping rate changed, or an active order already exists for this phone. Review your cart and quote before trying again.',
+        'تغيّر توفر منتج أو سعره أو تكاليف الشحن، أو يوجد طلب نشط لهذا الهاتف. راجع السلة والأسعار قبل المحاولة مجدداً.',
+      );
+    if (error === 'rate-limited')
+      return this.lang.pick(
+        'Too many requests. Wait at least a minute before retrying.',
+        'طلبات كثيرة. انتظر دقيقة على الأقل قبل إعادة المحاولة.',
+      );
+    if (error === 'unavailable')
+      return this.lang.pick(
+        'Checkout is currently unavailable or the session expired.',
+        'إتمام الطلب غير متاح حالياً أو انتهت صلاحية الجلسة.',
+      );
+    if (error === 'invalid')
+      return this.lang.pick(
+        'Check the delivery details and complete a fresh security verification.',
+        'راجع بيانات التوصيل وأعد التحقق الأمني.',
+      );
+    return this.lang.pick(
+      'Could not complete the request. Please try again.',
+      'تعذر إكمال الطلب. حاول مرة أخرى.',
+    );
+  }
+  async place() {
+    this.attempted.set(true);
+    if (!this.canPlace()) return;
+    const displayed = this.quote()!,
+      request = this.request(),
+      contact = { ...this.contact() },
+      token = this.challenge();
+    this.submitting.set(true);
+    this.changed.set(false);
+    this.challenge.set('');
+    try {
+      // Requote immediately before creation. Any difference requires a fresh explicit review.
+      const fresh = await firstValueFrom(this.api.quote(request).pipe(timeout(12000)));
+      if (!quoteValid(fresh, request)) throw Error('Invalid quote');
+      if (
+        checkoutKey(request.items) !== checkoutKey(this.request().items) ||
+        request.governorate !== this.governorate() ||
+        request.locale !== this.lang.locale()
+      ) {
+        this.accepted.set(false);
+        this.refresh();
+        return;
+      }
+      this.quote.set(fresh);
+      if (quoteFingerprint(fresh) !== quoteFingerprint(displayed)) {
+        this.changed.set(true);
+        this.accepted.set(false);
+        return;
+      }
+      await this.session.submit(orderBody(fresh, request, contact), token);
+      if (this.session.snapshot()) {
+        void this.router.navigate(['/order']);
+        return;
+      }
+      this.accepted.set(false);
+      if (!this.session.uncertain() && this.session.issue() === 'conflict') this.refresh();
+    } catch (e) {
+      this.quoteError.set(storeError(e));
+      if (storeError(e) === 'rate-limited') this.session.pauseRetries();
+      this.quote.set(null);
+      this.accepted.set(false);
+    } finally {
+      this.submitting.set(false);
+    }
+  }
+}

@@ -7,7 +7,9 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "serve:ssr:kora-web-site": "node dist/kora-web-site/server/server.mjs"
+    "storefront:mock": "node tools/storefront-mock.mjs",
+    "serve:ssr:kora-web-site": "node dist/kora-web-site/server/server.mjs",
+    "start:world": "ng serve --configuration world-catalog"
   },
   "private": true,
   "packageManager": "npm@11.13.0",

@@ -1,0 +1,128 @@
+<section class="hero">
+  <div class="hero-copy">
+    <h1>{{ lang.pick('SHOP KORA', 'متجر كورا') }}</h1>
+    <p>
+      {{
+        lang.pick('Designed in Egypt. Engineered in Germany.', 'صُممت في مصر. وهُندست في ألمانيا.')
+      }}
+    </p>
+  </div>
+  <div class="hero-art">
+    <img src="/assets/kora/4th.webp" alt="" fetchpriority="high" />
+  </div>
+</section>
+<section class="catalog" [attr.aria-busy]="loading()">
+  <div class="catalog-head">
+    <h2>{{ label(category()) }}</h2>
+    <span class="currency">{{
+      lang.pick('Prices in EGP · Tax included', 'الأسعار بالجنيه المصري، شاملة الضريبة')
+    }}</span>
+  </div>
+  <div class="filters">
+    <nav class="categories" [attr.aria-label]="lang.pick('Product categories', 'فئات المنتجات')">
+      @for (option of categories; track option) {
+        <a
+          routerLink="/shop"
+          [queryParams]="filterParams(option, featured())"
+          [attr.aria-current]="category() === option ? 'page' : null"
+          >{{ label(option) }}</a
+        >
+      }
+    </nav>
+    <a
+      class="featured-filter"
+      routerLink="/shop"
+      [queryParams]="filterParams(category(), !featured())"
+      [class.selected]="featured()"
+      [attr.aria-current]="featured() ? 'true' : null"
+    >
+      <span class="check" aria-hidden="true">{{ featured() ? '✓' : '' }}</span>
+      {{ lang.pick('Featured only', 'المنتجات المميزة فقط') }}
+    </a>
+  </div>
+  @if (items().length) {
+    <div class="grid">
+      @for (item of items(); track item.slug) {
+        <a
+          class="product"
+          [routerLink]="['/shop', item.slug]"
+          [queryParams]="filterParams(category(), featured())"
+        >
+          <div class="product-image">
+            <app-store-media [path]="item.image.path" [alt]="item.image.alt || item.name" />
+            @if (item.featured) {
+              <span class="featured-label">{{ lang.pick('Featured', 'مميز') }}</span>
+            }
+          </div>
+          <div class="product-copy">
+            <p class="category">{{ label(item.category) }}</p>
+            <h3 dir="auto">{{ item.name }}</h3>
+            @if (item.shortDescription) {
+              <p class="description" dir="auto">{{ item.shortDescription }}</p>
+            }
+            <div class="product-bottom">
+              <p class="price">{{ price(item) }}</p>
+              <p class="availability" [class.sold-out]="item.availability === 'out_of_stock'">
+                <span aria-hidden="true"></span>
+                {{
+                  item.availability === 'in_stock'
+                    ? lang.pick('In stock', 'متوفر')
+                    : lang.pick('Out of stock', 'غير متوفر')
+                }}
+              </p>
+            </div>
+          </div>
+        </a>
+      }
+    </div>
+  }
+  @if (loading()) {
+    @if (!items().length) {
+      <div class="grid skeleton-grid" aria-hidden="true">
+        @for (placeholder of [1, 2, 3, 4]; track placeholder) {
+          <div class="skeleton">
+            <div></div>
+            <i></i><i></i>
+          </div>
+        }
+      </div>
+    }
+    <p class="state" role="status">{{ lang.pick('Loading products…', 'جارٍ تحميل المنتجات…') }}</p>
+  } @else if (error(); as failure) {
+    <div class="state panel" role="alert">
+      <h3>{{ lang.pick('Unable to load products', 'تعذر تحميل المنتجات') }}</h3>
+      <p>{{ message(failure) }}</p>
+      <button type="button" class="action" (click)="retry()">
+        {{ lang.pick('Try again', 'حاول مرة أخرى') }}
+      </button>
+    </div>
+  } @else if (!items().length && cursor() === null) {
+    <div class="state panel" role="status">
+      <h3>{{ lang.pick('No products found', 'لا توجد منتجات') }}</h3>
+      <p>
+        {{
+          lang.pick(
+            'There are no products in this selection right now.',
+            'لا توجد منتجات متاحة ضمن هذا الاختيار حالياً.'
+          )
+        }}
+      </p>
+      @if (category() || featured()) {
+        <a class="action" routerLink="/shop">{{
+          lang.pick('View all products', 'عرض كل المنتجات')
+        }}</a>
+      }
+    </div>
+  } @else if (!items().length && cursor() !== null) {
+    <p class="state" role="status">
+      {{ lang.pick('Continue to browse more products.', 'تابع لتصفح المزيد من المنتجات.') }}
+    </p>
+  }
+  @if (cursor() !== null && !error()) {
+    <div class="pagination">
+      <button class="action" type="button" [disabled]="loading()" (click)="loadMore()">
+        {{ lang.pick('Load more', 'عرض المزيد') }}
+      </button>
+    </div>
+  }
+</section>

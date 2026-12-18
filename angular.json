@@ -58,6 +58,23 @@
               "outputHashing": "all"
             },
             "development": {
+              "fileReplacements": [
+                {
+                  "replace": "src/app/features/storefront/storefront.config.ts",
+                  "with": "src/app/features/storefront/storefront.config.development.ts"
+                }
+              ],
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            },
+            "world-catalog": {
+              "fileReplacements": [
+                {
+                  "replace": "src/app/features/storefront/storefront.config.ts",
+                  "with": "src/app/features/storefront/storefront.config.world-catalog.ts"
+                }
+              ],
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
@@ -73,6 +90,11 @@
             },
             "development": {
               "buildTarget": "kora-web-site:build:development"
+            },
+            "world-catalog": {
+              "buildTarget": "kora-web-site:build:world-catalog",
+              "proxyConfig": "tools/world-catalog-proxy.cjs",
+              "host": "localhost"
             }
           },
           "defaultConfiguration": "development"

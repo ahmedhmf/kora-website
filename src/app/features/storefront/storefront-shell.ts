@@ -1,0 +1,117 @@
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject } from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+import { StorefrontLanguage } from './storefront-language';
+import { StorefrontSeo } from './storefront-seo';
+import { CheckoutSession } from './checkout-session';
+import { StorefrontCart } from './storefront-cart';
+
+@Component({
+  selector: 'app-storefront-shell',
+  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  providers: [StorefrontSeo],
+  template: `
+    <div class="store" [attr.lang]="lang.locale()" [attr.dir]="lang.direction()">
+      <header class="store-header">
+        <a
+          routerLink="/"
+          class="brand"
+          [attr.aria-label]="lang.pick('KORA homepage', 'الصفحة الرئيسية لكورا')"
+        >
+          <img src="/assets/kora/Logo.svg" alt="KORA" width="121" height="26" />
+        </a>
+        <nav [attr.aria-label]="lang.pick('Store navigation', 'التنقل في المتجر')">
+          <a routerLink="/shop" routerLinkActive="active">{{ lang.pick('Shop', 'المتجر') }}</a>
+          <a
+            routerLink="/cart"
+            routerLinkActive="active"
+            class="cart-link"
+            [attr.aria-label]="
+              cart.count() ? lang.pick('Cart, items: ', 'السلة، عدد القطع: ') + cartCount() : null
+            "
+          >
+            {{ lang.pick('Cart', 'السلة') }}
+            @if (cart.count()) {
+              <span class="cart-count" aria-hidden="true">{{ cartCount() }}</span>
+            }
+          </a>
+        </nav>
+        <div class="language" [attr.aria-label]="lang.pick('Language', 'اللغة')" role="group">
+          <button
+            type="button"
+            lang="en"
+            [attr.aria-pressed]="lang.locale() === 'en'"
+            (click)="lang.set('en')"
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            lang="ar"
+            [attr.aria-pressed]="lang.locale() === 'ar'"
+            (click)="lang.set('ar')"
+          >
+            عربي
+          </button>
+        </div>
+      </header>
+      <main class="store-main"><router-outlet /></main>
+      <footer>
+        <span>© KORA</span>
+        <nav [attr.aria-label]="lang.pick('Website information', 'معلومات الموقع')">
+          <a routerLink="/">{{ lang.pick('KORA website', 'موقع كورا') }}</a>
+          @if (checkout.hasTracking() || checkout.uncertain()) {
+            <a routerLink="/order">{{ lang.pick('Track order', 'تتبع الطلب') }}</a>
+          }
+          <a routerLink="/privacy-policy">{{ lang.pick('Privacy policy', 'سياسة الخصوصية') }}</a>
+          <a routerLink="/legal-information">{{
+            lang.pick('Legal information', 'المعلومات القانونية')
+          }}</a>
+        </nav>
+      </footer>
+    </div>
+  `,
+  styleUrl: './storefront-shell.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class StorefrontShell {
+  protected readonly lang = inject(StorefrontLanguage);
+  protected readonly cart = inject(StorefrontCart);
+  protected readonly checkout = inject(CheckoutSession);
+  protected cartCount(): string {
+    return new Intl.NumberFormat(this.lang.locale() === 'ar' ? 'ar-EG' : 'en-EG').format(
+      this.cart.count(),
+    );
+  }
+  private readonly doc = inject(DOCUMENT);
+  constructor() {
+    const root = this.doc.documentElement;
+    const originalLang = root.getAttribute('lang');
+    const originalDir = root.getAttribute('dir');
+    const hadStorefrontClass = root.classList.contains('kora-storefront-active');
+    root.classList.add('kora-storefront-active');
+    const router = inject(Router);
+    let path = router.url.split(/[?#]/)[0];
+    router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (!(event instanceof NavigationEnd)) return;
+      const next = event.urlAfterRedirects.split(/[?#]/)[0];
+      // A new storefront page starts at the top; filters and locale switches don't
+      // disturb the shopper's position. Never alter the landing page's scroll store.
+      if (next !== path) this.doc.scrollingElement?.scrollTo?.({ top: 0, behavior: 'instant' });
+      path = next;
+    });
+    effect(() => {
+      root.setAttribute('lang', this.lang.locale());
+      root.setAttribute('dir', this.lang.direction());
+    });
+    inject(DestroyRef).onDestroy(() => {
+      if (!hadStorefrontClass) root.classList.remove('kora-storefront-active');
+      if (originalLang === null) root.removeAttribute('lang');
+      else root.setAttribute('lang', originalLang);
+      if (originalDir === null) root.removeAttribute('dir');
+      else root.setAttribute('dir', originalDir);
+    });
+  }
+}

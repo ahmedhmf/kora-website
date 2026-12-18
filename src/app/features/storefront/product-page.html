@@ -1,0 +1,236 @@
+<section class="detail-page" [attr.aria-busy]="!detail() && !error()">
+  <nav class="crumbs" [attr.aria-label]="lang.pick('Breadcrumb', 'مسار التنقل')">
+    <a routerLink="/shop" [queryParams]="backParams()">{{ lang.pick('Shop', 'المتجر') }}</a>
+    @if (detail(); as item) {
+      <span class="separator" aria-hidden="true">/</span>
+      <a routerLink="/shop" [queryParams]="{ category: item.category }">{{ categoryName(item) }}</a>
+      <span class="separator" aria-hidden="true">/</span>
+      <span aria-current="page" dir="auto">{{ item.name }}</span>
+    }
+  </nav>
+  @if (detail(); as item) {
+    <div class="detail-grid">
+      <section class="gallery" [attr.aria-label]="lang.pick('Product gallery', 'صور المنتج')">
+        <div class="main-image">
+          <app-store-media
+            [path]="activeMedia()?.path ?? null"
+            [alt]="activeMedia()?.alt || item.name"
+            [eager]="true"
+          />
+        </div>
+        @if (media().length > 1) {
+          <div
+            class="thumbs"
+            role="group"
+            [attr.aria-label]="lang.pick('Choose an image', 'اختر صورة')"
+          >
+            @for (image of media(); track image.id; let i = $index) {
+              <button
+                type="button"
+                class="thumb"
+                [attr.aria-pressed]="activeMediaId() === image.id"
+                [attr.aria-label]="
+                  lang.pick('Image ', 'صورة ') + number(i + 1) + (image.alt ? ': ' + image.alt : '')
+                "
+                (click)="activeMediaId.set(image.id)"
+              >
+                <app-store-media [path]="image.path" />
+              </button>
+            }
+          </div>
+        }
+      </section>
+      <section class="details">
+        <p class="category">{{ categoryName(item) }}</p>
+        <h1 dir="auto">{{ item.name }}</h1>
+        @if (item.shortDescription) {
+          <p class="intro" dir="auto">{{ item.shortDescription }}</p>
+        }
+        @if (selected(); as variant) {
+          <div class="price-section" aria-live="polite">
+            <p class="price">{{ money(variant.price.amountMinor) }}</p>
+            <p class="tax">{{ lang.pick('Tax included', 'شامل الضريبة') }}</p>
+            <p class="stock" [class.sold-out]="!available()">
+              <span aria-hidden="true"></span>
+              {{
+                available()
+                  ? lang.pick('In stock', 'متوفر')
+                  : lang.pick('Out of stock', 'غير متوفر')
+              }}
+            </p>
+          </div>
+          @if (variants().length > 1) {
+            @if (sizes().length > 1 || variant.size !== null) {
+              <fieldset>
+                <legend>{{ lang.pick('Size', 'المقاس') }}</legend>
+                <div class="options">
+                  @for (size of sizes(); track size.value) {
+                    <button
+                      class="variant"
+                      type="button"
+                      [disabled]="!size.available"
+                      [attr.aria-pressed]="variant.size === size.value"
+                      (click)="selectSize(size.value)"
+                    >
+                      <span dir="auto">{{ option(size.value) }}</span>
+                      @if (!size.available) {
+                        <small>{{ lang.pick('Out of stock', 'غير متوفر') }}</small>
+                        @if (unavailableColors(size.value); as labels) {
+                          <small dir="auto">{{ labels }}</small>
+                        }
+                      }
+                    </button>
+                  }
+                </div>
+              </fieldset>
+            }
+            @if (colors().length > 1 || variant.color !== null) {
+              <fieldset>
+                <legend>{{ lang.pick('Color', 'اللون') }}</legend>
+                <div class="options">
+                  @for (color of colors(); track color.value) {
+                    <button
+                      class="variant"
+                      type="button"
+                      [disabled]="!color.available"
+                      [attr.aria-pressed]="variant.color === color.value"
+                      (click)="selectColor(color.value)"
+                    >
+                      <span dir="auto">{{ option(color.value) }}</span>
+                      @if (!color.available) {
+                        <small>{{ lang.pick('Out of stock', 'غير متوفر') }}</small>
+                      }
+                    </button>
+                  }
+                </div>
+              </fieldset>
+            }
+          } @else if (variant.size !== null || variant.color !== null) {
+            <dl class="specs">
+              @if (variant.size !== null) {
+                <div>
+                  <dt>{{ lang.pick('Size', 'المقاس') }}</dt>
+                  <dd dir="auto">{{ variant.size }}</dd>
+                </div>
+              }
+              @if (variant.color !== null) {
+                <div>
+                  <dt>{{ lang.pick('Color', 'اللون') }}</dt>
+                  <dd dir="auto">{{ variant.color }}</dd>
+                </div>
+              }
+            </dl>
+          }
+          @if (available()) {
+            <div class="quantity-row">
+              <div>
+                <p class="quantity-label" id="quantity-label">
+                  {{ lang.pick('Quantity', 'الكمية') }}
+                </p>
+                <div class="stepper" role="group" aria-labelledby="quantity-label">
+                  <button
+                    type="button"
+                    [disabled]="quantity() <= 1"
+                    [attr.aria-label]="lang.pick('Decrease quantity', 'تقليل الكمية')"
+                    (click)="changeQuantity(-1)"
+                  >
+                    −
+                  </button>
+                  <output aria-live="polite">{{ number(quantity()) }}</output>
+                  <button
+                    type="button"
+                    [disabled]="quantity() >= maxQuantity()"
+                    [attr.aria-label]="lang.pick('Increase quantity', 'زيادة الكمية')"
+                    (click)="changeQuantity(1)"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+              @if (quantity() > 1) {
+                <div class="subtotal" aria-live="polite">
+                  <p>{{ lang.pick('Item subtotal', 'إجمالي المنتج') }}</p>
+                  <strong>{{ money(variant.price.amountMinor * quantity()) }}</strong>
+                </div>
+              }
+            </div>
+          }
+        } @else {
+          <p class="stock sold-out">
+            {{ lang.pick('No variants available', 'لا توجد خيارات متاحة') }}
+          </p>
+        }
+        @if (selected()) {
+          <button
+            type="button"
+            class="add-cart"
+            [disabled]="!available() || quantity() > capacity()"
+            (click)="addToCart()"
+          >
+            {{
+              available()
+                ? lang.pick('Add to cart', 'أضف إلى السلة')
+                : lang.pick('Out of stock', 'غير متوفر')
+            }}
+          </button>
+          @if (available() && quantity() > capacity()) {
+            <p class="cart-hint" role="status">
+              {{
+                lang.pick(
+                  'Cart limit reached. Up to 20 items across 10 different variants.',
+                  'تم بلوغ الحد المسموح به للسلة: 20 قطعة من 10 خيارات مختلفة.'
+                )
+              }}
+            </p>
+          }
+          @if (addResult(); as result) {
+            @if (result === 'ok') {
+              <div class="add-feedback" role="status">
+                <p>
+                  {{ lang.pick('Added to your cart:', 'تمت الإضافة إلى السلة:') }}
+                  <strong>{{ number(addedQuantity()) }}</strong>
+                </p>
+                <a routerLink="/cart">{{ lang.pick('View cart', 'عرض السلة') }}</a>
+              </div>
+            } @else {
+              <p class="cart-hint" role="alert">{{ cartError(result) }}</p>
+            }
+          }
+        }
+        <p class="cart-hint">
+          {{
+            lang.pick(
+              'Adding to cart does not reserve stock.',
+              'إضافة المنتج إلى السلة لا تعني حجزه.'
+            )
+          }}
+        </p>
+      </section>
+    </div>
+    @if (item.description) {
+      <section class="description">
+        <h2>{{ lang.pick('Product details', 'تفاصيل المنتج') }}</h2>
+        <p dir="auto">{{ item.description }}</p>
+      </section>
+    }
+  } @else if (error(); as failure) {
+    <div class="state panel">
+      <h1>{{ lang.pick('Product unavailable', 'المنتج غير متاح') }}</h1>
+      <p role="alert">{{ message(failure) }}</p>
+      <div class="actions">
+        <button type="button" class="action" (click)="reload.update((value) => value + 1)">
+          {{ lang.pick('Try again', 'حاول مرة أخرى') }}
+        </button>
+        <a class="action secondary" routerLink="/shop" [queryParams]="backParams()">{{
+          lang.pick('Back to shop', 'العودة إلى المتجر')
+        }}</a>
+      </div>
+    </div>
+  } @else {
+    <div class="detail-grid skeleton" aria-hidden="true">
+      <div></div>
+      <div><i></i><i></i><i></i></div>
+    </div>
+    <p class="state" role="status">{{ lang.pick('Loading product…', 'جارٍ تحميل المنتج…') }}</p>
+  }
+</section>

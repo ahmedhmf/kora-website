@@ -1,0 +1,127 @@
+export type StoreLocale = 'en' | 'ar';
+export type Category = 'football' | 'handball' | 'lifestyle';
+export type Availability = 'in_stock' | 'out_of_stock';
+
+export interface MoneyMetadata {
+  currency: 'EGP';
+  minorUnitExponent: 2;
+  taxInclusive: true;
+}
+export interface RetailPrice extends MoneyMetadata {
+  amountMinor: number;
+}
+export interface PriceRange extends MoneyMetadata {
+  minAmountMinor: number;
+  maxAmountMinor: number;
+}
+export interface CatalogImage {
+  id: string;
+  alt: string;
+  path: string;
+}
+export interface ProductMedia extends CatalogImage {
+  primary: boolean;
+}
+export interface ProductVariant {
+  productId: number;
+  size: string | null;
+  color: string | null;
+  price: RetailPrice;
+  availability: Availability;
+}
+export interface Listing {
+  slug: string;
+  market: 'EG';
+  category: Category;
+  featured: boolean;
+  name: string;
+  shortDescription: string;
+}
+export interface ProductSummary extends Listing {
+  price: PriceRange;
+  availability: Availability;
+  image: CatalogImage;
+}
+export interface ProductDetail extends Listing {
+  locale: StoreLocale;
+  description: string;
+  seoTitle: string;
+  seoDescription: string;
+  variants: ProductVariant[];
+  media: ProductMedia[];
+}
+export interface CatalogQuery {
+  locale: StoreLocale;
+  category?: Category;
+  featured?: boolean;
+  limit?: number;
+  cursor?: string;
+}
+export interface CatalogPage {
+  market: 'EG';
+  locale: StoreLocale;
+  items: ProductSummary[];
+  nextCursor: string | null;
+}
+
+// Public guest checkout v1 contracts.
+export interface CartLine {
+  slug: string;
+  productId: number;
+  quantity: number;
+}
+export interface GovernoratesResponse {
+  country: 'EG';
+  governorates: string[];
+}
+export interface QuoteRequest {
+  items: CartLine[];
+  governorate: string;
+  locale: StoreLocale;
+}
+export interface QuotedLine extends CartLine {
+  name: string;
+  size: string | null;
+  color: string | null;
+  unitPriceMinor: number;
+  lineTotalMinor: number;
+}
+export interface QuoteResponse extends MoneyMetadata {
+  country: 'EG';
+  governorate: string;
+  lines: QuotedLine[];
+  subtotalMinor: number;
+  shippingMinor: number;
+  totalMinor: number;
+}
+export interface SessionResponse {
+  checkoutToken: string;
+  expiresAt: string;
+}
+// Deliberately model only COD on the customer-facing request until prepaid is approved.
+export interface CodOrderRequest extends Omit<QuoteRequest, 'items'> {
+  items: (CartLine & { expectedUnitPriceMinor: number })[];
+  customerName: string;
+  customerPhone: string;
+  customerEmail?: string;
+  shippingCity: string;
+  shippingAddress: string;
+  paymentMethod: 'cod';
+  expectedShippingMinor: number;
+}
+export interface TrackingResponse extends MoneyMetadata {
+  orderNumber: string;
+  status: string;
+  paymentMethod: 'cod' | 'prepaid';
+  paymentStatus: string;
+  subtotalMinor: number;
+  shippingMinor: number;
+  totalMinor: number;
+  createdAt: string;
+  reservationExpiresAt: string | null;
+  trackingExpiresAt: string;
+  shipmentStatus: string | null;
+  courier: string | null;
+  trackingNumber: string | null;
+  lines: QuotedLine[];
+}

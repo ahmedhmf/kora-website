@@ -1,8 +1,15 @@
+import type { Observable } from 'rxjs';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mediaUrl, STOREFRONT_API_BASE, StorefrontApi, storeError } from './storefront-api';
+import {
+  mediaUrl,
+  STOREFRONT_API_BASE,
+  STOREFRONT_CATALOG_ONLY,
+  StorefrontApi,
+  storeError,
+} from './storefront-api';
 import { formatEgp, formatRange, mergeCatalog } from './storefront-format';
 import { CatalogPage, ProductSummary } from './storefront.models';
 
@@ -130,5 +137,54 @@ describe('storefront formatting and merging', () => {
       mergeCatalog([fixture], [second, { ...fixture, name: 'Updated' }]).map((x) => x.slug),
     ).toEqual(['fixture', 'second']);
     expect(mergeCatalog([fixture], [{ ...fixture, name: 'Updated' }])[0].name).toBe('Updated');
+  });
+});
+
+describe('live catalog-only preview', () => {
+  it('blocks every checkout endpoint before any HTTP request', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: STOREFRONT_API_BASE, useValue: '/api' },
+        { provide: STOREFRONT_CATALOG_ONLY, useValue: true },
+      ],
+    });
+    const api = TestBed.inject(StorefrontApi);
+    const http = TestBed.inject(HttpTestingController);
+    const request = { items: [], locale: 'en' as const, governorate: 'Cairo' };
+    const body = {
+      ...request,
+      paymentMethod: 'cod' as const,
+      expectedShippingMinor: 0,
+      customerName: 'Test',
+      customerPhone: '',
+      shippingCity: '',
+      shippingAddress: '',
+    };
+    let blocked = 0;
+    const calls: Observable<unknown>[] = [
+      api.governorates(),
+      api.quote(request),
+      api.session('test'),
+      api.createOrder('test', body),
+      api.track('test'),
+    ];
+    for (const call of calls) {
+      call.subscribe({
+        error: (e) => {
+          expect(storeError(e)).toBe('unavailable');
+          blocked++;
+        },
+      });
+    }
+    expect(blocked).toBe(5);
+    http.expectNone(() => true);
+    api.catalog({ locale: 'ar' }).subscribe();
+    http
+      .expectOne('/api/storefront/v1/products?locale=ar')
+      .flush({ market: 'EG', locale: 'ar', items: [], nextCursor: null });
+    expect(api.image(path)).toBe('/api' + path);
+    http.verify();
   });
 });

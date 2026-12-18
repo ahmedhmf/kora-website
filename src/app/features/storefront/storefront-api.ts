@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable, InjectionToken } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, throwError } from 'rxjs';
 import {
   CatalogPage,
   CatalogQuery,
@@ -18,6 +18,11 @@ import { storefrontConfig } from './storefront.config';
 export const STOREFRONT_API_BASE = new InjectionToken<string>('Public storefront API base', {
   providedIn: 'root',
   factory: () => storefrontConfig.apiBase,
+});
+
+export const STOREFRONT_CATALOG_ONLY = new InjectionToken<boolean>('Read-only storefront preview', {
+  providedIn: 'root',
+  factory: () => storefrontConfig.catalogOnly,
 });
 
 export function mediaUrl(base: string, path: string): string {
@@ -56,6 +61,7 @@ export function storeError(error: unknown): StoreError {
 @Injectable({ providedIn: 'root' })
 export class StorefrontApi {
   private readonly http = inject(HttpClient);
+  private readonly catalogOnly = inject(STOREFRONT_CATALOG_ONLY);
   private readonly base = inject(STOREFRONT_API_BASE).replace(/\/+$/, '');
   private readonly checkoutUrl = this.base + '/storefront/v1/checkout';
   private readonly productsUrl = this.base + '/storefront/v1/products';
@@ -84,14 +90,17 @@ export class StorefrontApi {
   }
 
   governorates(): Observable<GovernoratesResponse> {
+    if (this.catalogOnly) return this.checkoutDisabled();
     return this.http.get<GovernoratesResponse>(this.checkoutUrl + '/governorates', this.options);
   }
 
   quote(request: QuoteRequest): Observable<QuoteResponse> {
+    if (this.catalogOnly) return this.checkoutDisabled();
     return this.http.post<QuoteResponse>(this.checkoutUrl + '/quote', request, this.options);
   }
 
   session(turnstileToken: string): Observable<SessionResponse> {
+    if (this.catalogOnly) return this.checkoutDisabled();
     return this.http.post<SessionResponse>(
       this.checkoutUrl + '/session',
       { turnstileToken },
@@ -100,6 +109,7 @@ export class StorefrontApi {
   }
 
   createOrder(token: string, request: CodOrderRequest): Observable<TrackingResponse> {
+    if (this.catalogOnly) return this.checkoutDisabled();
     return this.http.post<TrackingResponse>(this.checkoutUrl + '/order', request, {
       ...this.options,
       headers: { Authorization: 'Bearer ' + token },
@@ -107,10 +117,21 @@ export class StorefrontApi {
   }
 
   track(token: string): Observable<TrackingResponse> {
+    if (this.catalogOnly) return this.checkoutDisabled();
     return this.http.get<TrackingResponse>(this.checkoutUrl + '/order', {
       ...this.options,
       headers: { Authorization: 'Bearer ' + token },
     });
+  }
+
+  private checkoutDisabled(): Observable<never> {
+    return throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 404,
+          statusText: 'Checkout disabled in read-only preview',
+        }),
+    );
   }
 
   image(path: string): string {

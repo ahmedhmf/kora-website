@@ -1,0 +1,117 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { routes } from '../../app.routes';
+import { CART_STORAGE_KEY, StorefrontCart } from './storefront-cart';
+import { STOREFRONT_API_BASE } from './storefront-api';
+import { StorefrontLanguage } from './storefront-language';
+import { product } from './cart-test-fixture';
+
+const url = 'https://test.invalid/api/storefront/v1/products';
+describe('cart page with public API revalidation', () => {
+  let http: HttpTestingController;
+  let cart: StorefrontCart;
+  beforeEach(() => {
+    localStorage.removeItem(CART_STORAGE_KEY);
+    localStorage.removeItem('kora.store.locale');
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: STOREFRONT_API_BASE, useValue: 'https://test.invalid/api' },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    cart = TestBed.inject(StorefrontCart);
+  });
+  afterEach(() => {
+    http.verify();
+    localStorage.removeItem(CART_STORAGE_KEY);
+    localStorage.removeItem('kora.store.locale');
+  });
+
+  it('fetches each unique listing once, excludes unavailable lines, detects and accepts new price, and recalculates quantity', async () => {
+    cart.add(product(), 1, 2);
+    cart.add(product(), 2, 1);
+    cart.add(product('second', 'en', 3), 3, 1);
+    const harness = await RouterTestingHarness.create('/cart');
+    const first = product();
+    first.variants[0].price.amountMinor = 120000;
+    first.variants[1].availability = 'out_of_stock';
+    http.expectOne(url + '/fixture?locale=en').flush(first);
+    http.expectOne(url + '/second?locale=en').flush({}, { status: 404, statusText: 'Not found' });
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    expect(root.querySelectorAll('.cart-item').length).toBe(3);
+    expect(root.querySelector('.summary-total')?.textContent).toContain('2,400.00');
+    expect(root.textContent).toContain('Price changed from');
+    expect(root.textContent).toContain('1,000.00');
+    expect(root.textContent).toContain('Out of stock');
+    expect(root.textContent).toContain('no longer available');
+    expect(root.querySelector('.summary-total')?.textContent).toContain('Available items subtotal');
+    expect(root.textContent).toContain('Online checkout is not available yet.');
+    expect(cart.lines()[0].snapshot?.unitPriceMinor).toBe(100000);
+    const accept = [...root.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Accept updated prices'),
+    )!;
+    accept.click();
+    harness.detectChanges();
+    expect(cart.lines()[0].snapshot?.unitPriceMinor).toBe(120000);
+    expect(root.textContent).not.toContain('Price changed from');
+    const firstRow = root.querySelector('.cart-item')!;
+    (firstRow.querySelector('button[aria-label="Increase quantity"]') as HTMLButtonElement).click();
+    harness.detectChanges();
+    expect(cart.count()).toBe(5);
+    expect(root.querySelector('.summary-total')?.textContent).toContain('3,600.00');
+    const disabled = root.querySelectorAll<HTMLButtonElement>(
+      '.cart-item button[aria-label="Increase quantity"]',
+    );
+    expect(disabled[1].disabled).toBe(true);
+    expect(disabled[2].disabled).toBe(true);
+    http.expectNone(() => true);
+  });
+
+  it('preserves unverified lines on network failure, retries, and removes items without order requests', async () => {
+    cart.add(product(), 1, 1);
+    const harness = await RouterTestingHarness.create('/cart');
+    http.expectOne(url + '/fixture?locale=en').error(new ProgressEvent('error'));
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    expect(root.textContent).toContain('Could not verify this item');
+    expect(root.textContent).toContain('Last seen:');
+    expect(root.querySelector('.summary-total')?.textContent).toContain('—');
+    expect(cart.count()).toBe(1);
+    (root.querySelector('.refresh') as HTMLButtonElement).click();
+    harness.detectChanges();
+    http.expectOne(url + '/fixture?locale=en').flush(product());
+    harness.detectChanges();
+    expect(root.querySelector('.summary-total')?.textContent).toContain('1,000.00');
+    (root.querySelector('.remove') as HTMLButtonElement).click();
+    harness.detectChanges();
+    expect(cart.count()).toBe(0);
+    expect(root.textContent).toContain('Your cart is empty');
+    await harness.navigateByUrl('/checkout');
+    http.expectNone(() => true);
+  });
+
+  it('cancels stale locale requests and renders Arabic with the same SKU and quantity', async () => {
+    cart.add(product(), 2, 3);
+    const harness = await RouterTestingHarness.create('/cart');
+    const en = http.expectOne(url + '/fixture?locale=en');
+    TestBed.inject(StorefrontLanguage).set('ar');
+    harness.detectChanges();
+    expect(en.cancelled).toBe(true);
+    http.expectOne(url + '/fixture?locale=ar').flush(product('fixture', 'ar'));
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    expect(root.querySelector('.store')?.getAttribute('dir')).toBe('rtl');
+    expect(root.querySelector('.item-name')?.textContent).toContain('منتج تجريبي');
+    expect(root.querySelector('output')?.textContent?.trim()).toBe('٣');
+    expect(cart.quoteItems()).toEqual([{ slug: 'fixture', productId: 2, quantity: 3 }]);
+    expect(root.querySelector('.cart-count')?.textContent?.trim()).toBe('٣');
+  });
+});

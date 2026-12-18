@@ -219,14 +219,49 @@ legend,
   font-size: 1.15rem;
   display: block;
 }
-.ordering-notice {
-  margin-block-start: 1.5rem;
-  padding: 1rem;
-  border-inline-start: 3px solid var(--store-accent);
-  background: white;
+.add-cart {
+  min-height: 52px;
+  width: 100%;
+  padding: 0.8rem 1rem;
+  background: #c91018;
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  margin-block-start: 0.5rem;
+}
+.add-cart:disabled {
+  background: #e2e8ec;
   color: #526479;
+  cursor: not-allowed;
+  border: 1px solid #aebecb;
+}
+.cart-hint {
+  color: #526479;
+  margin-block-start: 0.8rem;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+.add-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.9rem;
+  margin-block-start: 0.8rem;
+  border-inline-start: 3px solid #236942;
+  background: white;
+  color: #236942;
   font-size: 0.95rem;
-  line-height: 1.6;
+  line-height: 1.5;
+}
+.add-feedback a {
+  color: var(--store-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding-block: 0.4rem;
 }
 .description {
   border-top: 1px solid #ccd7df;

@@ -17,8 +17,7 @@ export const storefrontRoutes: Routes = [
       },
       {
         path: 'cart',
-        loadComponent: () => import('./pending-page').then((m) => m.PendingPage),
-        data: { page: 'cart' },
+        loadComponent: () => import('./cart-page').then((m) => m.CartPage),
       },
       {
         path: 'checkout',

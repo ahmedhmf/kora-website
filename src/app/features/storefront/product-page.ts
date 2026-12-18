@@ -15,6 +15,7 @@ import { errorMessage } from './storefront-errors';
 import { formatEgp } from './storefront-format';
 import { StorefrontMedia } from './storefront-media';
 import { StorefrontSeo } from './storefront-seo';
+import { CartMutation, StorefrontCart } from './storefront-cart';
 import { categoryFrom, categoryLabel, featuredFrom, filterParams } from './storefront-filters';
 import {
   chooseColor,
@@ -36,6 +37,7 @@ export class ProductPage {
   protected readonly lang = inject(StorefrontLanguage);
   private readonly api = inject(StorefrontApi);
   private readonly seo = inject(StorefrontSeo);
+  protected readonly cart = inject(StorefrontCart);
   private readonly route = inject(ActivatedRoute);
   private readonly params = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,
@@ -52,8 +54,14 @@ export class ProductPage {
   protected readonly selectedId = signal<number | null>(null);
   protected readonly activeMediaId = signal<string | null>(null);
   protected readonly quantity = signal(1);
-  // Public checkout contract limits order quantity, NOT a known stock amount.
-  protected readonly maxQuantity = 20;
+  // Capacity is the order limit, not a guarantee of how many units are in stock.
+  protected readonly capacity = computed(() => {
+    const id = this.selectedId();
+    return id === null ? 0 : this.cart.capacityFor(id);
+  });
+  protected readonly maxQuantity = computed(() => Math.max(1, this.capacity()));
+  protected readonly addResult = signal<CartMutation | null>(null);
+  protected readonly addedQuantity = signal(0);
   private loadedSlug?: string;
   protected readonly variants = computed(() => this.detail()?.variants ?? []);
   protected readonly selected = computed(() =>
@@ -79,6 +87,7 @@ export class ProductPage {
       const locale = this.lang.locale();
       this.detail.set(null);
       this.error.set(null);
+      this.addResult.set(null);
       if (!slug) {
         this.error.set('unavailable');
         return;
@@ -132,6 +141,7 @@ export class ProductPage {
     if (next && next.productId !== this.selectedId()) {
       this.selectedId.set(next.productId);
       this.quantity.set(1);
+      this.addResult.set(null);
     }
   }
   protected selectColor(color: string | null): void {
@@ -139,12 +149,51 @@ export class ProductPage {
     if (next && next.productId !== this.selectedId()) {
       this.selectedId.set(next.productId);
       this.quantity.set(1);
+      this.addResult.set(null);
     }
   }
   protected changeQuantity(delta: number): void {
-    if (this.available())
-      this.quantity.update((n) => Math.max(1, Math.min(this.maxQuantity, n + delta)));
+    if (this.available()) {
+      this.quantity.update((n) => Math.max(1, Math.min(this.maxQuantity(), n + delta)));
+      this.addResult.set(null);
+    }
   }
+
+  protected addToCart(): void {
+    const detail = this.detail();
+    const id = this.selectedId();
+    if (!detail || id === null || !this.available()) return;
+    const quantity = this.quantity();
+    const result = this.cart.add(detail, id, quantity);
+    this.addResult.set(result);
+    if (result === 'ok') {
+      this.addedQuantity.set(quantity);
+      this.quantity.set(1);
+    }
+  }
+
+  protected cartError(result: CartMutation): string {
+    switch (result) {
+      case 'item-limit':
+        return this.lang.pick(
+          'Your cart can contain up to 20 items.',
+          'يمكن أن تحتوي السلة على 20 قطعة كحد أقصى.',
+        );
+      case 'variant-limit':
+        return this.lang.pick(
+          'Your cart can contain up to 10 different variants.',
+          'يمكن أن تحتوي السلة على 10 خيارات مختلفة كحد أقصى.',
+        );
+      case 'unavailable':
+        return this.lang.pick('This variant is no longer available.', 'هذا الخيار لم يعد متاحاً.');
+      default:
+        return this.lang.pick(
+          'Could not add this item. Please try again.',
+          'تعذر إضافة المنتج. حاول مرة أخرى.',
+        );
+    }
+  }
+
   protected money(amount: number): string {
     return formatEgp(amount, this.lang.locale());
   }

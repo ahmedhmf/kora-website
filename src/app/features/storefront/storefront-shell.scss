@@ -51,6 +51,21 @@ nav a:hover,
 nav a.active {
   border-bottom-color: var(--store-accent);
 }
+.cart-link {
+  gap: 0.35rem;
+}
+.cart-count {
+  display: grid;
+  place-items: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding-inline: 0.25rem;
+  background: #c91018;
+  color: white;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
 .language {
   display: flex;
   border: 1px solid #6887a3;

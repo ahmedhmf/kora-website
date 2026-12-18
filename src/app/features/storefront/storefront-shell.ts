@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { StorefrontLanguage } from './storefront-language';
 import { StorefrontSeo } from './storefront-seo';
+import { StorefrontCart } from './storefront-cart';
 
 @Component({
   selector: 'app-storefront-shell',
@@ -22,7 +23,19 @@ import { StorefrontSeo } from './storefront-seo';
         </a>
         <nav [attr.aria-label]="lang.pick('Store navigation', 'التنقل في المتجر')">
           <a routerLink="/shop" routerLinkActive="active">{{ lang.pick('Shop', 'المتجر') }}</a>
-          <a routerLink="/cart" routerLinkActive="active">{{ lang.pick('Cart', 'السلة') }}</a>
+          <a
+            routerLink="/cart"
+            routerLinkActive="active"
+            class="cart-link"
+            [attr.aria-label]="
+              cart.count() ? lang.pick('Cart, items: ', 'السلة، عدد القطع: ') + cartCount() : null
+            "
+          >
+            {{ lang.pick('Cart', 'السلة') }}
+            @if (cart.count()) {
+              <span class="cart-count" aria-hidden="true">{{ cartCount() }}</span>
+            }
+          </a>
         </nav>
         <div class="language" [attr.aria-label]="lang.pick('Language', 'اللغة')" role="group">
           <button
@@ -61,6 +74,12 @@ import { StorefrontSeo } from './storefront-seo';
 })
 export class StorefrontShell {
   protected readonly lang = inject(StorefrontLanguage);
+  protected readonly cart = inject(StorefrontCart);
+  protected cartCount(): string {
+    return new Intl.NumberFormat(this.lang.locale() === 'ar' ? 'ar-EG' : 'en-EG').format(
+      this.cart.count(),
+    );
+  }
   private readonly doc = inject(DOCUMENT);
   constructor() {
     const root = this.doc.documentElement;

@@ -139,7 +139,7 @@
                   <output aria-live="polite">{{ number(quantity()) }}</output>
                   <button
                     type="button"
-                    [disabled]="quantity() >= maxQuantity"
+                    [disabled]="quantity() >= maxQuantity()"
                     [attr.aria-label]="lang.pick('Increase quantity', 'زيادة الكمية')"
                     (click)="changeQuantity(1)"
                   >
@@ -160,14 +160,51 @@
             {{ lang.pick('No variants available', 'لا توجد خيارات متاحة') }}
           </p>
         }
-        <div class="ordering-notice" role="status">
+        @if (selected()) {
+          <button
+            type="button"
+            class="add-cart"
+            [disabled]="!available() || quantity() > capacity()"
+            (click)="addToCart()"
+          >
+            {{
+              available()
+                ? lang.pick('Add to cart', 'أضف إلى السلة')
+                : lang.pick('Out of stock', 'غير متوفر')
+            }}
+          </button>
+          @if (available() && quantity() > capacity()) {
+            <p class="cart-hint" role="status">
+              {{
+                lang.pick(
+                  'Cart limit reached. Up to 20 items across 10 different variants.',
+                  'تم بلوغ الحد المسموح به للسلة: 20 قطعة من 10 خيارات مختلفة.'
+                )
+              }}
+            </p>
+          }
+          @if (addResult(); as result) {
+            @if (result === 'ok') {
+              <div class="add-feedback" role="status">
+                <p>
+                  {{ lang.pick('Added to your cart:', 'تمت الإضافة إلى السلة:') }}
+                  <strong>{{ number(addedQuantity()) }}</strong>
+                </p>
+                <a routerLink="/cart">{{ lang.pick('View cart', 'عرض السلة') }}</a>
+              </div>
+            } @else {
+              <p class="cart-hint" role="alert">{{ cartError(result) }}</p>
+            }
+          }
+        }
+        <p class="cart-hint">
           {{
             lang.pick(
-              'Online ordering is not available yet.',
-              'الطلب عبر الإنترنت غير متاح حالياً.'
+              'Adding to cart does not reserve stock.',
+              'إضافة المنتج إلى السلة لا تعني حجزه.'
             )
           }}
-        </div>
+        </p>
       </section>
     </div>
     @if (item.description) {

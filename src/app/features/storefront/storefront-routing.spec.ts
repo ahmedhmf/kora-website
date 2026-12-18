@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { routes } from '../../app.routes';
 import { STOREFRONT_API_BASE } from './storefront-api';
 import { StorefrontLanguage } from './storefront-language';
+import { CART_STORAGE_KEY, StorefrontCart } from './storefront-cart';
 import { CatalogPage, ProductDetail, ProductSummary } from './storefront.models';
 
 const url = 'https://test.invalid/api/storefront/v1/products';
@@ -41,6 +42,7 @@ describe('lazy storefront routes', () => {
   let http: HttpTestingController;
   beforeEach(() => {
     localStorage.removeItem('kora.store.locale');
+    localStorage.removeItem(CART_STORAGE_KEY);
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
@@ -54,6 +56,7 @@ describe('lazy storefront routes', () => {
   afterEach(() => {
     http.verify();
     localStorage.removeItem('kora.store.locale');
+    localStorage.removeItem(CART_STORAGE_KEY);
   });
 
   it('keeps an opaque cursor on an empty page, loads later products, and resets catalog on Arabic switch', async () => {
@@ -192,7 +195,7 @@ describe('lazy storefront routes', () => {
     harness.detectChanges();
     expect(root.querySelector('output')?.textContent?.trim()).toBe('2');
     expect(root.querySelector('.subtotal')?.textContent).toContain('3,000.00');
-    expect(root.textContent).toContain('Online ordering is not available yet.');
+    expect(root.querySelector('.add-cart')?.textContent).toContain('Add to cart');
     expect(root.querySelector('.crumbs a')?.getAttribute('href')).toBe(
       '/shop?category=football&featured=true',
     );
@@ -207,7 +210,16 @@ describe('lazy storefront routes', () => {
     expect(buttonByText('Black').getAttribute('aria-pressed')).toBe('true');
     expect(root.querySelector('output')?.textContent?.trim()).toBe('٢');
     expect(document.title).toBe('منتج | كورا');
+    (root.querySelector('.add-cart') as HTMLButtonElement).click();
+    harness.detectChanges();
+    expect(TestBed.inject(StorefrontCart).quoteItems()).toEqual([
+      { slug: 'fixture', productId: 2, quantity: 2 },
+    ]);
+    expect(root.querySelector('.cart-count')?.textContent?.trim()).toBe('٢');
     await harness.navigateByUrl('/cart');
+    http.expectOne(url + '/fixture?locale=ar').flush({ ...product, locale: 'ar', name: 'منتج' });
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('.item-name')?.textContent).toContain('منتج');
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
       'noindex, follow',
     );
@@ -249,8 +261,9 @@ describe('lazy storefront routes', () => {
     expect(harness.routeNativeElement?.textContent).toContain(
       'This product is no longer available.',
     );
+    await harness.navigateByUrl('/cart');
+    expect(harness.routeNativeElement?.textContent).toContain('Your cart is empty');
     for (const [path, title] of [
-      ['/cart', 'Cart'],
       ['/checkout', 'Checkout'],
       ['/order', 'Order tracking'],
     ]) {

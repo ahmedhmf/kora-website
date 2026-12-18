@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { StorefrontLanguage } from './storefront-language';
+import { StorefrontSeo } from './storefront-seo';
 
 @Component({
   selector: 'app-storefront-pending',
@@ -18,6 +19,10 @@ import { StorefrontLanguage } from './storefront-language';
 export class PendingPage {
   protected readonly lang = inject(StorefrontLanguage);
   private readonly page = inject(ActivatedRoute).snapshot.data['page'];
+  private readonly seo = inject(StorefrontSeo);
+  constructor() {
+    effect(() => this.seo.update(this.heading() + ' | KORA®', '', false));
+  }
   protected heading(): string {
     switch (this.page) {
       case 'cart':

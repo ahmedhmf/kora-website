@@ -1,0 +1,324 @@
+:host {
+  display: block;
+}
+.detail-page {
+  max-width: 1500px;
+  margin-inline: auto;
+  padding: 1.6rem clamp(1rem, 5vw, 5rem) 4rem;
+}
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.55rem;
+  font-size: 0.86rem;
+  color: #53677a;
+  margin-block-end: 1.5rem;
+}
+.crumbs a:hover {
+  text-decoration: underline;
+}
+.crumbs [aria-current] {
+  color: var(--store-ink);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.separator {
+  opacity: 0.7;
+}
+.detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: clamp(1.5rem, 5vw, 5rem);
+  align-items: start;
+}
+.gallery,
+.details {
+  min-width: 0;
+}
+.main-image {
+  position: relative;
+  aspect-ratio: 1;
+  background: #e2e8ec;
+  overflow: hidden;
+  border: 1px solid #d5dfe6;
+}
+.main-image app-store-media {
+  position: absolute;
+  inset: 0;
+}
+.thumbs {
+  display: flex;
+  overflow-x: auto;
+  gap: 0.6rem;
+  padding: 0.5rem 0.3rem 0.6rem;
+  margin-block-start: 0.5rem;
+  scroll-snap-type: x proximity;
+}
+.thumb {
+  flex: 0 0 clamp(56px, 8vw, 88px);
+  aspect-ratio: 1;
+  background: #e2e8ec;
+  border: 1px solid #c5d0d9;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+.thumb[aria-pressed='true'] {
+  border: 2px solid var(--store-ink);
+}
+.category {
+  color: #526479;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-block-end: 0.7rem;
+}
+h1 {
+  font-size: clamp(2rem, 4vw, 3.8rem);
+  line-height: 1.13;
+  overflow-wrap: anywhere;
+}
+.intro {
+  font-size: clamp(1rem, 1.5vw, 1.15rem);
+  line-height: 1.7;
+  color: #526479;
+  margin-block-start: 0.95rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.price-section {
+  margin-block: 1.5rem;
+  padding-block-end: 1.2rem;
+  border-bottom: 1px solid #ccd7df;
+}
+.price {
+  font-size: clamp(1.6rem, 2.7vw, 2.2rem);
+  font-weight: 700;
+}
+.tax {
+  font-size: 0.85rem;
+  margin-block-start: 0.25rem;
+  color: #526479;
+}
+.stock {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  color: #236942;
+  font-size: 0.95rem;
+  margin-block-start: 0.85rem;
+}
+.stock span {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.stock.sold-out {
+  color: #715456;
+}
+fieldset {
+  border: 0;
+  min-width: 0;
+  margin-block: 1.25rem;
+}
+legend,
+.quantity-label {
+  font-weight: 700;
+  font-size: 1rem;
+  margin-block-end: 0.55rem;
+}
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.variant {
+  min-width: 54px;
+  min-height: 46px;
+  border: 1px solid #aebecb;
+  background: white;
+  padding: 0.65rem 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: center;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.variant[aria-pressed='true'] {
+  background: var(--bg-deep-navy);
+  color: white;
+  border-color: var(--bg-deep-navy);
+}
+.variant:disabled {
+  color: #667580;
+  background: #e4e9ec;
+  border: 1px dashed #9caebd;
+  cursor: not-allowed;
+}
+.variant small {
+  display: block;
+  font-size: 0.68rem;
+  margin-block-start: 0.25rem;
+}
+.specs {
+  display: grid;
+  gap: 0.65rem;
+  margin-block: 1.25rem;
+}
+.specs div {
+  display: flex;
+  gap: 0.7rem;
+  align-items: baseline;
+}
+.specs dt {
+  font-weight: 700;
+}
+.specs dd {
+  color: #526479;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.quantity-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.8rem 1rem;
+  margin-block: 1.5rem;
+}
+.stepper {
+  display: flex;
+  width: fit-content;
+  border: 1px solid #9aafbe;
+  background: white;
+  align-items: center;
+}
+.stepper button {
+  width: 46px;
+  height: 46px;
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+.stepper button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.stepper output {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  font-weight: 700;
+}
+.subtotal {
+  text-align: end;
+  color: #526479;
+  font-size: 0.85rem;
+}
+.subtotal strong {
+  color: var(--store-ink);
+  font-size: 1.15rem;
+  display: block;
+}
+.ordering-notice {
+  margin-block-start: 1.5rem;
+  padding: 1rem;
+  border-inline-start: 3px solid var(--store-accent);
+  background: white;
+  color: #526479;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+.description {
+  border-top: 1px solid #ccd7df;
+  margin-block-start: clamp(2rem, 5vw, 4rem);
+  padding-block-start: 1.75rem;
+}
+.description h2 {
+  font-size: clamp(1.45rem, 2.5vw, 2rem);
+  margin-block-end: 0.8rem;
+}
+.description p {
+  max-width: 74ch;
+  white-space: pre-line;
+  color: #354d63;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+.state {
+  padding: 2rem;
+  text-align: center;
+  line-height: 1.65;
+  color: #526479;
+}
+.panel {
+  background: white;
+  padding-block: 4rem;
+  border: 1px solid #d5dfe6;
+}
+.panel h1 {
+  margin-block-end: 0.7rem;
+  color: var(--store-ink);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.8rem;
+  margin-block-start: 1.5rem;
+}
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0.75rem 1.25rem;
+  background: var(--bg-deep-navy);
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  border: 1px solid var(--bg-deep-navy);
+}
+.action.secondary {
+  color: var(--store-ink);
+  background: white;
+}
+.skeleton > div:first-child {
+  aspect-ratio: 1;
+  background: #dce4e9;
+}
+.skeleton i {
+  display: block;
+  height: 1.2rem;
+  width: 80%;
+  background: #dce4e9;
+  margin-block: 1rem;
+}
+.skeleton i:nth-child(2) {
+  width: 45%;
+}
+.skeleton i:nth-child(3) {
+  width: 65%;
+}
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--store-accent);
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .detail-page {
+    padding-block-start: 1rem;
+  }
+  .detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+  .crumbs {
+    margin-block-end: 1rem;
+  }
+  .main-image {
+    aspect-ratio: 1;
+  }
+  .price-section {
+    margin-block: 1.15rem;
+  }
+}

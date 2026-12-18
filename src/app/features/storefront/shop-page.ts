@@ -1,22 +1,33 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   effect,
   inject,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { StorefrontApi, StoreError, storeError } from './storefront-api';
 import { StorefrontLanguage } from './storefront-language';
-import { ProductSummary } from './storefront.models';
+import { Category, ProductSummary, StoreLocale } from './storefront.models';
 import { formatRange, mergeCatalog } from './storefront-format';
 import { errorMessage } from './storefront-errors';
+import {
+  categories,
+  categoryFrom,
+  categoryLabel,
+  featuredFrom,
+  filterParams,
+} from './storefront-filters';
+import { StorefrontMedia } from './storefront-media';
+import { StorefrontSeo } from './storefront-seo';
 
 @Component({
   selector: 'app-shop-page',
-  imports: [RouterLink],
+  imports: [RouterLink, StorefrontMedia],
   templateUrl: './shop-page.html',
   styleUrl: './shop-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,6 +35,15 @@ import { errorMessage } from './storefront-errors';
 export class ShopPage {
   protected readonly lang = inject(StorefrontLanguage);
   private readonly api = inject(StorefrontApi);
+  private readonly seo = inject(StorefrontSeo);
+  private readonly route = inject(ActivatedRoute);
+  private readonly params = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
+  protected readonly category = computed(() => categoryFrom(this.params()));
+  protected readonly featured = computed(() => featuredFrom(this.params()));
+  protected readonly categories = [undefined, ...categories];
+  protected readonly filterParams = filterParams;
   protected readonly items = signal<ProductSummary[]>([]);
   protected readonly cursor = signal<string | null>(null);
   protected readonly loading = signal(true);
@@ -34,61 +54,86 @@ export class ShopPage {
   constructor() {
     effect(() => {
       const locale = this.lang.locale();
+      const category = this.category();
+      const featured = this.featured();
       this.request?.unsubscribe();
       this.items.set([]);
       this.cursor.set(null);
       this.seenCursors.clear();
-      this.fetchPage(locale);
+      this.fetchPage(locale, category, featured);
+    });
+    effect(() => {
+      const title = this.lang.pick(
+        'Shop Footballs, Handballs & More | KORA®',
+        'تسوق كرات القدم واليد وأكثر | كورا',
+      );
+      const description = this.lang.pick(
+        'Explore the KORA collection of footballs, handballs and lifestyle products in Egypt.',
+        'اكتشف مجموعة كورا من كرات القدم واليد ومنتجات اللايف ستايل في مصر.',
+      );
+      this.seo.update(title, description, !this.error());
     });
     inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
   }
 
   protected retry(): void {
-    if (!this.loading()) this.fetchPage(this.lang.locale(), this.cursor() ?? undefined);
+    if (this.loading()) return;
+    if (this.cursor() === null) {
+      this.items.set([]);
+      this.seenCursors.clear();
+    }
+    this.fetchPage(
+      this.lang.locale(),
+      this.category(),
+      this.featured(),
+      this.cursor() ?? undefined,
+    );
   }
-
   protected loadMore(): void {
     const cursor = this.cursor();
-    if (!this.loading() && cursor !== null) this.fetchPage(this.lang.locale(), cursor);
+    if (!this.loading() && cursor !== null) {
+      this.fetchPage(this.lang.locale(), this.category(), this.featured(), cursor);
+    }
   }
-
+  protected label(category: Category | undefined): string {
+    return this.lang.pick(...categoryLabel(category));
+  }
   protected price(item: ProductSummary): string {
     return formatRange(item.price, this.lang.locale());
-  }
-  protected image(item: ProductSummary): string | null {
-    try {
-      return this.api.image(item.image.path);
-    } catch {
-      return null;
-    }
   }
   protected message(error: StoreError): string {
     return this.lang.pick(...errorMessage(error));
   }
 
-  private fetchPage(locale: 'en' | 'ar', cursor?: string): void {
+  private fetchPage(
+    locale: StoreLocale,
+    category: Category | undefined,
+    featured: boolean,
+    cursor?: string,
+  ): void {
     this.loading.set(true);
     this.error.set(null);
-    this.request = this.api.catalog({ locale, limit: 12, cursor }).subscribe({
-      next: (page) => {
-        this.items.update((items) => mergeCatalog(items, page.items));
-        // Prevent a broken server cursor from offering an infinite loop.
-        if (
-          page.nextCursor !== null &&
-          (page.nextCursor === cursor || this.seenCursors.has(page.nextCursor))
-        ) {
-          this.cursor.set(null);
-          this.error.set('unexpected');
-        } else {
-          if (cursor !== undefined) this.seenCursors.add(cursor);
-          this.cursor.set(page.nextCursor);
-        }
-        this.loading.set(false);
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.error.set(storeError(error));
-      },
-    });
+    this.request = this.api
+      .catalog({ locale, limit: 12, category, featured: featured ? true : undefined, cursor })
+      .subscribe({
+        next: (page) => {
+          this.items.update((items) => mergeCatalog(items, page.items));
+          if (
+            page.nextCursor !== null &&
+            (page.nextCursor === cursor || this.seenCursors.has(page.nextCursor))
+          ) {
+            this.cursor.set(null);
+            this.error.set('unexpected');
+          } else {
+            if (cursor !== undefined) this.seenCursors.add(cursor);
+            this.cursor.set(page.nextCursor);
+          }
+          this.loading.set(false);
+        },
+        error: (error) => {
+          this.loading.set(false);
+          this.error.set(storeError(error));
+        },
+      });
   }
 }

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { routes } from '../../app.routes';
 import { STOREFRONT_API_BASE } from './storefront-api';
 import { StorefrontLanguage } from './storefront-language';
-import { CatalogPage, ProductSummary } from './storefront.models';
+import { CatalogPage, ProductDetail, ProductSummary } from './storefront.models';
 
 const url = 'https://test.invalid/api/storefront/v1/products';
 const item: ProductSummary = {
@@ -87,6 +87,161 @@ describe('lazy storefront routes', () => {
     expect(root.textContent).not.toContain('Second fixture');
   });
 
+  it('resets the cursor on category and featured filter changes and cancels outstanding requests', async () => {
+    const harness = await RouterTestingHarness.create('/shop?category=football');
+    http.expectOne(url + '?locale=en&category=football&limit=12').flush(page([item], 'next'));
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    expect(root.querySelector('.categories [aria-current]')?.textContent?.trim()).toBe('Football');
+    const more = [...root.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Load more'),
+    )!;
+    more.click();
+    const pending = http.expectOne(url + '?locale=en&category=football&limit=12&cursor=next');
+    await harness.navigateByUrl('/shop?category=handball&featured=true');
+    expect(pending.cancelled).toBe(true);
+    http
+      .expectOne(url + '?locale=en&category=handball&featured=true&limit=12')
+      .flush(page([], null));
+    harness.detectChanges();
+    expect(root.textContent).not.toContain('Test fixture');
+    expect(root.textContent).toContain('No products found');
+    expect(root.querySelector('.featured-filter')?.getAttribute('aria-current')).toBe('true');
+    await harness.navigateByUrl('/shop?category=not-a-category&featured=false');
+    http.expectOne(url + '?locale=en&limit=12').flush(page([item], null));
+    harness.detectChanges();
+    expect(root.querySelector('.categories [aria-current]')?.textContent?.trim()).toBe(
+      'All products',
+    );
+  });
+
+  it('renders the primary gallery image, SKU price, available options, localized metadata and quantity', async () => {
+    const product: ProductDetail = {
+      slug: item.slug,
+      market: item.market,
+      category: item.category,
+      featured: item.featured,
+      name: item.name,
+      shortDescription: 'Short description',
+      description: 'Full description',
+      locale: 'en',
+      seoTitle: 'Fixture SEO | KORA',
+      seoDescription: 'Fixture meta description',
+      variants: [
+        {
+          productId: 1,
+          size: '5',
+          color: 'Red',
+          price: { amountMinor: 123450, currency: 'EGP', minorUnitExponent: 2, taxInclusive: true },
+          availability: 'in_stock',
+        },
+        {
+          productId: 2,
+          size: '5',
+          color: 'Black',
+          price: { amountMinor: 150000, currency: 'EGP', minorUnitExponent: 2, taxInclusive: true },
+          availability: 'in_stock',
+        },
+        {
+          productId: 3,
+          size: '4',
+          color: 'Blue',
+          price: { amountMinor: 99900, currency: 'EGP', minorUnitExponent: 2, taxInclusive: true },
+          availability: 'out_of_stock',
+        },
+      ],
+      media: [
+        { ...item.image, primary: false },
+        {
+          id: 'a0b00000-0000-4000-8000-000000000002',
+          alt: 'Primary image',
+          path: '/storefront/v1/products/fixture/media/a0b00000-0000-4000-8000-000000000002',
+          primary: true,
+        },
+      ],
+    };
+    const harness = await RouterTestingHarness.create(
+      '/shop/fixture?category=football&featured=true',
+    );
+    http.expectOne(url + '/fixture?locale=en').flush(product);
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    expect(root.querySelector('.main-image img')?.getAttribute('alt')).toBe('Primary image');
+    expect(root.querySelector('.price')?.textContent).toContain('1,234.50');
+    expect(document.title).toBe(product.seoTitle);
+    expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
+      product.seoDescription,
+    );
+    expect(root.querySelector('.thumb[aria-pressed="true"]')?.getAttribute('aria-label')).toContain(
+      'Image 2',
+    );
+    (root.querySelector('.thumb') as HTMLButtonElement).click();
+    harness.detectChanges();
+    expect(root.querySelector('.main-image img')?.getAttribute('alt')).toBe('Test');
+    const buttonByText = (text: string) =>
+      [...root.querySelectorAll<HTMLButtonElement>('.variant')].find((b) =>
+        b.textContent?.includes(text),
+      )!;
+    expect(buttonByText('4').disabled).toBe(true);
+    expect(buttonByText('Blue').disabled).toBe(true);
+    expect([...root.querySelectorAll('fieldset')][1].textContent).not.toContain('Blue');
+    buttonByText('Black').click();
+    harness.detectChanges();
+    expect(root.querySelector('.price')?.textContent).toContain('1,500.00');
+    (root.querySelector('button[aria-label="Increase quantity"]') as HTMLButtonElement).click();
+    harness.detectChanges();
+    expect(root.querySelector('output')?.textContent?.trim()).toBe('2');
+    expect(root.querySelector('.subtotal')?.textContent).toContain('3,000.00');
+    expect(root.textContent).toContain('Online ordering is not available yet.');
+    expect(root.querySelector('.crumbs a')?.getAttribute('href')).toBe(
+      '/shop?category=football&featured=true',
+    );
+    TestBed.inject(StorefrontLanguage).set('ar');
+    harness.detectChanges();
+    http
+      .expectOne(url + '/fixture?locale=ar')
+      .flush({ ...product, locale: 'ar', name: 'منتج', seoTitle: 'منتج | كورا' });
+    harness.detectChanges();
+    expect(root.querySelector('.store')?.getAttribute('dir')).toBe('rtl');
+    expect(root.querySelector('.variant[aria-pressed="true"]')?.textContent).toContain('5');
+    expect(buttonByText('Black').getAttribute('aria-pressed')).toBe('true');
+    expect(root.querySelector('output')?.textContent?.trim()).toBe('٢');
+    expect(document.title).toBe('منتج | كورا');
+    await harness.navigateByUrl('/cart');
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
+      'noindex, follow',
+    );
+  });
+
+  it('shows a single sold-out SKU without inventing options or quantities', async () => {
+    const harness = await RouterTestingHarness.create('/shop/fixture');
+    http.expectOne(url + '/fixture?locale=en').flush({
+      ...item,
+      locale: 'en',
+      description: '',
+      seoTitle: '',
+      seoDescription: '',
+      variants: [
+        {
+          productId: 9,
+          size: null,
+          color: null,
+          price: { amountMinor: 10000, currency: 'EGP', minorUnitExponent: 2, taxInclusive: true },
+          availability: 'out_of_stock',
+        },
+      ],
+      media: [],
+    } satisfies ProductDetail);
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    expect(root.querySelector('.stock')?.textContent).toContain('Out of stock');
+    expect(root.querySelector('fieldset')).toBeNull();
+    expect(root.querySelector('.stepper')).toBeNull();
+    expect(root.querySelector('.main-image [role="img"]')?.getAttribute('aria-label')).toBe(
+      'Image unavailable',
+    );
+  });
+
   it('handles detail 404; checkout, cart and order routes do not call the API', async () => {
     const harness = await RouterTestingHarness.create('/shop/missing');
     http.expectOne(url + '/missing?locale=en').flush({}, { status: 404, statusText: 'Not Found' });
@@ -118,9 +273,12 @@ describe('lazy storefront routes', () => {
     http.expectOne(url + '?locale=ar&limit=12').flush(page([], null, 'ar'));
     harness.detectChanges();
     expect(document.documentElement.getAttribute('lang')).toBe('ar');
+    expect(document.documentElement.classList.contains('kora-storefront-active')).toBe(true);
     await harness.navigateByUrl('/about');
     expect(document.documentElement.getAttribute('dir')).toBe(initialDir);
     expect(document.documentElement.getAttribute('lang')).toBe(initialLang);
+    expect(document.documentElement.classList.contains('kora-storefront-active')).toBe(false);
+    expect(document.title).toContain('KORA');
     expect(harness.routeNativeElement?.textContent).toContain('A football creative lab');
   });
 });

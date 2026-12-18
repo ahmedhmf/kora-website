@@ -1,12 +1,15 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { StorefrontLanguage } from './storefront-language';
+import { StorefrontSeo } from './storefront-seo';
 
 @Component({
   selector: 'app-storefront-shell',
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  providers: [StorefrontSeo],
   template: `
     <div class="store" [attr.lang]="lang.locale()" [attr.dir]="lang.direction()">
       <header class="store-header">
@@ -63,11 +66,24 @@ export class StorefrontShell {
     const root = this.doc.documentElement;
     const originalLang = root.getAttribute('lang');
     const originalDir = root.getAttribute('dir');
+    const hadStorefrontClass = root.classList.contains('kora-storefront-active');
+    root.classList.add('kora-storefront-active');
+    const router = inject(Router);
+    let path = router.url.split(/[?#]/)[0];
+    router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (!(event instanceof NavigationEnd)) return;
+      const next = event.urlAfterRedirects.split(/[?#]/)[0];
+      // A new storefront page starts at the top; filters and locale switches don't
+      // disturb the shopper's position. Never alter the landing page's scroll store.
+      if (next !== path) this.doc.scrollingElement?.scrollTo?.({ top: 0, behavior: 'instant' });
+      path = next;
+    });
     effect(() => {
       root.setAttribute('lang', this.lang.locale());
       root.setAttribute('dir', this.lang.direction());
     });
     inject(DestroyRef).onDestroy(() => {
+      if (!hadStorefrontClass) root.classList.remove('kora-storefront-active');
       if (originalLang === null) root.removeAttribute('lang');
       else root.setAttribute('lang', originalLang);
       if (originalDir === null) root.removeAttribute('dir');

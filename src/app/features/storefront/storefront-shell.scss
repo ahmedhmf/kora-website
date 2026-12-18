@@ -41,6 +41,9 @@ nav {
   align-items: center;
 }
 nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding-block: 0.5rem;
   border-bottom: 2px solid transparent;
 }

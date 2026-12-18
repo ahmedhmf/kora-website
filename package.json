@@ -7,6 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "storefront:mock": "node tools/storefront-mock.mjs",
     "serve:ssr:kora-web-site": "node dist/kora-web-site/server/server.mjs"
   },
   "private": true,

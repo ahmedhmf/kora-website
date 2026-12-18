@@ -1,0 +1,63 @@
+<section class="intro">
+  <div class="intro-copy">
+    <h1>{{ lang.pick('Shop KORA', 'متجر كورا') }}</h1>
+    <p>
+      {{
+        lang.pick('Designed in Egypt. Engineered in Germany.', 'صُممت في مصر. وهُندست في ألمانيا.')
+      }}
+    </p>
+  </div>
+  <picture>
+    <source media="(max-width: 600px)" srcset="/assets/kora/mobile/4.webp" />
+    <img src="/assets/kora/4th.webp" alt="" />
+  </picture>
+</section>
+<section class="catalog" [attr.aria-busy]="loading()">
+  <h2>{{ lang.pick('Products', 'المنتجات') }}</h2>
+  @if (items().length) {
+    <div class="grid">
+      @for (item of items(); track item.slug) {
+        <a class="product" [routerLink]="['/shop', item.slug]">
+          <div class="product-image">
+            @if (image(item); as src) {
+              <img
+                [src]="src"
+                [alt]="item.image.alt"
+                loading="lazy"
+                (error)="$any($event.target).hidden = true"
+              />
+            }
+          </div>
+          <div class="product-copy">
+            <h3 dir="auto">{{ item.name }}</h3>
+            <p class="price">{{ price(item) }}</p>
+            <p class="availability">
+              {{
+                item.availability === 'in_stock'
+                  ? lang.pick('In stock', 'متوفر')
+                  : lang.pick('Out of stock', 'غير متوفر')
+              }}
+            </p>
+          </div>
+        </a>
+      }
+    </div>
+  }
+  @if (loading()) {
+    <p class="status" role="status">{{ lang.pick('Loading products…', 'جارٍ تحميل المنتجات…') }}</p>
+  } @else if (error(); as failure) {
+    <div class="status" role="alert">
+      <p>{{ message(failure) }}</p>
+      <button type="button" (click)="retry()">{{ lang.pick('Try again', 'حاول مرة أخرى') }}</button>
+    </div>
+  } @else if (!items().length && cursor() === null) {
+    <p class="status" role="status">
+      {{ lang.pick('No products are available right now.', 'لا توجد منتجات متاحة حالياً.') }}
+    </p>
+  }
+  @if (cursor() !== null && !error()) {
+    <button class="more" type="button" [disabled]="loading()" (click)="loadMore()">
+      {{ lang.pick('Load more', 'عرض المزيد') }}
+    </button>
+  }
+</section>

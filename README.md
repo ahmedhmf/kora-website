@@ -47,7 +47,7 @@ until their respective SEO/release steps are complete.
 - The Hostinger ZIP workflow checks that the packaged sitemap, robots.txt and
   each listed prerendered HTML page are present before packaging.
 
-After uploading the reviewed ZIP to Hostinger, verify that
+After deploying the reviewed build to Hostinger, verify that
 `https://korafc.com/sitemap.xml` serves XML (HTTP 200, not the landing page),
 and that `https://korafc.com/robots.txt` references it. Submit the sitemap URL
 in Google Search Console.
@@ -63,7 +63,7 @@ storefront routes from the CSR shell, and returns a real 404 for missing paths
 and assets. `public/404.html` is a static error document; the Angular wildcard
 component handles client navigation and the Node server route returns 404.
 
-After uploading the reviewed ZIP (including `.htaccess`), verify in production:
+After deploying the reviewed build (including `.htaccess`), verify in production:
 
 - HTTP and www requests permanently redirect to `https://korafc.com` preserving path/query.
 - `/about`, `/footballs`, `/handballs` and `/technology` (including trailing slash and index.html variants) return HTTP 301 to the corresponding existing homepage sections: `/#identity`, `/#footballs`, `/#handball-balls`, and `/#dna`. Legacy content redirects discard old query strings so they cannot interfere with the section fragment.
@@ -122,3 +122,35 @@ headers, both forms, and desktop/mobile Core Web Vitals in PageSpeed Insights.
 ### Landing localization
 
 The English root (/) and Arabic (/ar) use the same LandingPageComponent and static Transloco dictionaries under src/app/core/i18n. The route resolver loads the language before SSR/prerendering; no cookie, IP-based redirect or translation API is needed. The generated landing pages have independent canonical URLs and reciprocal en/ar/x-default hreflang links. The existing storefront and legal pages retain their previous language behavior; Arabic legal links explicitly identify English content. Technical brand material names and artwork remain unchanged. Noto Sans Arabic is locally hosted under the SIL OFL license, with its normal-width Arabic glyph subset. Bump font asset versions when replacing them.
+
+## Hostinger Git deployment
+
+The `main` branch is Angular source, **not** a deployable HTML/PHP website.
+The Build Hostinger Upload ZIP workflow tests and builds it, validates the
+prerendered SEO package, and retains the ZIP as a fallback artifact. A second
+job runs only on successful main builds and publishes the *same* validated
+package to the generated `production` branch using `tools/publish-hostinger.sh`.
+Production is a generated snapshot, not an editable development branch.
+Never merge production back into main or manually edit its files.
+
+One-time Hostinger setup:
+
+1. Back up the current site and verify that `brevo-keys.php` and
+   `turnstile-keys.php` are outside the site's `public_html` folder, as required
+   by the PHP endpoints. Never commit actual credentials.
+2. In Git deployment, select repository `ahmedhmf/kora-website`, branch
+   `production`, source directory `./`, deployment directory `public_html`.
+   Remove or disable the old main-branch deployment association if necessary;
+   do not delete the website or its secret configuration.
+3. Deploy manually once, confirm the root serves the compiled site and run the
+   production checks above. Test both forms and the storefront.
+4. Enable Hostinger automatic deployment if desired. Verify the next GitHub
+   publish really triggers it; if not, use Hostinger's manual Deploy action.
+   The GitHub workflow publishes a branch, it does not contact Hostinger.
+
+Pull request workflows only build and validate; failed builds do not publish.
+Publishing uses the job-scoped GitHub token, no Hostinger passwords or PATs.
+It preserves prior production snapshots and does not force push. A superseded
+main build is skipped. For recovery the ZIP from a previously successful
+workflow is still available for manual upload; keep server-side keys outside
+the deployment root. Do not roll back by pointing Hostinger at main.

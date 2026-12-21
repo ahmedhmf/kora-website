@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { snapshotFile } from './storefront-snapshot.mjs';
 
 const origin = 'https://korafc.com';
 const publicDirectory = fileURLToPath(new URL('../public/', import.meta.url));
@@ -14,8 +15,11 @@ export const publicPaths = Object.freeze([
   "/legal-information"
 ]);
 
-export function renderSitemap() {
-  const entries = publicPaths.map(
+export function storePaths(snapshot) {
+  return ['/shop','/ar/shop', ...snapshot.en.products.flatMap(p => ['/shop/'+p.slug,'/ar/shop/'+p.slug])];
+}
+export function renderSitemap(paths = publicPaths) {
+  const entries = paths.map(
     (path) => `  <url>\n    <loc>${origin}${path}</loc>\n  </url>`,
   );
   return [
@@ -27,9 +31,9 @@ export function renderSitemap() {
   ].join('\n');
 }
 
-export function checkSitemap(directory, checkPages = false) {
+export function checkSitemap(directory, checkPages = false, paths = publicPaths) {
   const actual = readFileSync(join(directory, 'sitemap.xml'), 'utf8');
-  if (actual !== renderSitemap()) {
+  if (actual !== renderSitemap(paths)) {
     throw new Error('Sitemap is missing expected URLs or differs from the generated sitemap.');
   }
 
@@ -39,7 +43,7 @@ export function checkSitemap(directory, checkPages = false) {
   }
 
   if (checkPages) {
-    for (const path of publicPaths) {
+    for (const path of paths) {
       const file = join(directory, path.slice(1), 'index.html');
       if (!statSync(file).isFile()) {
         throw new Error(`Missing prerendered page for ${path}: ${file}`);
@@ -54,10 +58,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     writeFileSync(join(publicDirectory, 'sitemap.xml'), renderSitemap(), 'utf8');
   } else if (mode === '--check' && directory === undefined) {
     checkSitemap(publicDirectory);
+  } else if (mode === '--write-store-package' && directory) {
+    const snapshot = JSON.parse(readFileSync(snapshotFile,'utf8'));
+    writeFileSync(join(resolve(directory),'sitemap.xml'),renderSitemap([...publicPaths,...storePaths(snapshot)]),'utf8');
   } else if (mode === '--check-package' && directory) {
-    checkSitemap(resolve(directory), true);
+    const snapshot = JSON.parse(readFileSync(snapshotFile,'utf8'));
+    checkSitemap(resolve(directory), true, [...publicPaths,...storePaths(snapshot)]);
   } else {
-    throw new Error('Usage: node tools/sitemap.mjs [--write | --check | --check-package DIRECTORY]');
+    throw new Error('Usage: node tools/sitemap.mjs [--write | --check | --write-store-package DIRECTORY | --check-package DIRECTORY]');
   }
-  console.log(`SEO sitemap: ${publicPaths.length} URLs (${mode})`);
+  console.log(`SEO sitemap: ${mode.includes('package') ? publicPaths.length + storePaths(JSON.parse(readFileSync(snapshotFile,'utf8'))).length : publicPaths.length} URLs (${mode})`);
 }

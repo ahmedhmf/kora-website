@@ -28,6 +28,9 @@ export class CanonicalUrlService {
   private update(): void {
     let route = this.router.routerState.snapshot.root;
     while (route.firstChild) route = route.firstChild;
+    // Public catalog components own their metadata after data resolution;
+    // do not clear a synchronously rendered product's canonical on NavigationEnd.
+    if (route.data['storefrontPublic']) return;
     const path = route.data['canonicalPath'] as string | undefined;
     const seo = route.data['seo'] as PageSeo | undefined;
     if (seo) this.seo.apply(seo, path);

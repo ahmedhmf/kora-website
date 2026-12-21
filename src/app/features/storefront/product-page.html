@@ -1,9 +1,9 @@
 <section class="detail-page" [attr.aria-busy]="!detail() && !error()">
   <nav class="crumbs" [attr.aria-label]="lang.pick('Breadcrumb', 'مسار التنقل')">
-    <a routerLink="/shop" [queryParams]="backParams()">{{ lang.pick('Shop', 'المتجر') }}</a>
+    <a [routerLink]="lang.shopPath()" [queryParams]="backParams()">{{ lang.pick('Shop', 'المتجر') }}</a>
     @if (detail(); as item) {
       <span class="separator" aria-hidden="true">/</span>
-      <a routerLink="/shop" [queryParams]="{ category: item.category }">{{ categoryName(item) }}</a>
+      <a [routerLink]="lang.shopPath()" [queryParams]="{ category: item.category }">{{ categoryName(item) }}</a>
       <span class="separator" aria-hidden="true">/</span>
       <span aria-current="page" dir="auto">{{ item.name }}</span>
     }
@@ -221,7 +221,7 @@
         <button type="button" class="action" (click)="reload.update((value) => value + 1)">
           {{ lang.pick('Try again', 'حاول مرة أخرى') }}
         </button>
-        <a class="action secondary" routerLink="/shop" [queryParams]="backParams()">{{
+        <a class="action secondary" [routerLink]="lang.shopPath()" [queryParams]="backParams()">{{
           lang.pick('Back to shop', 'العودة إلى المتجر')
         }}</a>
       </div>

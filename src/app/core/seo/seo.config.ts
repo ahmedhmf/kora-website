@@ -7,7 +7,7 @@ export interface PageSeo {
   indexable?: boolean;
   language?: 'en' | 'ar';
   alternates?: Readonly<Record<string, string>>;
-  image?: { path: string; alt: string; type: string };
+  image?: { path: string; alt: string; type: string; absoluteUrl?: string };
   structuredData?: object;
 }
 

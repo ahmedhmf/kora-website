@@ -1,39 +1,66 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { Meta, Title } from '@angular/platform-browser';
+import { inject, Injectable } from '@angular/core';
 import { SeoService } from '../../core/seo/seo.service';
+import { PageSeo, SITE_ORIGIN } from '../../core/seo/seo.config';
+import { StorefrontApi } from './storefront-api';
+import { StorefrontLanguage } from './storefront-language';
+import { ProductDetail } from './storefront.models';
 
-// Scoped to the shop shell. Don't leave product metadata on the existing brand pages.
+export function storeAlternates(slug?: string) {
+  const suffix = slug ? '/' + slug : '';
+  return { en: '/shop' + suffix, ar: '/ar/shop' + suffix, 'x-default': '/shop' + suffix };
+}
+export function productSchema(product: ProductDetail, url: string, images: string[]) {
+  // AggregateOffer describes the visible selectable variants, including their
+  // public retail price range. No fabricated reviews, GTINs or shipping rates.
+  const variants = product.variants.filter(v => v.price.currency === 'EGP' && Number.isSafeInteger(v.price.amountMinor) && v.price.amountMinor > 0);
+  const prices = variants.map(v => v.price.amountMinor);
+  const offers = variants.length === 1 ? {
+    '@type': 'Offer', url, priceCurrency: 'EGP', price: (prices[0] / 100).toFixed(2),
+    availability: 'https://schema.org/' + (variants[0].availability === 'in_stock' ? 'InStock' : 'OutOfStock'),
+  } : {
+    '@type': 'AggregateOffer', priceCurrency: 'EGP',
+    lowPrice: (Math.min(...prices) / 100).toFixed(2), highPrice: (Math.max(...prices) / 100).toFixed(2),
+    offerCount: prices.length,
+    availability: 'https://schema.org/' + (variants.some(v => v.availability === 'in_stock') ? 'InStock' : 'OutOfStock'),
+  };
+  return {
+    '@context': 'https://schema.org', '@type': 'Product', name: product.name, url,
+    description: product.description || product.shortDescription || product.name,
+    brand: { '@type': 'Brand', name: 'KORA' }, image: images,
+    ...(prices.length ? { offers } : {}),
+  };
+}
+
+// Scoped to the shop shell; every update replaces prior route-specific metadata.
 @Injectable()
 export class StorefrontSeo {
-  private readonly title = inject(Title);
-  private readonly meta = inject(Meta);
   private readonly seo = inject(SeoService);
-  private readonly fields = [
-    { name: 'description' },
-    { name: 'robots' },
-    { property: 'og:title' },
-    { property: 'og:description' },
-    { name: 'twitter:title' },
-    { name: 'twitter:description' },
-    { name: 'twitter:card' },
-  ] as const;
-
-  constructor() {
-    const title = this.title.getTitle();
-    const tags = this.fields.map((field) => {
-      const selector = 'name' in field ? `name="${field.name}"` : `property="${field.property}"`;
-      return { selector, field, content: this.meta.getTag(selector)?.content };
-    });
-    inject(DestroyRef).onDestroy(() => {
-      this.title.setTitle(title);
-      for (const tag of tags) {
-        if (tag.content === undefined) this.meta.removeTag(tag.selector);
-        else this.meta.updateTag({ ...tag.field, content: tag.content }, tag.selector);
-      }
-    });
-  }
+  private readonly api = inject(StorefrontApi);
+  private readonly lang = inject(StorefrontLanguage);
 
   update(title: string, description: string, indexable = true): void {
-    this.seo.apply({ title, description, indexable });
+    this.seo.apply({ title, description, indexable, language: this.lang.locale() });
+  }
+  catalog(title: string, description: string, indexable: boolean): void {
+    const path = this.lang.shopPath();
+    this.seo.apply({ title, description, indexable, language: this.lang.locale(),
+      ...(indexable ? { alternates: storeAlternates() } : {}) }, indexable ? path : undefined);
+  }
+  product(detail: ProductDetail): void {
+    const path = this.lang.productPath(detail.slug);
+    const images = detail.media.flatMap(image => {
+      try { return [this.api.image(image.path)]; } catch { return []; }
+    });
+    const main = detail.media.find(image => image.primary) ?? detail.media[0];
+    const page: PageSeo = {
+      title: detail.seoTitle.trim() || detail.name + ' | KORA®',
+      description: detail.seoDescription.trim() || detail.shortDescription || detail.name,
+      language: this.lang.locale(), alternates: storeAlternates(detail.slug),
+      structuredData: productSchema(detail, SITE_ORIGIN + path, images),
+    };
+    if (main) {
+      try { page.image = { path: '', absoluteUrl: this.api.image(main.path), alt: main.alt || detail.name, type: 'image/webp' }; } catch { /* invalid media is omitted */ }
+    }
+    this.seo.apply(page, path);
   }
 }

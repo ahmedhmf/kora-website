@@ -11,6 +11,8 @@ export class StorefrontLanguage {
   pick(en: string, ar: string): string {
     return this.locale() === 'ar' ? ar : en;
   }
+  shopPath(locale: StoreLocale = this.locale()): string { return locale === 'ar' ? '/ar/shop' : '/shop'; }
+  productPath(slug: string): string { return this.shopPath() + '/' + slug; }
   set(locale: StoreLocale): void {
     this.current.set(locale);
     if (this.browser) {

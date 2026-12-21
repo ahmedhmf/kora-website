@@ -6,7 +6,7 @@
         {{ lang.pick('Items:', 'عدد القطع:') }} <strong>{{ number(cart.count()) }}</strong>
       </p>
     </div>
-    <a class="text-link" routerLink="/shop">{{
+    <a class="text-link" [routerLink]="lang.shopPath()">{{
       lang.pick('Continue shopping', 'متابعة التسوق')
     }}</a>
   </header>
@@ -34,7 +34,7 @@
           )
         }}
       </p>
-      <a class="primary" routerLink="/shop">{{ lang.pick('Shop KORA', 'تسوق كورا') }}</a>
+      <a class="primary" [routerLink]="lang.shopPath()">{{ lang.pick('Shop KORA', 'تسوق كورا') }}</a>
     </div>
   } @else {
     <div class="cart-layout">
@@ -58,13 +58,13 @@
           <article class="cart-item">
             <a
               class="item-image"
-              [routerLink]="['/shop', view.line.slug]"
+              [routerLink]="lang.productPath(view.line.slug)"
               [attr.aria-label]="name(view)"
             >
               <app-store-media [path]="image(view)" />
             </a>
             <div class="item-main">
-              <a class="item-name" [routerLink]="['/shop', view.line.slug]" dir="auto">{{
+              <a class="item-name" [routerLink]="lang.productPath(view.line.slug)" dir="auto">{{
                 name(view)
               }}</a>
               @if (size(view) !== null || color(view) !== null) {
@@ -251,7 +251,7 @@
             }}
           </div>
         }
-        <a routerLink="/shop" class="primary">{{
+        <a [routerLink]="lang.shopPath()" class="primary">{{
           lang.pick('Continue shopping', 'متابعة التسوق')
         }}</a>
       </aside>

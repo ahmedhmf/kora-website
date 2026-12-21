@@ -61,8 +61,9 @@ export class LandingPageComponent {
       const slots = this.sectionRefs();
       const targetEl = slots[targetIndex]?.nativeElement;
       if (targetEl) {
-        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        targetEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+        const reducedMotion = typeof window !== 'undefined' &&
+          (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+        targetEl.scrollIntoView?.({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
         this.scrollStore.setActiveSection(targetIndex);
       }
       this.scrollStore.clearPendingScrollTarget();

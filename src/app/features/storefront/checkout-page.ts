@@ -36,6 +36,8 @@ export class CheckoutPage {
   private readonly seo = inject(StorefrontSeo);
   private readonly analytics = inject(AnalyticsService);
   private checkoutMeasured = false;
+  private shippingMeasured = false;
+  private paymentMeasured = false;
   readonly regions = signal<string[] | null>(null);
   readonly regionError = signal<StoreError | null>(null);
   readonly governorate = signal('');
@@ -79,7 +81,14 @@ export class CheckoutPage {
       const lines = this.cart.lines();
       if (!this.analytics.active() || this.checkoutMeasured || this.session.uncertain() || !lines.length || lines.some(line => !line.snapshot)) return;
       this.checkoutMeasured = true;
-      this.analytics.ecommerce('begin_checkout', lines.map(line => commerceItem(line.productId, line.snapshot!.name || line.slug, line.snapshot!.unitPriceMinor, line.quantity)));
+      this.analytics.ecommerce('begin_checkout', lines.map(line => commerceItem(line.productId, line.snapshot!.name || line.slug, line.snapshot!.unitPriceMinor, line.quantity, undefined, line.slug)));
+    });
+    effect(() => {
+      const quote = this.quote();
+      if (!this.analytics.active() || this.shippingMeasured || !quote || !this.accepted() ||
+          !contactValid(this.contact()) || this.session.uncertain()) return;
+      this.shippingMeasured = true;
+      this.analytics.ecommerce('add_shipping_info',this.quoteItems(quote));
     });
     effect(() =>
       this.seo.update(this.lang.pick('Checkout | KORA', 'إتمام الطلب | كورا'), '', false),
@@ -132,9 +141,13 @@ export class CheckoutPage {
           this.quoting.set(false);
           if (typeof value === 'string') {
             this.quoteError.set(value);
+            this.analytics.checkoutIssue('quote',value);
             if (value === 'rate-limited') this.session.pauseRetries();
           } else if (quoteValid(value, request)) this.quote.set(value);
-          else this.quoteError.set('unexpected');
+          else {
+            this.quoteError.set('unexpected');
+            this.analytics.checkoutIssue('quote','unexpected');
+          }
         });
       onCleanup(() => sub.unsubscribe());
     });
@@ -193,6 +206,9 @@ export class CheckoutPage {
       'تعذر إكمال الطلب. حاول مرة أخرى.',
     );
   }
+  private quoteItems(quote: QuoteResponse) {
+    return quote.lines.map(line=>commerceItem(line.productId,line.name,line.unitPriceMinor,line.quantity,undefined,line.slug));
+  }
   async place() {
     this.attempted.set(true);
     if (!this.canPlace()) return;
@@ -219,8 +235,13 @@ export class CheckoutPage {
       this.quote.set(fresh);
       if (quoteFingerprint(fresh) !== quoteFingerprint(displayed)) {
         this.changed.set(true);
+        this.analytics.checkoutIssue('quote','quote_changed');
         this.accepted.set(false);
         return;
+      }
+      if (this.analytics.active() && !this.paymentMeasured) {
+        this.paymentMeasured = true;
+        this.analytics.ecommerce('add_payment_info',this.quoteItems(fresh),{payment_type:'cod'});
       }
       await this.session.submit(orderBody(fresh, request, contact), token);
       if (this.session.snapshot()) {
@@ -228,9 +249,12 @@ export class CheckoutPage {
         return;
       }
       this.accepted.set(false);
+      const issue = this.session.issue();
+      if (issue) this.analytics.checkoutIssue('submit',issue);
       if (!this.session.uncertain() && this.session.issue() === 'conflict') this.refresh();
     } catch (e) {
       this.quoteError.set(storeError(e));
+      this.analytics.checkoutIssue('quote',storeError(e));
       if (storeError(e) === 'rate-limited') this.session.pauseRetries();
       this.quote.set(null);
       this.accepted.set(false);

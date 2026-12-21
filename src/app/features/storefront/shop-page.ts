@@ -24,6 +24,7 @@ import {
 } from './storefront-filters';
 import { StorefrontMedia } from './storefront-media';
 import { StorefrontSeo } from './storefront-seo';
+import { AnalyticsService, catalogItem } from '../../core/analytics/analytics.service';
 import { ProductComparison } from './product-comparison';
 
 @Component({
@@ -37,6 +38,9 @@ export class ShopPage {
   protected readonly lang = inject(StorefrontLanguage);
   private readonly api = inject(StorefrontApi);
   private readonly seo = inject(StorefrontSeo);
+  private readonly analytics = inject(AnalyticsService);
+  private measuredList = '';
+  private readonly measuredModels = new Set<string>();
   private readonly route = inject(ActivatedRoute);
   private readonly params = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
@@ -67,6 +71,19 @@ export class ShopPage {
       this.fetchPage(locale, category, featured);
     });
     effect(() => {
+      const key = this.lang.locale() + ':' + this.listId();
+      if (key !== this.measuredList) {
+        this.measuredList = key;
+        this.measuredModels.clear();
+      }
+      const items = this.items();
+      if (!this.analytics.active() || this.loading()) return;
+      const fresh = items.flatMap((item,index) => this.measuredModels.has(item.slug) ? [] : [catalogItem(item.slug,item.category,index)]);
+      if (!fresh.length) return;
+      fresh.forEach(item => this.measuredModels.add(item.item_id));
+      this.analytics.ecommerce('view_item_list',fresh,{item_list_id:this.listId(),item_list_name:this.listId()});
+    });
+    effect(() => {
       const title = this.lang.pick(
         'Shop Footballs & Handballs in Egypt | KORA®',
         'شراء كرات قدم وكرات يد في مصر | كورا',
@@ -84,9 +101,11 @@ export class ShopPage {
     const current = this.compared();
     if (current.includes(slug)) {
       this.compared.set(current.filter(value => value !== slug));
+      this.analytics.comparisonItem(slug,'remove');
       if (current.length <= 2) this.comparisonOpen.set(false);
     } else if (current.length < this.compareLimit) {
       this.compared.set([...current, slug]);
+      this.analytics.comparisonItem(slug,'add');
       this.comparisonOpen.set(false);
     }
   }
@@ -94,12 +113,21 @@ export class ShopPage {
   protected toggleComparison(anchor: HTMLElement): void {
     if (this.compared().length < 2) return;
     this.comparisonOpen.update(open => !open);
-    if (this.comparisonOpen()) anchor.scrollIntoView?.({ block: 'start', behavior: 'instant' });
+    if (this.comparisonOpen()) {
+      this.analytics.comparisonOpened(this.compared());
+      anchor.scrollIntoView?.({ block: 'start', behavior: 'instant' });
+    }
   }
 
   protected clearCompare(): void {
+    this.compared().forEach(slug => this.analytics.comparisonItem(slug,'remove'));
     this.compared.set([]);
     this.comparisonOpen.set(false);
+  }
+
+  private listId(): string { return 'shop_' + (this.category() ?? 'all') + (this.featured() ? '_featured' : ''); }
+  protected selectProduct(item: ProductSummary, index: number): void {
+    this.analytics.ecommerce('select_item',[catalogItem(item.slug,item.category,index)],{item_list_id:this.listId(),item_list_name:this.listId()});
   }
 
   protected compareCount(): string {

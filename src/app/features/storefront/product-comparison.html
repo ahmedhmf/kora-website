@@ -13,7 +13,7 @@
             @for (column of columns(); track column.slug) {
               <th scope="col">
                 @if (column.product; as product) {
-                  <a class="model" [routerLink]="lang.productPath(product.slug)">
+                  <a class="model" (click)="selectProduct(product)" [routerLink]="lang.productPath(product.slug)">
                     <div class="model-image">
                       <app-store-media [path]="image(product)?.path ?? null" [alt]="image(product)?.alt || product.name"
                         [width]="image(product)?.width" [height]="image(product)?.height" sizes="160px" />

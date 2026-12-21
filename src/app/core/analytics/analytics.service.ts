@@ -14,18 +14,28 @@ export interface AnalyticsItem {
   item_name?: string;
   item_category?: string;
   item_brand?: string;
+  item_variant?: string;
+  index?: number;
   price?: number;
   quantity?: number;
 }
-type EcommerceEvent = 'view_item' | 'add_to_cart' | 'view_cart' | 'begin_checkout' | 'view_item_list' | 'select_item';
+type EcommerceEvent = 'view_item' | 'add_to_cart' | 'remove_from_cart' | 'view_cart' | 'begin_checkout' | 'view_item_list' | 'select_item' | 'add_shipping_info' | 'add_payment_info';
+type EcommerceContext = { item_list_id?: string; item_list_name?: string; shipping_tier?: 'standard'; payment_type?: 'cod' };
+type CheckoutIssue = 'invalid' | 'unavailable' | 'conflict' | 'rate-limited' | 'temporary' | 'network' | 'unexpected' | 'quote_changed';
+const validModel = (slug: unknown): slug is string => typeof slug === 'string' && slug.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
 
 export function safePagePath(url: string): string {
   const path = url.split(/[?#]/, 1)[0].replace(/\/$/, '') || '/';
   return /^(?:\/|\/ar|\/(?:ar\/)?(?:shop(?:\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/variant\/[1-9][0-9]{0,9})?)?|return-policy|shipping-policy)|\/(?:privacy-policy|legal-information|cart|checkout|order))$/.test(path)
     ? path : '/not-found';
 }
-export function commerceItem(id: number, name: string, priceMinor: number, quantity = 1, category?: string): AnalyticsItem {
-  return { item_id: String(id), item_name: name, item_brand: 'KORA', price: priceMinor / 100, quantity, ...(category ? { item_category: category } : {}) };
+// Stable public model IDs join list impressions to purchases, irrespective of language.
+export function commerceItem(id: number, name: string, priceMinor: number, quantity = 1, category?: string, slug?: string): AnalyticsItem {
+  const model = validModel(slug) ? slug : String(id);
+  return { item_id: model, item_name: validModel(slug) ? slug : name, item_variant: String(id), item_brand: 'KORA', price: priceMinor / 100, quantity, ...(category ? { item_category: category } : {}) };
+}
+export function catalogItem(slug: string, category?: string, index?: number): AnalyticsItem {
+  return {item_id: slug, item_name: slug, item_brand: 'KORA', ...(category ? {item_category: category} : {}), ...(index !== undefined ? {index} : {})};
 }
 export function ecommerceValue(items: AnalyticsItem[]): number {
   return Math.round(items.reduce((sum, item) => sum + (item.price ?? 0) * (item.quantity ?? 1), 0) * 100) / 100;
@@ -143,6 +153,10 @@ export class AnalyticsService {
   private referrer(): string {
     try { return new URL(this.doc.referrer).origin; } catch { return ''; }
   }
+  private siteLanguage(): 'en' | 'ar' {
+    if (this.path === '/ar' || this.path.startsWith('/ar/')) return 'ar';
+    return ['/cart','/checkout','/order'].includes(this.path) && this.doc.documentElement.lang === 'ar' ? 'ar' : 'en';
+  }
   private pageView(): void {
     if (!this.active() || this.path === this.lastPage) return;
     this.lastPage = this.path;
@@ -153,15 +167,30 @@ export class AnalyticsService {
   private send(event: string, params: object = {}): void {
     if (!this.active() || this.choice() !== 'granted') return;
     try {
-      this.win?.gtag?.('event', event, { ...params, send_to: this.id, page_location: this.location(), page_referrer: this.referrer(), page_title: this.path });
+      this.win?.gtag?.('event', event, { ...params, send_to: this.id, page_location: this.location(), page_referrer: this.referrer(), page_title: this.path, site_language: this.siteLanguage() });
     } catch { /* Analytics must never interrupt shopping or form submissions. */ }
   }
-  ecommerce(event: EcommerceEvent, items: AnalyticsItem[]): void {
+  ecommerce(event: EcommerceEvent, items: AnalyticsItem[], context: EcommerceContext = {}): void {
     if (!items.length) return;
-    this.send(event, { currency: 'EGP', value: ecommerceValue(items), items });
+    // A catalog listing is not a priced SKU; don't invent a price or list value.
+    const priced = event !== 'view_item_list' && event !== 'select_item';
+    this.send(event, { ...(priced ? {currency: 'EGP', value: ecommerceValue(items)} : {}), ...context, items });
+  }
+  comparisonItem(slug: string, action: 'add' | 'remove' | 'open'): void {
+    if (validModel(slug)) this.send('compare_item', {product_model: slug, comparison_action: action});
+  }
+  comparisonOpened(slugs: readonly string[]): void {
+    const models = [...new Set(slugs.filter(validModel))];
+    if (models.length >= 2 && models.length <= 4) {
+      this.send('compare_products', {comparison_count: models.length});
+      models.forEach(slug => this.comparisonItem(slug,'open'));
+    }
+  }
+  checkoutIssue(stage: 'quote' | 'submit', reason: CheckoutIssue): void {
+    this.send('checkout_issue', {checkout_stage: stage, error_code: reason});
   }
   lead(event: 'generate_lead' | 'newsletter_request'): void { this.send(event); }
-  purchase(order: { orderNumber: string; status: string; paymentMethod: string; paymentStatus: string; subtotalMinor: number; shippingMinor: number; lines: { productId: number; name: string; unitPriceMinor: number; quantity: number }[] }): void {
+  purchase(order: { orderNumber: string; status: string; paymentMethod: string; paymentStatus: string; subtotalMinor: number; shippingMinor: number; lines: { productId: number; slug?: string; name: string; unitPriceMinor: number; quantity: number }[] }): void {
     if (!this.active() || !/^KORA-\d+$/.test(order.orderNumber) || this.purchases.has(order.orderNumber)) return;
     // COD is a placed, confirmed order, not settled revenue. Never count pending/failed prepaid orders.
     if (!['confirmed', 'fulfilled'].includes(order.status) || (order.paymentMethod !== 'cod' && order.paymentStatus !== 'paid')) return;
@@ -169,7 +198,7 @@ export class AnalyticsService {
     this.send('purchase', {
       transaction_id: order.orderNumber, currency: 'EGP', value: order.subtotalMinor / 100,
       shipping: order.shippingMinor / 100, payment_type: order.paymentMethod,
-      items: order.lines.map(line => commerceItem(line.productId, line.name, line.unitPriceMinor, line.quantity)),
+      items: order.lines.map(line => commerceItem(line.productId, line.name, line.unitPriceMinor, line.quantity, undefined, line.slug)),
     });
   }
 }

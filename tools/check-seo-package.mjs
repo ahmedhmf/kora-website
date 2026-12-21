@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { publicPaths } from './sitemap.mjs';
@@ -64,6 +64,42 @@ for (const [path, anchor] of Object.entries(legacyRedirects)) {
   assert.ok(homepage.window.document.getElementById(anchor), `Missing homepage section #${anchor}`);
   assert.equal(existsSync(join(directory, path, 'index.html')), false, `Legacy page /${path} should not be prerendered`);
 }
+const doc = homepage.window.document;
+const hero = doc.querySelector('.hero__image');
+assert.equal(hero.getAttribute('loading'), 'eager');
+assert.equal(hero.getAttribute('fetchpriority'), 'high');
+assert.equal(doc.querySelectorAll('img[fetchpriority="high"]').length, 1);
+for (const [selector, name, mobile] of [
+  ['.hero__image', 'Home', '1'],
+  ['.impact__bg-image', '4th', '4'],
+  ['.handball-balls__image', '6th', '6'],
+]) {
+  const img = doc.querySelector(selector);
+  assert.ok(img, `Missing ${selector}`);
+  const original = join(directory, 'assets/kora', name + '.webp');
+  const candidates = img.getAttribute('srcset').split(',').map((entry) => entry.trim().split(/\s+/));
+  assert.deepEqual(candidates.map(([, width]) => width), ['1280w', '1920w', '2560w']);
+  for (const [url, width] of candidates) {
+    const file = join(directory, url.slice(1));
+    assert.ok(existsSync(file), `Missing responsive asset ${url}`);
+    if (width !== '2560w' || name === 'Home') {
+      assert.ok(statSync(file).size < statSync(original).size * 0.6, `Image budget exceeded: ${url}`);
+    }
+  }
+  assert.equal(img.parentElement.querySelector('source').getAttribute('srcset'), '/assets/kora/mobile/' + mobile + '.webp');
+  assert.equal(img.getAttribute('width'), '2560');
+  assert.equal(img.getAttribute('height'), '1440');
+  if (name !== 'Home') assert.equal(img.getAttribute('loading'), 'lazy');
+}
+const font = doc.querySelector('link[rel="preload"][as="font"]');
+assert.equal(font?.getAttribute('href'), '/assets/fonts/chakra-petch-v1/ChakraPetch-Medium.woff2');
+assert.equal(doc.querySelector('link[href*="fonts.googleapis.com"]'), null);
+for (const style of ['Light', 'Regular', 'Medium', 'SemiBold', 'Bold', 'LightItalic', 'Italic', 'MediumItalic', 'SemiBoldItalic', 'BoldItalic']) {
+  const file = join(directory, 'assets/fonts/chakra-petch-v1/ChakraPetch-' + style + '.woff2');
+  assert.ok(statSync(file).size < 40_000, `Font budget exceeded: ${style}`);
+}
+assert.ok(existsSync(join(directory, 'assets/fonts/chakra-petch-v1/OFL.txt')));
+assert.equal(doc.querySelector('script[src*="challenges.cloudflare.com"]'), null);
 homepage.window.close();
 
 const notFound = new JSDOM(readFileSync(join(directory, '404.html'), 'utf8'));
@@ -81,7 +117,10 @@ shell.window.close();
 const htaccess = readFileSync(join(directory, '.htaccess'), 'utf8');
 assert.equal(htaccess, readFileSync(new URL('../deploy/hostinger.htaccess', import.meta.url), 'utf8'));
 assert.match(htaccess, /^ErrorDocument 404 \/404\.html$/m);
+assert.ok(htaccess.includes('max-age=31536000, immutable'));
+assert.ok(htaccess.includes('Header set Cache-Control "no-cache"'));
+assert.ok(htaccess.includes('AddOutputFilterByType DEFLATE'));
 for (const [path, anchor] of Object.entries(legacyRedirects)) {
   assert.ok(htaccess.includes('RewriteRule ^' + path + '(/index\\.html|/)?$ https://korafc.com/#' + anchor + ' [R=301,L,NE,QSD]'), `Missing legacy redirect for /${path}`);
 }
-console.log('SEO package: one landing page, legacy redirects, anchors, canonicals, titles, descriptions, social metadata, structured data, 404 and storefront shell verified.');
+console.log('SEO package: one landing page, legacy redirects, anchors, canonicals, titles, descriptions, social metadata, structured data, 404, storefront shell, responsive image and font budgets, and caching configuration verified.');

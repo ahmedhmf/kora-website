@@ -1,8 +1,9 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject, input, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, signal } from '@angular/core';
 
 interface TurnstileApi {
   render(container: HTMLElement, options: { sitekey: string; callback: (token: string) => void; 'expired-callback': () => void; 'error-callback': () => void }): string;
   reset(widgetId: string): void;
+  remove(widgetId: string): void;
 }
 
 @Component({
@@ -14,6 +15,11 @@ interface TurnstileApi {
 })
 export class FooterSectionComponent {
   private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly verificationAbort = new AbortController();
+  private verificationStarted = false;
+  private verificationObserver?: IntersectionObserver;
+  private destroyed = false;
   private turnstileWidgetId = '';
   private newsletterWidgetId = '';
   private turnstileApi?: TurnstileApi;
@@ -40,28 +46,64 @@ export class FooterSectionComponent {
       if (new URLSearchParams(window.location.search).get('newsletter') === 'confirmed') {
         this.newsletterStatus.set('Your email has been confirmed. Welcome to KORA!');
       }
-      void this.initializeTurnstile();
+      this.observeVerification();
     });
+    this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
+      this.verificationAbort.abort();
+      this.verificationObserver?.disconnect();
+      if (this.turnstileWidgetId) this.turnstileApi?.remove(this.turnstileWidgetId);
+      if (this.newsletterWidgetId) this.turnstileApi?.remove(this.newsletterWidgetId);
+    });
+  }
+
+  private observeVerification(): void {
+    const footer = this.host.nativeElement.querySelector('footer');
+    if (!footer || typeof IntersectionObserver === 'undefined') {
+      this.startVerification();
+      return;
+    }
+    // The landing scrolls in its own viewport, not on the document. Start one
+    // chapter ahead; direct fragment navigation and keyboard focus also work.
+    this.verificationObserver = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) this.startVerification();
+    }, {
+      root: footer.closest('.landing-shell__viewport'),
+      rootMargin: '100% 0px',
+    });
+    this.verificationObserver.observe(footer);
+  }
+
+  protected startVerification(): void {
+    if (this.verificationStarted || this.destroyed) return;
+    this.verificationStarted = true;
+    this.verificationObserver?.disconnect();
+    void this.initializeTurnstile();
   }
 
   private async initializeTurnstile(): Promise<void> {
     try {
-      const response = await fetch('/turnstile-sitekey.php', { cache: 'no-store' });
+      const response = await fetch('/turnstile-sitekey.php', { cache: 'no-store', signal: this.verificationAbort.signal });
       if (!response.ok) throw new Error('Turnstile not configured');
       const config = await response.json() as { siteKey?: string };
       if (!config.siteKey) throw new Error('Turnstile not configured');
 
-      const script = document.createElement('script');
-      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-      script.async = true;
-      script.defer = true;
-      await new Promise<void>((resolve, reject) => {
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error('Turnstile unavailable'));
+      if (this.destroyed) return;
+      const browser = window as Window & { turnstile?: TurnstileApi };
+      const url = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      if (!browser.turnstile && !document.querySelector('script[src="' + url + '"]')) {
+        const script = document.createElement('script');
+        script.src = url;
+        script.async = true;
+        script.addEventListener('error', () => script.remove(), { once: true });
         document.head.appendChild(script);
-      });
-
-      const api = (window as Window & { turnstile?: TurnstileApi }).turnstile;
+      }
+      const deadline = Date.now() + 12000;
+      while (!browser.turnstile && !this.destroyed && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      if (this.destroyed) return;
+      const api = browser.turnstile;
       const container = this.host.nativeElement.querySelector('#kora-contact-turnstile') as HTMLElement | null;
       if (!api || !container) throw new Error('Turnstile unavailable');
       this.turnstileApi = api;
@@ -83,6 +125,7 @@ export class FooterSectionComponent {
         this.newsletterVerificationStatus.set('');
       }
     } catch {
+      if (this.destroyed) return;
       this.verificationStatus.set('Spam protection is unavailable. Please email info@korafc.com directly.');
       this.newsletterVerificationStatus.set('Spam protection is unavailable. Please try again later.');
     }

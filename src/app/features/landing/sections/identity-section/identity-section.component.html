@@ -5,7 +5,7 @@
       <div class="peak__portrait-wrap" [style.transform]="rightPortraitTransform()">
         <picture>
           <source media="(max-width: 768px)" srcset="/assets/kora/mobile/3.webp" />
-          <img class="peak__portrait" src="/assets/kora/3rd.webp" alt="Red and black KORA football culture artwork" loading="lazy" />
+          <img class="peak__portrait" src="/assets/kora/3rd.webp" alt="Red and black KORA football culture artwork" loading="lazy" decoding="async" fetchpriority="low" />
         </picture>
       </div>
     </div>

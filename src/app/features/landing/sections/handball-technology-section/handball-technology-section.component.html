@@ -2,7 +2,7 @@
   <div class="handball-tech__backdrop" [style.transform]="imageTransform()">
     <picture>
       <source media="(max-width: 768px)" srcset="/assets/kora/mobile/7.webp" />
-      <img class="handball-tech__image" src="/assets/kora/7th-layers.webp" alt="Exploded KORA handball cutaway with four construction layers and guide lines" loading="lazy" />
+      <img class="handball-tech__image" src="/assets/kora/7th-layers.webp" alt="Exploded KORA handball cutaway with four construction layers and guide lines" loading="lazy" decoding="async" fetchpriority="low" />
     </picture>
   </div>
   <div class="handball-tech__content">

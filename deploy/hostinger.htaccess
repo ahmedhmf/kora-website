@@ -40,3 +40,19 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ - [R=404,L]
 </IfModule>
+
+# Static performance policies; no blanket caching of dynamic PHP/API responses.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(?:webp|png|jpe?g|svg|ico|woff2)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+  <FilesMatch "^(?:(?:main|chunk|polyfills|styles)-[A-Z0-9]{8,}\.(?:js|css)|(?:Home-(?:1280|1920|2560)|(?:4th|6th)-(?:1280|1920))\.webp|ChakraPetch-[A-Za-z]+\.woff2)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/xml text/xml image/svg+xml
+</IfModule>

@@ -19,7 +19,7 @@
   &__backdrop {
     position: absolute;
     inset: 0;
-    will-change: transform;
+
     transition: transform 0.85s var(--ease-out-expo);
   }
 
@@ -148,3 +148,6 @@
 @media (min-width: 769px) {
   .handball-balls__stamp { display: none; }
 }
+
+// Promote only the current chapter, rather than all full-screen surfaces at once.
+:host-context(.landing-shell__section--current) .handball-balls__backdrop { will-change: transform; }

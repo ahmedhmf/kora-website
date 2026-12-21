@@ -95,3 +95,26 @@ is no longer routed or prerendered.
 ## Newsletter
 
 The footer validates the email field and privacy checkbox, but **does not submit or store addresses** yet. Connect a subscription provider before enabling real signups.
+
+
+### Landing performance assets
+
+The desktop hero and two product sections select width-based WebP variants under
+`public/assets/kora/optimized-v1/`. The portrait mobile artwork is unchanged.
+The original full-resolution product images are retained for 2560px candidates,
+and `Home.webp` remains the social sharing image. Smaller variants were generated
+from the repository artwork using ImageMagick (1280/1920px, WebP quality 86 for
+hero and 92 for product images; 2560px hero at quality 92). No cropping or artwork
+changes were made.
+
+Chakra Petch is self-hosted as full WOFF2 fonts (all previously requested weights
+and styles), compressed losslessly from the upstream [Google Fonts sources](https://github.com/google/fonts/tree/main/ofl/chakrapetch).
+The SIL Open Font License is included with the fonts. No Google Fonts connection
+is required at runtime. Bump the asset directory version when replacing these
+immutable cached files. HTML is revalidated; PHP endpoints are not cached by
+the static caching rules.
+
+Footer verification starts near the footer or on focus, with an eager fallback
+for browsers without IntersectionObserver. Submission still requires a valid
+Turnstile token. After deployment verify the actual cache/compression response
+headers, both forms, and desktop/mobile Core Web Vitals in PageSpeed Insights.

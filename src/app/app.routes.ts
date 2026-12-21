@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { HOME_SEO, LEGAL_SEO, NOT_FOUND_SEO, PRIVACY_SEO } from './core/seo/seo.config';
 import { LandingPageComponent } from './features/landing/landing-page/landing-page.component';
-import { LegalPageComponent } from './features/legal/legal-page.component';
 import { NotFoundPageComponent } from './features/not-found/not-found-page.component';
 
 export const routes: Routes = [
@@ -10,8 +9,8 @@ export const routes: Routes = [
   { path: 'footballs', pathMatch: 'full', redirectTo: '/#footballs' },
   { path: 'handballs', pathMatch: 'full', redirectTo: '/#handball-balls' },
   { path: 'technology', pathMatch: 'full', redirectTo: '/#dna' },
-  { path: 'privacy-policy', component: LegalPageComponent, title: PRIVACY_SEO.title, data: { page: 'privacy', canonicalPath: '/privacy-policy', seo: PRIVACY_SEO } },
-  { path: 'legal-information', component: LegalPageComponent, title: LEGAL_SEO.title, data: { page: 'legal', canonicalPath: '/legal-information', seo: LEGAL_SEO } },
+  { path: 'privacy-policy', loadComponent: () => import('./features/legal/legal-page.component').then((m) => m.LegalPageComponent), title: PRIVACY_SEO.title, data: { page: 'privacy', canonicalPath: '/privacy-policy', seo: PRIVACY_SEO } },
+  { path: 'legal-information', loadComponent: () => import('./features/legal/legal-page.component').then((m) => m.LegalPageComponent), title: LEGAL_SEO.title, data: { page: 'legal', canonicalPath: '/legal-information', seo: LEGAL_SEO } },
   {
     path: '',
     loadChildren: () =>

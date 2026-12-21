@@ -38,7 +38,7 @@ const privacySections: LegalSection[] = [
   {
     heading: 'Service providers and international processing',
     paragraphs: [
-      'Website hosting is provided through Hostinger. Cloudflare Turnstile helps detect automated submissions. Brevo processes newsletter subscription details and related email-delivery information. The website also requests the Chakra Petch font from Google Fonts.',
+      'Website hosting is provided through Hostinger. Cloudflare Turnstile helps detect automated submissions. Brevo processes newsletter subscription details and related email-delivery information. The Chakra Petch font is served directly from our website.',
       'These providers may handle data in countries outside Egypt. Their applicable processing terms, safeguards, and locations should be considered as part of KORA’s privacy compliance review.',
     ],
   },

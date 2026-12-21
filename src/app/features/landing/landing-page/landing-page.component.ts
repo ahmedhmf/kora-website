@@ -47,6 +47,7 @@ export class LandingPageComponent {
   protected readonly scrollStore = inject(ScrollStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
+  private scrollFrame: number | null = null;
 
   private readonly scrollContainerRef = viewChild<ElementRef<HTMLElement>>('scrollContainer');
   private readonly sectionRefs = viewChildren<ElementRef<HTMLElement>>('sectionSlot');
@@ -69,6 +70,10 @@ export class LandingPageComponent {
       this.scrollStore.clearPendingScrollTarget();
     });
 
+    this.destroyRef.onDestroy(() => {
+      if (this.scrollFrame !== null) cancelAnimationFrame(this.scrollFrame);
+    });
+
     afterNextRender(() => {
       this.setupIntersectionObserver();
       this.route.fragment.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((fragment) => {
@@ -89,6 +94,19 @@ export class LandingPageComponent {
   }
 
   protected onContainerScroll(): void {
+    // Coalesce bursts of scroll events into one geometry read / signal update per frame.
+    if (this.scrollFrame !== null) return;
+    if (typeof requestAnimationFrame === 'undefined') {
+      this.updateScrollMetrics();
+      return;
+    }
+    this.scrollFrame = requestAnimationFrame(() => {
+      this.scrollFrame = null;
+      this.updateScrollMetrics();
+    });
+  }
+
+  private updateScrollMetrics(): void {
     const container = this.scrollContainerRef()?.nativeElement;
     if (!container) {
       return;

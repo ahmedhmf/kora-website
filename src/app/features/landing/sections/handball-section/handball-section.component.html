@@ -5,7 +5,7 @@
       <div class="beyond__image-wrap" [style.transform]="portraitOffset()">
         <picture>
           <source media="(max-width: 768px)" srcset="/assets/kora/mobile/5.webp" />
-          <img class="beyond__image" src="/assets/kora/5th.webp" alt="Handball athlete captured in a high-energy motion study" loading="lazy" />
+          <img class="beyond__image" src="/assets/kora/5th.webp" alt="Handball athlete captured in a high-energy motion study" loading="lazy" decoding="async" fetchpriority="low" />
         </picture>
       </div>
     </div>

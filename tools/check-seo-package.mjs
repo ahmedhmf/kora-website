@@ -179,6 +179,10 @@ for(const path of storePaths(snapshot)){
     assert.equal(schema['@type'],'Product');
     assert.equal(schema.name,product.name);
     assert.equal(schema.offers.priceCurrency,'EGP');
+    const specs=product.specifications??[];
+    assert.deepEqual([...d.querySelectorAll('.technical-grid dd')].map(e=>e.textContent.trim()),specs.map(s=>s.value));
+    assert.deepEqual(schema.additionalProperty??[],specs.map(s=>({'@type':'PropertyValue',propertyID:s.key,name:s.label,value:s.value})));
+    assert.equal(!!d.querySelector('.technical-specifications'),specs.length>0);
     const main=product.media.find(i=>i.primary)??product.media[0];
     const mainUrl='https://world.korafc.com/api'+main.path;
     assert.equal(d.querySelector('meta[property="og:image"]').content,mainUrl);
@@ -210,6 +214,7 @@ for(const locale of ['en','ar']) for(const product of snapshot[locale].products)
   assert.equal(schema.offers.price,(variant.price.amountMinor/100).toFixed(2),path);
   assert.equal(schema.offers.availability,'https://schema.org/'+(variant.availability==='in_stock'?'InStock':'OutOfStock'),path);
   assert.ok(d.querySelector('.price')?.textContent.trim(),path);
+  assert.deepEqual(schema.additionalProperty??[],(product.specifications??[]).map(s=>({'@type':'PropertyValue',propertyID:s.key,name:s.label,value:s.value})));
   window.close();
 }
 assert.ok(existsSync(join(directory,'storefront-fallback.php')));

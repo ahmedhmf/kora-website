@@ -4,6 +4,7 @@ import { PageSeo, SITE_ORIGIN } from '../../core/seo/seo.config';
 import { StorefrontApi } from './storefront-api';
 import { StorefrontLanguage } from './storefront-language';
 import { ProductDetail } from './storefront.models';
+import { publicSpecifications } from './public-specifications';
 
 export function storeAlternates(slug?: string) {
   const suffix = slug ? '/' + slug : '';
@@ -23,12 +24,14 @@ export function productSchema(product: ProductDetail, url: string, images: strin
     offerCount: prices.length,
     availability: 'https://schema.org/' + (variants.some(v => v.availability === 'in_stock') ? 'InStock' : 'OutOfStock'),
   };
+  const specifications = publicSpecifications(product.specifications, product.locale);
   return {
     '@context': 'https://schema.org', '@type': 'Product', name: product.name, url,
     description: product.description || product.shortDescription || product.name,
     brand: { '@type': 'Brand', name: 'KORA' }, image: images,
     ...(variants.length === 1 && variants[0].gtin ? { gtin: variants[0].gtin } : {}),
     ...(prices.length ? { offers } : {}),
+    ...(specifications.length ? { additionalProperty: specifications.map(spec => ({'@type':'PropertyValue',propertyID:spec.key,name:spec.label,value:spec.value})) } : {}),
   };
 }
 

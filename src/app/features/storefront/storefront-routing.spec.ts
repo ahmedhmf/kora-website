@@ -138,6 +138,7 @@ describe('lazy storefront routes', () => {
       locale: 'en',
       seoTitle: 'Fixture SEO | KORA',
       seoDescription: 'Fixture meta description',
+      specifications:[{key:'construction',label:'Construction',value:'Thermally bonded'}],
       variants: [
         {
           productId: 1,
@@ -179,6 +180,8 @@ describe('lazy storefront routes', () => {
     const root = harness.routeNativeElement!;
     expect(root.querySelector('.main-image img')?.getAttribute('alt')).toBe('Primary image');
     expect(root.querySelector('.price')?.textContent).toContain('1,234.50');
+    expect(root.querySelector('.technical-grid')?.textContent).toContain('Thermally bonded');
+    expect(JSON.parse(document.querySelector('script[data-kora-seo]')!.textContent!).additionalProperty).toEqual([{'@type':'PropertyValue',propertyID:'construction',name:'Construction',value:'Thermally bonded'}]);
     expect(document.title).toBe(product.seoTitle);
     expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
       product.seoDescription,
@@ -211,13 +214,15 @@ describe('lazy storefront routes', () => {
     harness.detectChanges();
     http
       .expectOne(url + '/fixture?locale=ar')
-      .flush({ ...product, locale: 'ar', name: 'منتج', seoTitle: 'منتج | كورا' });
+      .flush({ ...product, locale: 'ar', name: 'منتج', seoTitle: 'منتج | كورا', specifications:[{key:'construction',label:'طريقة التصنيع',value:'ملحومة حرارياً'}] });
     harness.detectChanges();
     expect(root.querySelector('.store')?.getAttribute('dir')).toBe('rtl');
     expect(root.querySelector('.variant[aria-pressed="true"]')?.textContent).toContain('5');
     expect(buttonByText('Black').getAttribute('aria-pressed')).toBe('true');
     expect(root.querySelector('output')?.textContent?.trim()).toBe('٢');
     expect(document.title).toBe('منتج | كورا');
+    expect(root.querySelector('.technical-grid')?.textContent).toContain('ملحومة حرارياً');
+    expect(root.querySelector('.technical-grid')?.textContent).not.toContain('Thermally bonded');
     (root.querySelector('.add-cart') as HTMLButtonElement).click();
     harness.detectChanges();
     expect(TestBed.inject(StorefrontCart).quoteItems()).toEqual([
@@ -260,6 +265,7 @@ describe('lazy storefront routes', () => {
     expect(root.querySelector('.stock')?.textContent).toContain('Out of stock');
     expect(root.querySelector('fieldset')).toBeNull();
     expect(root.querySelector('.stepper')).toBeNull();
+    expect(root.querySelector('.technical-specifications')).toBeNull();
     expect(root.querySelector('.main-image [role="img"]')?.getAttribute('aria-label')).toBe(
       'Image unavailable',
     );

@@ -16,6 +16,12 @@ test('generates paired published catalog and product URLs and only exposes publi
   assert.equal(normalizeSummary({...fixture.en.items[0],privateCost:10}).privateCost,undefined);
   assert.equal(normalizeProduct({...fixture.en.products[0],secret:'x'},'seo-test-fixture','en').secret,undefined);
 });
+test('preserves only valid optional public specifications in localized snapshots',()=>{
+  const product=fixture.ar.products[0];
+  const normalized=normalizeProduct({...product,specifications:[{key:'construction',label:'unsafe label',value:'ملحومة حرارياً',supplier:'private'},{key:'supplier',value:'secret'},{key:'foam',value:''},{key:'bladder',value:'x'.repeat(301)}]},product.slug,'ar');
+  assert.deepEqual(normalized.specifications,[{key:'construction',label:'طريقة التصنيع',value:'ملحومة حرارياً'}]);
+  assert.equal(normalizeProduct({...product,specifications:undefined},product.slug,'ar').specifications,undefined);
+});
 test('rejects malformed or unavailable catalog data and repeated cursors',async()=>{
   assert.throws(()=>normalizeSummary({...fixture.en.items[0],slug:'../../secret'}));
   await assert.rejects(collectCatalog(async()=>({market:'EG',locale:'en',items:[],nextCursor:'same'}),'en'),/cursor/i);

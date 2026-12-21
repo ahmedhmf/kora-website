@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { routes } from '../../app.routes';
@@ -295,6 +295,8 @@ describe('lazy storefront routes', () => {
     expect(document.documentElement.getAttribute('lang')).toBe(initialLang);
     expect(document.documentElement.classList.contains('kora-storefront-active')).toBe(false);
     expect(document.title).toContain('KORA');
-    expect(harness.routeNativeElement?.textContent).toContain('A football creative lab');
+    // The former about page now redirects to the single landing page.
+    expect(TestBed.inject(Router).url).toBe('/#identity');
+    expect(harness.routeNativeElement?.textContent).toContain('MATCH BALLS');
   });
 });

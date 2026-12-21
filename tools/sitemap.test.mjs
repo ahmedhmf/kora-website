@@ -3,7 +3,9 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { checkSitemap, publicPaths, renderSitemap } from './sitemap.mjs';
+import { checkSitemap, publicPaths, renderSitemap, imagePaths, storePaths } from './sitemap.mjs';
+
+import { fixtureSnapshot } from './storefront-snapshot.mjs';
 
 const expected = [
   '/', '/ar', '/privacy-policy', '/legal-information', '/return-policy', '/ar/return-policy',
@@ -54,4 +56,18 @@ test('package check rejects a missing prerendered page', (t) => {
   const directory = fixture(t);
   rmSync(join(directory, 'privacy-policy', 'index.html'));
   assert.throws(() => checkSitemap(directory, true), /ENOENT/);
+});
+
+test('adds original approved images to canonical pages only',()=>{
+  const snapshot=fixtureSnapshot();
+  const image=snapshot.en.products[0].media[0];
+  const bad={...image,path:'/private/attachment'};
+  snapshot.en.products[0].media.push(bad,image);
+  const images=imagePaths(snapshot);
+  const xml=renderSitemap([...publicPaths,...storePaths(snapshot)],images);
+  assert.match(xml,/xmlns:image="http:\/\/www.google.com\/schemas\/sitemap-image\/1.1"/);
+  assert.equal(images.get('/shop/seo-test-fixture').length,1);
+  assert.equal(images.get('/ar/shop/seo-test-fixture').length,1);
+  assert.match(xml,/<image:loc>https:\/\/world.korafc.com\/api\/storefront\/v1\/products\//);
+  assert.doesNotMatch(xml,/private\/attachment|\?w=|\/variant\//);
 });

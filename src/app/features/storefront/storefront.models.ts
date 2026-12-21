@@ -18,6 +18,8 @@ export interface CatalogImage {
   id: string;
   alt: string;
   path: string;
+  width?: number;
+  height?: number;
 }
 export interface ProductMedia extends CatalogImage {
   primary: boolean;

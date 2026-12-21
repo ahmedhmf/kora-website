@@ -177,8 +177,22 @@ for(const path of storePaths(snapshot)){
     assert.equal(schema['@type'],'Product');
     assert.equal(schema.name,product.name);
     assert.equal(schema.offers.priceCurrency,'EGP');
-    assert.equal(d.querySelector('meta[property="og:image"]').content,'https://world.korafc.com/api'+(product.media.find(i=>i.primary)??product.media[0]).path);
+    const main=product.media.find(i=>i.primary)??product.media[0];
+    const mainUrl='https://world.korafc.com/api'+main.path;
+    assert.equal(d.querySelector('meta[property="og:image"]').content,mainUrl);
+    const img=d.querySelector('.main-image img');
+    assert.equal(img.getAttribute('src'),mainUrl);
+    assert.ok(img.getAttribute('alt')?.trim());
+    assert.equal(img.getAttribute('loading'),'eager');
+    assert.equal(img.getAttribute('fetchpriority'),'high');
+    if(main.width&&main.height){
+      assert.equal(img.getAttribute('width'),String(main.width));
+      assert.equal(img.getAttribute('height'),String(main.height));
+      if(main.width>320)assert.ok(img.getAttribute('srcset').includes(mainUrl+'?w=320 320w'));
+    }
   } else {
+    const hero=d.querySelector('.hero-art img');
+    assert.ok(hero.getAttribute('srcset').includes('4th-1280.webp 1280w'));
     for(const product of snapshot[locale].products) assert.ok(d.querySelector('a[href="'+path+'/'+product.slug+'"]'),'Missing product link '+product.slug);
   }
   window.close();

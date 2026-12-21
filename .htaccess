@@ -21,19 +21,24 @@ RewriteRule ^technology(/index\.html|/)?$ https://korafc.com/#dna [R=301,L,NE,QS
 RewriteCond %{THE_REQUEST} \s/+index\.html(?:[?\s]) [NC]
 RewriteRule ^index\.html$ https://korafc.com/ [R=301,L,NE]
 RewriteCond %{THE_REQUEST} \s/+[^?\s]+/index\.html(?:[?\s]) [NC]
-RewriteRule ^(ar|privacy-policy|legal-information)/index\.html$ https://korafc.com/$1 [R=301,L,NE]
+RewriteRule ^(ar|privacy-policy|legal-information|(?:ar/)?(?:return-policy|shipping-policy)|(?:ar/)?shop(?:/[a-z0-9]+(?:-[a-z0-9]+)*(?:/variant/[1-9][0-9]{0,9})?)?)/index\.html$ https://korafc.com/$1 [R=301,L,NE]
 
 # Match the sitemap's slashless content URLs. Serve the actual prerendered HTML
 # before mod_dir can redirect the physical directory to a trailing slash.
-RewriteRule ^(ar|privacy-policy|legal-information)/$ https://korafc.com/$1 [R=301,L,NE]
-RewriteRule ^(ar|privacy-policy|legal-information)$ $1/index.html [L]
+RewriteRule ^(ar|privacy-policy|legal-information|(?:ar/)?(?:return-policy|shipping-policy)|(?:ar/)?shop(?:/[a-z0-9]+(?:-[a-z0-9]+)*(?:/variant/[1-9][0-9]{0,9})?)?)/$ https://korafc.com/$1 [R=301,L,NE]
+RewriteRule ^(ar|privacy-policy|legal-information|(?:ar/)?(?:return-policy|shipping-policy))$ $1/index.html [L]
 
-# Preserve the known client-rendered storefront URLs and existing files.
-# A syntactically valid but nonexistent product slug remains an application-level
-# error until product SSR can consult the catalog and return a real status.
+# Prefer the generated catalog/product HTML. Missing products use a public API
+# status check so a newly published product still opens before the next build.
+RewriteCond %{REQUEST_FILENAME}/index.html -f
+RewriteRule ^((?:ar/)?shop(?:/[a-z0-9]+(?:-[a-z0-9]+)*(?:/variant/[1-9][0-9]{0,9})?)?)$ $1/index.html [L]
+RewriteRule ^(?:ar/)?shop/[a-z0-9]+(?:-[a-z0-9]+)*(?:/variant/[1-9][0-9]{0,9})?$ storefront-fallback.php [L]
+
+# Preserve the non-indexable client-rendered transaction routes.
+RewriteRule ^(cart|checkout|order)/?$ - [E=KORA_PRIVATE:1]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^(shop(/[^/]+)?|cart|checkout|order)/?$ index.csr.html [L]
+RewriteRule ^(cart|checkout|order)/?$ index.csr.html [L]
 
 # Missing pages and assets must not return the prerendered homepage.
 RewriteCond %{REQUEST_FILENAME} !-f
@@ -43,6 +48,9 @@ RewriteRule ^ - [R=404,L]
 
 # Static performance policies; no blanket caching of dynamic PHP/API responses.
 <IfModule mod_headers.c>
+  # The initial CSR shell cannot express per-transaction robots metadata.
+  Header always set X-Robots-Tag "noindex, follow" env=KORA_PRIVATE
+  Header always set X-Robots-Tag "noindex, follow" env=REDIRECT_KORA_PRIVATE
   <FilesMatch "\.(?:webp|png|jpe?g|svg|ico|woff2)$">
     Header set Cache-Control "public, max-age=604800"
   </FilesMatch>

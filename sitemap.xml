@@ -1,15 +1,51 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://korafc.com/</loc>
+    <image:image><image:loc>https://korafc.com/assets/kora/optimized-v1/Home-1920.webp</image:loc></image:image>
+    <image:image><image:loc>https://korafc.com/assets/kora/2nd-layers.webp</image:loc></image:image>
+    <image:image><image:loc>https://korafc.com/assets/kora/3rd.webp</image:loc></image:image>
+    <image:image><image:loc>https://korafc.com/assets/kora/optimized-v1/4th-1920.webp</image:loc></image:image>
+    <image:image><image:loc>https://korafc.com/assets/kora/5th.webp</image:loc></image:image>
+    <image:image><image:loc>https://korafc.com/assets/kora/optimized-v1/6th-1920.webp</image:loc></image:image>
+    <image:image><image:loc>https://korafc.com/assets/kora/7th-layers.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://korafc.com/ar</loc>
+    <image:image><image:loc>https://korafc.com/assets/kora/optimized-v1/Home-1920.webp</image:loc></image:image>
+    <image:image><image:loc>https://korafc.com/assets/kora/2nd-layers.webp</image:loc></image:image>
+    <image:image><image:loc>https://korafc.com/assets/kora/3rd.webp</image:loc></image:image>
+    <image:image><image:loc>https://korafc.com/assets/kora/optimized-v1/4th-1920.webp</image:loc></image:image>
+    <image:image><image:loc>https://korafc.com/assets/kora/5th.webp</image:loc></image:image>
+    <image:image><image:loc>https://korafc.com/assets/kora/optimized-v1/6th-1920.webp</image:loc></image:image>
+    <image:image><image:loc>https://korafc.com/assets/kora/7th-layers.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://korafc.com/privacy-policy</loc>
   </url>
   <url>
     <loc>https://korafc.com/legal-information</loc>
+  </url>
+  <url>
+    <loc>https://korafc.com/return-policy</loc>
+  </url>
+  <url>
+    <loc>https://korafc.com/ar/return-policy</loc>
+  </url>
+  <url>
+    <loc>https://korafc.com/shop</loc>
+  </url>
+  <url>
+    <loc>https://korafc.com/ar/shop</loc>
+  </url>
+  <url>
+    <loc>https://korafc.com/shop/kora-derby</loc>
+    <image:image><image:loc>https://world.korafc.com/api/storefront/v1/products/kora-derby/media/64ccdc08-a66b-42ba-8c98-dcbbca7b0caa</image:loc></image:image>
+    <image:image><image:loc>https://world.korafc.com/api/storefront/v1/products/kora-derby/media/bceed938-0a6f-4101-81e1-8d1a14d73e4c</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://korafc.com/ar/shop/kora-derby</loc>
+    <image:image><image:loc>https://world.korafc.com/api/storefront/v1/products/kora-derby/media/64ccdc08-a66b-42ba-8c98-dcbbca7b0caa</image:loc></image:image>
+    <image:image><image:loc>https://world.korafc.com/api/storefront/v1/products/kora-derby/media/bceed938-0a6f-4101-81e1-8d1a14d73e4c</image:loc></image:image>
   </url>
 </urlset>

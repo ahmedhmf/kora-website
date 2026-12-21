@@ -47,6 +47,7 @@ export class LandingPageComponent {
   protected readonly scrollStore = inject(ScrollStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
+  protected readonly isArabic = this.route.snapshot.data['language'] === 'ar';
   private scrollFrame: number | null = null;
 
   private readonly scrollContainerRef = viewChild<ElementRef<HTMLElement>>('scrollContainer');

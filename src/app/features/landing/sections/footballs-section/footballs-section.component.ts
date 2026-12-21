@@ -1,9 +1,10 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 @Component({
   selector: 'app-footballs-section',
   standalone: true,
-  imports: [],
+  imports: [TranslocoPipe],
   templateUrl: './footballs-section.component.html',
   styleUrl: './footballs-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

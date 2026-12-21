@@ -1,9 +1,10 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 @Component({
   selector: 'app-handball-section',
   standalone: true,
-  imports: [],
+  imports: [TranslocoPipe],
   templateUrl: './handball-section.component.html',
   styleUrl: './handball-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

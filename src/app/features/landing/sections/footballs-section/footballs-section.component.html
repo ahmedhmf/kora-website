@@ -1,21 +1,21 @@
-<section id="footballs" class="impact" [class.impact--active]="isActive()" aria-label="KORA performance footballs">
+<section id="footballs" class="impact" [class.impact--active]="isActive()" [attr.aria-label]="'footballs.label' | transloco">
   <div class="impact__backdrop" [style.transform]="frameTransform()">
     <picture>
       <source media="(max-width: 768px)" srcset="/assets/kora/mobile/4.webp" />
-      <img class="impact__bg-image" src="/assets/kora/optimized-v1/4th-1920.webp" srcset="/assets/kora/optimized-v1/4th-1280.webp 1280w, /assets/kora/optimized-v1/4th-1920.webp 1920w, /assets/kora/4th.webp 2560w" sizes="(min-aspect-ratio: 16/9) 100vw, 178vh" width="2560" height="1440" alt="Three KORA performance footballs in red, blue and bronze colorways" loading="lazy" decoding="async" fetchpriority="low" />
+      <img class="impact__bg-image" src="/assets/kora/optimized-v1/4th-1920.webp" srcset="/assets/kora/optimized-v1/4th-1280.webp 1280w, /assets/kora/optimized-v1/4th-1920.webp 1920w, /assets/kora/4th.webp 2560w" sizes="(min-aspect-ratio: 16/9) 100vw, 178vh" width="2560" height="1440" [alt]="'footballs.alt' | transloco" loading="lazy" decoding="async" fetchpriority="low" />
     </picture>
   </div>
 
-  <img class="impact__stamp" src="/assets/kora/football-stamp.png" alt="Designed in Egypt, engineered in Germany — KORA performance ball specification" loading="lazy" decoding="async" fetchpriority="low" />
+  <img class="impact__stamp" src="/assets/kora/football-stamp.png" [alt]="'footballs.stamp' | transloco" loading="lazy" decoding="async" fetchpriority="low" />
 
   <div class="impact__content">
-    <h2 class="impact__eyebrow">FOOTBALL RANGE</h2>
-    <ul class="impact__features" aria-label="Football performance features">
-      <li>Reduced-drag flight</li>
-      <li>Precision flight stability</li>
-      <li>Haptic-responsive touch</li>
-      <li>Optimized energy rebound</li>
-      <li>Turbocharged Acceleration</li>
+    <h2 class="impact__eyebrow">{{ 'footballs.eyebrow' | transloco }}</h2>
+    <ul class="impact__features" [attr.aria-label]="'footballs.features' | transloco">
+      <li>{{ 'footballs.feature1' | transloco }}</li>
+      <li>{{ 'footballs.feature2' | transloco }}</li>
+      <li>{{ 'footballs.feature3' | transloco }}</li>
+      <li>{{ 'footballs.feature4' | transloco }}</li>
+      <li>{{ 'footballs.feature5' | transloco }}</li>
     </ul>
   </div>
 </section>

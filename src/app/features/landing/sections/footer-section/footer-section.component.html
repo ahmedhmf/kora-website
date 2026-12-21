@@ -1,60 +1,60 @@
-<footer (focusin)="startVerification()" id="contact" class="footer" [class.footer--active]="isActive()" aria-label="KORA newsletter and contact">
+<footer (focusin)="startVerification()" id="contact" class="footer" [class.footer--active]="isActive()" [attr.aria-label]="'footer.label' | transloco">
   <div id="newsletter" class="footer__newsletter">
-    <h2 class="footer__headline">STAY INFORMED AND SAVE MONEY!</h2>
-    <p class="footer__intro">Be the first to know about new products and<br class="footer__desktop-break" /> promotions. Plus 15% discount!</p>
+    <h2 class="footer__headline">{{ 'footer.headline' | transloco }}</h2>
+    <p class="footer__intro">{{ 'footer.intro1' | transloco }}<br class="footer__desktop-break" />{{ 'footer.intro2' | transloco }}</p>
     <form class="footer__signup-form" (submit)="onSubscribe($event)">
       <label class="footer__consent">
         <input type="checkbox" [checked]="consented()" (change)="onConsentChange($event)" required />
-        <span>I agree to receive KORA product news and promotional emails. I can unsubscribe at any time. Read our <a href="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</span>
+        <span>{{ 'footer.consent' | transloco }}<a hreflang="en" href="/privacy-policy" target="_blank" rel="noopener noreferrer">{{ 'footer.privacy' | transloco }}</a>.</span>
       </label>
-      <label class="footer__email-label" for="kora-newsletter-email">Email address</label>
-      <input id="kora-newsletter-email" class="footer__email-input" type="email" name="newsletter-email" placeholder="name@example.com" autocomplete="email" [value]="newsletterEmail()" (input)="onNewsletterEmailInput($event)" required />
-      <div class="footer__honeypot" aria-hidden="true"><label for="kora-newsletter-website">Website</label><input id="kora-newsletter-website" type="text" tabindex="-1" autocomplete="off" [value]="newsletterHoneypot()" (input)="onNewsletterHoneypotInput($event)" /></div>
-      <div id="kora-newsletter-turnstile" class="footer__turnstile" aria-label="Newsletter spam protection verification"></div>
-      @if (newsletterVerificationStatus()) { <p class="footer__signup-status" role="status">{{ newsletterVerificationStatus() }}</p> }
-      <button class="footer__subscribe" type="submit" [disabled]="newsletterSending() || !newsletterToken()">{{ newsletterSending() ? 'SENDING…' : 'SUBSCRIBE' }}</button>
-      @if (newsletterStatus()) { <p class="footer__signup-status" role="status">{{ newsletterStatus() }}</p> }
+      <label class="footer__email-label" for="kora-newsletter-email">{{ 'footer.email' | transloco }}</label>
+      <input id="kora-newsletter-email" class="footer__email-input" type="email" dir="ltr" name="newsletter-email" placeholder="name@example.com" autocomplete="email" [value]="newsletterEmail()" (input)="onNewsletterEmailInput($event)" required />
+      <div class="footer__honeypot" aria-hidden="true"><label for="kora-newsletter-website">{{ 'footer.website' | transloco }}</label><input id="kora-newsletter-website" type="text" tabindex="-1" autocomplete="off" [value]="newsletterHoneypot()" (input)="onNewsletterHoneypotInput($event)" /></div>
+      <div id="kora-newsletter-turnstile" class="footer__turnstile" [attr.aria-label]="'footer.newsletterVerification' | transloco"></div>
+      @if (newsletterVerificationStatus()) { <p class="footer__signup-status" role="status">{{ newsletterVerificationStatus() | transloco }}</p> }
+      <button class="footer__subscribe" type="submit" [disabled]="newsletterSending() || !newsletterToken()">{{ newsletterSending() ? ('footer.sendingUpper' | transloco) : ('footer.subscribe' | transloco) }}</button>
+      @if (newsletterStatus()) { <p class="footer__signup-status" role="status">{{ newsletterStatus() | transloco }}</p> }
     </form>
   </div>
   <div class="footer__panel">
     <form class="footer__form" (submit)="onContact($event)">
-      <label for="kora-contact-name">Full Name</label>
+      <label for="kora-contact-name">{{ 'footer.name' | transloco }}</label>
       <input id="kora-contact-name" type="text" name="name" autocomplete="name" [value]="name()" (input)="onFieldInput($event, 'name')" required />
-      <label for="kora-contact-email">Email</label>
-      <input id="kora-contact-email" type="email" name="email" autocomplete="email" [value]="email()" (input)="onFieldInput($event, 'email')" required />
-      <label for="kora-contact-message">Message</label>
+      <label for="kora-contact-email">{{ 'footer.contactEmail' | transloco }}</label>
+      <input id="kora-contact-email" type="email" dir="ltr" name="email" autocomplete="email" [value]="email()" (input)="onFieldInput($event, 'email')" required />
+      <label for="kora-contact-message">{{ 'footer.message' | transloco }}</label>
       <textarea id="kora-contact-message" name="message" rows="6" [value]="contactMessage()" (input)="onFieldInput($event, 'message')" required></textarea>
-      <div class="footer__honeypot" aria-hidden="true"><label for="kora-contact-website">Website</label><input id="kora-contact-website" type="text" tabindex="-1" autocomplete="off" [value]="honeypot()" (input)="onHoneypotInput($event)" /></div>
-      <div id="kora-contact-turnstile" class="footer__turnstile" aria-label="Spam protection verification"></div>
-      @if (verificationStatus()) { <p class="footer__status" role="status">{{ verificationStatus() }}</p> }
-      <button type="submit" [disabled]="contactSending() || !turnstileToken()">{{ contactSending() ? 'Sending…' : 'Send' }}</button>
-      @if (status()) { <p class="footer__status" role="status">{{ status() }}</p> }
+      <div class="footer__honeypot" aria-hidden="true"><label for="kora-contact-website">{{ 'footer.website' | transloco }}</label><input id="kora-contact-website" type="text" tabindex="-1" autocomplete="off" [value]="honeypot()" (input)="onHoneypotInput($event)" /></div>
+      <div id="kora-contact-turnstile" class="footer__turnstile" [attr.aria-label]="'footer.verification' | transloco"></div>
+      @if (verificationStatus()) { <p class="footer__status" role="status">{{ verificationStatus() | transloco }}</p> }
+      <button type="submit" [disabled]="contactSending() || !turnstileToken()">{{ contactSending() ? ('footer.sending' | transloco) : ('footer.send' | transloco) }}</button>
+      @if (status()) { <p class="footer__status" role="status">{{ status() | transloco }}</p> }
     </form>
     <div class="footer__details">
       <img src="/assets/kora/Logo.svg" class="footer__logo" alt="KORA" loading="lazy" decoding="async" fetchpriority="low" />
       <address>
-        <a href="mailto:info@korafc.com">info&#64;korafc.com</a>
-        <span>Germany Office.</span>
-        <a href="tel:+4917632249421">+49 176 322 49421</a>
-        <span>Egypt Office</span>
-        <a href="tel:+201020138899">+20 102 013 8899</a>
+        <a dir="ltr" href="mailto:info@korafc.com">info&#64;korafc.com</a>
+        <span>{{ 'footer.germany' | transloco }}</span>
+        <a dir="ltr" href="tel:+4917632249421">+49 176 322 49421</a>
+        <span>{{ 'footer.egypt' | transloco }}</span>
+        <a dir="ltr" href="tel:+201020138899">+20 102 013 8899</a>
       </address>
-      <nav class="footer__social" aria-label="Contact and social links">
-        <a href="https://wa.me/4917632249421" target="_blank" rel="noopener noreferrer" aria-label="Message KORA Germany on WhatsApp">
+      <nav class="footer__social" [attr.aria-label]="'footer.social' | transloco">
+        <a href="https://wa.me/4917632249421" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'footer.whatsapp' | transloco">
           <img src="/assets/kora/whatsapp.png" alt="" width="58" height="58" loading="lazy" decoding="async" fetchpriority="low" />
         </a>
-        <a href="https://www.instagram.com/koraballs/" target="_blank" rel="noopener noreferrer" aria-label="Open KORA on Instagram">
+        <a href="https://www.instagram.com/koraballs/" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'footer.instagram' | transloco">
           <img src="/assets/kora/instagram.png" alt="" width="36" height="36" loading="lazy" decoding="async" fetchpriority="low" />
         </a>
-        <a href="mailto:info@korafc.com" aria-label="Email KORA">
+        <a href="mailto:info@korafc.com" [attr.aria-label]="'footer.mail' | transloco">
           <img src="/assets/kora/email-icon.png" alt="" width="26" height="25" loading="lazy" decoding="async" fetchpriority="low" />
         </a>
       </nav>
     </div>
   </div>
-  <nav class="footer__legal" aria-label="Legal information">
+  <nav class="footer__legal" [attr.aria-label]="'footer.legal' | transloco">
     <span>© KORA</span>
-    <a href="/privacy-policy">Privacy Policy</a>
-    <a href="/legal-information">Legal Information</a>
+    <a hreflang="en" href="/privacy-policy">{{ 'footer.privacy' | transloco }}</a>
+    <a hreflang="en" href="/legal-information">{{ 'footer.legalLink' | transloco }}</a>
   </nav>
 </footer>

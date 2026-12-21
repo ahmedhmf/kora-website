@@ -1,39 +1,39 @@
-<section id="dna" class="dna" [class.dna--active]="isActive()" aria-label="KORA DNA — Performance with purpose">
+<section id="dna" class="dna" [class.dna--active]="isActive()" [attr.aria-label]="'dna.label' | transloco">
   <div class="dna__image-wrap" [style.transform]="imageTransform()">
     <picture>
       <source media="(max-width: 768px)" srcset="/assets/kora/mobile/2.webp" />
-      <img class="dna__image" src="/assets/kora/2nd-layers.webp" alt="Exploded KORA match ball with four construction layers and fine guide lines" loading="lazy" decoding="async" fetchpriority="low" />
+      <img class="dna__image" src="/assets/kora/2nd-layers.webp" [alt]="'dna.alt' | transloco" loading="lazy" decoding="async" fetchpriority="low" />
     </picture>
   </div>
 
-  <div class="dna__layers" aria-label="Four layers of KORA ball technology">
+  <div class="dna__layers" [attr.aria-label]="'dna.layersLabel' | transloco">
     <div class="dna__layer dna__layer--skin">
       <span class="dna__layer-name">GRIPSKIN PU®</span>
-      <span class="dna__layer-detail">Textured Performance Surface</span>
+      <span class="dna__layer-detail">{{ 'dna.skin' | transloco }}</span>
     </div>
     <div class="dna__layer dna__layer--core">
       <span class="dna__layer-name">REBOUNDCORE FOAM</span>
-      <span class="dna__layer-detail">Textured Performance Surface</span>
+      <span class="dna__layer-detail">{{ 'dna.skin' | transloco }}</span>
     </div>
     <div class="dna__layer dna__layer--frame">
       <span class="dna__layer-name">FLIGHTFRAME</span>
-      <span class="dna__layer-detail">Structural Stability Layer</span>
+      <span class="dna__layer-detail">{{ 'dna.frame' | transloco }}</span>
     </div>
     <div class="dna__layer dna__layer--airlock">
       <span class="dna__layer-name">AIRLOCK</span>
-      <span class="dna__layer-detail">Air-Retention Core</span>
+      <span class="dna__layer-detail">{{ 'dna.air' | transloco }}</span>
     </div>
   </div>
 
   <div class="dna__overlay">
     <div class="dna__content">
-      <p class="dna__eyebrow">OUR DNA</p>
+      <p class="dna__eyebrow">{{ 'dna.eyebrow' | transloco }}</p>
       <h2 class="dna__headline">
-        <span class="dna__line dna__line--1">PERFORMANCE</span>
-        <span class="dna__line dna__line--2">WITH</span>
-        <span class="dna__line dna__line--3">PURPOSE</span>
+        <span class="dna__line dna__line--1">{{ 'dna.line1' | transloco }}</span>
+        <span class="dna__line dna__line--2">{{ 'dna.line2' | transloco }}</span>
+        <span class="dna__line dna__line--3">{{ 'dna.line3' | transloco }}</span>
       </h2>
-      <p class="dna__description">From construction and materials to colours, graphics, surface textures, manufacturing and testing, every detail matters. We bring design and performance together to create products that look different, feel right and deliver where it matters.</p>
+      <p class="dna__description">{{ 'dna.description' | transloco }}</p>
     </div>
   </div>
 </section>

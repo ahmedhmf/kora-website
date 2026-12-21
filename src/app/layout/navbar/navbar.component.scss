@@ -40,3 +40,21 @@
     &__logo { width: clamp(110px, 27vw, 124px); }
   }
 }
+
+.navbar__language {
+  position: absolute;
+  right: clamp(1.25rem, 5.8vw, 7rem);
+  top: clamp(1rem, 2.2vw, 1.8rem);
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 36px;
+  color: #fff;
+  background: rgba(15, 29, 44, .75);
+  border: 1px solid rgba(255,255,255,.35);
+  border-radius: 3px;
+  font-size: .85rem;
+}
+.navbar__language:focus-visible { outline: 2px solid #ed1c24; outline-offset: 3px; }
+@media (max-width: 768px) { .navbar__language { top: clamp(30px, 4.8dvh, 46px); right: 1rem; } }

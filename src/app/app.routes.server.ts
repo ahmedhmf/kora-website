@@ -1,8 +1,9 @@
 import { RenderMode, ServerRoute } from '@angular/ssr';
 
 export const serverRoutes: ServerRoute[] = [
-  // The Hostinger ZIP still contains the single brand landing page and two legal pages.
+  // The Hostinger ZIP still contains the two language versions of the same landing and two legal pages.
   { path: '', renderMode: RenderMode.Prerender },
+  { path: 'ar', renderMode: RenderMode.Prerender },
   { path: 'about', renderMode: RenderMode.Server, status: 301 },
   { path: 'footballs', renderMode: RenderMode.Server, status: 301 },
   { path: 'handballs', renderMode: RenderMode.Server, status: 301 },

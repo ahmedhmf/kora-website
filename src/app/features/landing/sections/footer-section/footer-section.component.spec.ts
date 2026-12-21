@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { provideLandingTranslations } from '../../../../core/i18n/landing-i18n';
 import { FooterSectionComponent } from './footer-section.component';
 
 describe('landing footer verification loading', () => {
@@ -29,6 +30,7 @@ describe('landing footer verification loading', () => {
       return 'widget-' + ++widgets;
     });
     vi.stubGlobal('turnstile', { render, remove, reset: vi.fn() });
+    TestBed.configureTestingModule({ providers: [provideLandingTranslations()] });
     const fixture = TestBed.createComponent(FooterSectionComponent);
     fixture.detectChanges();
     await fixture.whenStable();

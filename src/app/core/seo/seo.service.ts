@@ -23,6 +23,18 @@ export class SeoService {
     this.setTag('name', 'twitter:card', seo.image ? 'summary_large_image' : 'summary');
     this.clearPageDetails();
 
+    if (seo.language) {
+      this.document.documentElement.setAttribute('lang', seo.language);
+      this.document.documentElement.setAttribute('dir', seo.language === 'ar' ? 'rtl' : 'ltr');
+      this.setTag('property', 'og:locale', seo.language === 'ar' ? 'ar_EG' : 'en_US');
+    }
+    for (const [language, path] of Object.entries(seo.alternates ?? {})) {
+      const link = this.document.createElement('link');
+      link.setAttribute('rel', 'alternate');
+      link.setAttribute('hreflang', language);
+      link.setAttribute('href', SITE_ORIGIN + path);
+      this.document.head.appendChild(link);
+    }
     if (canonicalPath) this.setTag('property', 'og:url', SITE_ORIGIN + canonicalPath);
     if (seo.image) {
       const url = SITE_ORIGIN + seo.image.path;
@@ -43,12 +55,13 @@ export class SeoService {
 
   // Never leave homepage-specific social URLs, images or schema on other routes.
   clearPageDetails(): void {
-    for (const key of ['og:url', 'og:image', 'og:image:alt', 'og:image:type']) {
+    for (const key of ['og:url', 'og:image', 'og:image:alt', 'og:image:type', 'og:locale']) {
       this.setTag('property', key);
     }
     for (const key of ['twitter:image', 'twitter:image:alt']) {
       this.setTag('name', key);
     }
+    this.document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((link) => link.remove());
     this.document.head.querySelectorAll('script[data-kora-seo]').forEach((script) => script.remove());
   }
 

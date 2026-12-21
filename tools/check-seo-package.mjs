@@ -8,6 +8,7 @@ const directory = resolve(process.argv[2] ?? 'dist/kora-web-site/browser');
 
 const expectedTitles = {
   '/': 'KORA® | Performance Footballs & Handballs in Egypt',
+  '/ar': 'كورا KORA® | كرات قدم وكرات يد في مصر',
   '/privacy-policy': 'Privacy Policy | KORA®',
   '/legal-information': 'Legal Information | KORA®',
 };
@@ -36,7 +37,7 @@ for (const path of publicPaths) {
   assert.equal(content('meta[name="twitter:description"]'), description);
   assert.equal(content('meta[property="og:url"]'), 'https://korafc.com' + path);
   const scripts = doc.head.querySelectorAll('script[type="application/ld+json"]');
-  if (path === '/') {
+  if (path === '/' || path === '/ar') {
     const image = content('meta[property="og:image"]');
     assert.equal(image, 'https://korafc.com/assets/kora/Home.webp');
     assert.equal(content('meta[name="twitter:image"]'), image);
@@ -45,19 +46,39 @@ for (const path of publicPaths) {
     assert.equal(scripts.length, 1);
     const data = JSON.parse(scripts[0].textContent);
     assert.equal(data['@context'], 'https://schema.org');
-    assert.deepEqual(data['@graph'].map((node) => node['@type']), ['WebSite', 'Organization', 'Brand']);
-    assert.equal(data['@graph'][0].name, 'KORA');
-    assert.equal(data['@graph'][1].name, 'Talha Store');
-    assert.equal(data['@graph'][2].name, 'KORA');
+    const alternate = [...doc.head.querySelectorAll('link[rel="alternate"][hreflang]')].map((link) => [link.getAttribute('hreflang'), link.getAttribute('href')]);
+    assert.deepEqual(Object.fromEntries(alternate), { en: 'https://korafc.com/', ar: 'https://korafc.com/ar', 'x-default': 'https://korafc.com/' });
+    assert.equal(alternate.length, 3);
+    const arabic = path === '/ar';
+    assert.equal(doc.documentElement.lang, arabic ? 'ar' : 'en');
+    assert.equal(doc.documentElement.dir, arabic ? 'rtl' : 'ltr');
+    assert.equal(doc.querySelector('h1')?.textContent.trim(), arabic ? 'كرات المباريات' : 'MATCH BALLS');
+    assert.ok(doc.querySelector('a.navbar__language[href="' + (arabic ? '/' : '/ar') + '"]'));
+    if (arabic) {
+      assert.equal(data['@type'], 'WebPage');
+      assert.equal(data.inLanguage, 'ar');
+      assert.match(doc.querySelector('#footballs').textContent, /مجموعة كرات القدم/);
+      assert.match(doc.querySelector('#handball-balls').textContent, /مجموعة كرات اليد/);
+      assert.match(doc.querySelector('#contact').textContent, /البريد الإلكتروني/);
+      assert.ok(doc.querySelector('.hero__image').getAttribute('alt').includes('كورا'));
+    } else {
+      assert.deepEqual(data['@graph'].map((node) => node['@type']), ['WebSite', 'Organization', 'Brand']);
+      assert.equal(data['@graph'][0].name, 'KORA');
+      assert.equal(data['@graph'][1].name, 'Talha Store');
+      assert.equal(data['@graph'][2].name, 'KORA');
+    }
     assert.ok(existsSync(join(directory, 'assets/kora/Logomark.svg')));
   } else {
     assert.equal(scripts.length, 0);
+    assert.equal(doc.head.querySelectorAll('link[rel="alternate"][hreflang]').length, 0);
     assert.equal(doc.head.querySelector('meta[property="og:image"]'), null);
     assert.equal(doc.head.querySelector('meta[name="twitter:image"]'), null);
   }
   window.close();
 }
 
+assert.ok(statSync(join(directory, 'assets/fonts/noto-sans-arabic-v1/NotoSansArabic.woff2')).size < 360_000);
+assert.ok(existsSync(join(directory, 'assets/fonts/noto-sans-arabic-v1/OFL.txt')));
 const legacyRedirects = {"about":"identity","footballs":"footballs","handballs":"handball-balls","technology":"dna"};
 const homepage = new JSDOM(readFileSync(join(directory, 'index.html'), 'utf8'));
 for (const [path, anchor] of Object.entries(legacyRedirects)) {
@@ -112,6 +133,7 @@ const shell = new JSDOM(readFileSync(join(directory, 'index.csr.html'), 'utf8'))
 assert.equal(shell.window.document.querySelector('link[rel="canonical"]'), null);
 assert.equal(shell.window.document.querySelector('script[type="application/ld+json"]'), null);
 assert.equal(shell.window.document.querySelector('meta[property="og:url"]'), null);
+assert.equal(shell.window.document.querySelectorAll('link[rel="alternate"][hreflang]').length, 0);
 shell.window.close();
 
 const htaccess = readFileSync(join(directory, '.htaccess'), 'utf8');

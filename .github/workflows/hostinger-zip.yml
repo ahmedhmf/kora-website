@@ -51,6 +51,7 @@ jobs:
           test -f hostinger-upload/subscribe.php
           test -f hostinger-upload/turnstile-sitekey.php
           test -f hostinger-upload/checkout-sitekey.php
+          test -f hostinger-upload/ar/index.html
           test -f hostinger-upload/privacy-policy/index.html
           test -f hostinger-upload/legal-information/index.html
           cp deploy/hostinger.htaccess hostinger-upload/.htaccess

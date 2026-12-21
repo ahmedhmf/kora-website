@@ -1,9 +1,10 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 @Component({
   selector: 'app-dna-section',
   standalone: true,
-  imports: [],
+  imports: [TranslocoPipe],
   templateUrl: './dna-section.component.html',
   styleUrl: './dna-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

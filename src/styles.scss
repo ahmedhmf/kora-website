@@ -176,3 +176,83 @@ html.kora-storefront-active body {
   overflow-x: clip;
   overflow-y: visible;
 }
+
+/* Arabic-only typeface: the browser downloads it only when Arabic glyphs are used. */
+@font-face {
+  font-family: 'Noto Sans Arabic';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/assets/fonts/noto-sans-arabic-v1/NotoSansArabic.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+.landing-shell--rtl {
+  direction: ltr; /* artwork and callout geometry must remain unchanged */
+  --font-display: 'Chakra Petch', 'Noto Sans Arabic', sans-serif;
+  --font-body: 'Chakra Petch', 'Noto Sans Arabic', sans-serif;
+  font-family: var(--font-body);
+}
+.landing-shell--rtl :is(.hero__headline-group, .dna__content, .dna__layer, .peak__statement, .peak__eyebrow, .impact__content, .beyond__statement, .handball-tech__statement, .handball-tech__materials > div, .handball-balls__content, .footer__newsletter, .footer__form, .footer__details, .footer__legal, .scroll-dots__tooltip) {
+  direction: rtl;
+  text-align: left;
+}
+.landing-shell--rtl :is(h1, h2, p, li, dt, dd, .dna__line, .dna__layer-name, .dna__layer-detail, .peak__annotation, .footer__consent) {
+  letter-spacing: normal;
+}
+.landing-shell--rtl :is(.hero__title, .dna__headline, .peak__headline-line, .beyond__headline, .handball-tech__statement h2) {
+  line-height: 1.2;
+  white-space: normal;
+}
+.landing-shell--rtl :is(.dna__layer-name, .dna__layer-detail, .handball-tech__materials dt, .handball-tech__materials dd) {
+  line-height: 1.25;
+}
+.landing-shell--rtl :is(.footer__newsletter, .footer__legal) { text-align: center; }
+.landing-shell--rtl :is(.footer__consent, .footer__form, .footer__details) { text-align: right; }
+.landing-shell--rtl .navbar__language { font-family: 'Chakra Petch', 'Noto Sans Arabic', sans-serif; }
+.navbar__language[lang="ar"] { font-family: Tahoma, Arial, sans-serif; }
+@media (max-width: 768px) {
+  .landing-shell--rtl :is(.hero__headline-group, .dna__content, .peak__statement, .beyond__statement, .handball-tech__statement) { text-align: center; }
+  .landing-shell--rtl :is(.hero__title, .dna__headline, .peak__headline-line, .beyond__headline, .handball-tech__statement h2) {
+    font-size: clamp(1.6rem, 7vw, 2.7rem);
+  }
+  .landing-shell--rtl :is(.dna__layer-detail, .handball-tech__materials dd) { font-size: clamp(.48rem, 1.8vw, .65rem); }
+}
+
+/* Keep the product feature columns on their original physical side; RTL applies
+   to the lists and copy, not to the flex/grid geometry of the artwork. */
+html[lang="ar"] .landing-shell--rtl :is(.impact__content, .handball-balls__content) { direction: ltr; }
+html[lang="ar"] .landing-shell--rtl :is(.impact__features, .handball-balls__features, .impact__eyebrow, .handball-balls__eyebrow) {
+  direction: rtl;
+  text-align: right;
+}
+html[lang="ar"] .landing-shell--rtl :is(.impact__features, .handball-balls__features) li::before {
+  margin-right: 0;
+  margin-inline-end: 4px;
+}
+html[lang="ar"] .landing-shell--rtl .handball-tech__statement p:not(.handball-tech__eyebrow) {
+  margin-left: 0;
+  margin-right: auto;
+}
+html[lang="ar"] .landing-shell--rtl :is(.footer__consent, .footer__form, .footer__details) { text-align: right; }
+@media (max-width: 768px) {
+  html[lang="ar"] .landing-shell--rtl :is(.hero__headline-group, .dna__content, .peak__statement, .beyond__statement, .handball-tech__statement) { text-align: center; }
+  html[lang="ar"] .landing-shell--rtl :is(.hero__title, .dna__headline, .peak__headline-line, .beyond__headline, .handball-tech__statement h2) {
+    font-size: clamp(1.8rem, 8.3vw, 3rem);
+    line-height: 1.18;
+  }
+  html[lang="ar"] .landing-shell--rtl .handball-tech__statement p:not(.handball-tech__eyebrow) { margin-inline: auto; }
+  html[lang="ar"] .landing-shell--rtl :is(.impact__eyebrow, .handball-balls__eyebrow) {
+    display: block;
+    top: clamp(106px, 13dvh, 145px);
+    left: 4%;
+    right: 4%;
+    bottom: auto;
+    font-size: clamp(1.1rem, 5.5vw, 1.8rem);
+    text-align: center;
+    font-weight: 500;
+  }
+  html[lang="ar"] .landing-shell--rtl :is(.impact__features, .handball-balls__features) li {
+    line-height: 1.25;
+    white-space: normal;
+  }
+}

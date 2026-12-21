@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { provideLandingTranslations } from '../../core/i18n/landing-i18n';
 import { routes } from '../../app.routes';
 import { CanonicalUrlService } from '../../core/seo/canonical-url.service';
 import { HOME_SEO } from '../../core/seo/seo.config';
@@ -48,6 +49,7 @@ describe('lazy storefront routes', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
+        provideLandingTranslations(),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: STOREFRONT_API_BASE, useValue: 'https://test.invalid/api' },
@@ -282,8 +284,6 @@ describe('lazy storefront routes', () => {
 
   it('cancels the previous locale request and restores the original document language on leaving the store', async () => {
     TestBed.inject(CanonicalUrlService);
-    const initialDir = document.documentElement.getAttribute('dir');
-    const initialLang = document.documentElement.getAttribute('lang');
     const harness = await RouterTestingHarness.create('/shop');
     const en = http.expectOne(url + '?locale=en&limit=12');
     TestBed.inject(StorefrontLanguage).set('ar');
@@ -294,8 +294,8 @@ describe('lazy storefront routes', () => {
     expect(document.documentElement.getAttribute('lang')).toBe('ar');
     expect(document.documentElement.classList.contains('kora-storefront-active')).toBe(true);
     await harness.navigateByUrl('/about');
-    expect(document.documentElement.getAttribute('dir')).toBe(initialDir);
-    expect(document.documentElement.getAttribute('lang')).toBe(initialLang);
+    expect(document.documentElement.getAttribute('dir')).toBe('ltr');
+    expect(document.documentElement.getAttribute('lang')).toBe('en');
     expect(document.documentElement.classList.contains('kora-storefront-active')).toBe(false);
     expect(document.title).toBe(HOME_SEO.title);
     expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(HOME_SEO.description);

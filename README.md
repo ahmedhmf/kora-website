@@ -36,7 +36,7 @@ Build the production bundle with `npm run build`; run unit tests with `npm test`
 ## SEO sitemap (Step 1)
 
 The production sitemap is generated from the explicit released-page allowlist in
-`tools/sitemap.mjs`. It includes only the prerendered homepage and the two legal pages;
+`tools/sitemap.mjs`. It includes only the prerendered English and Arabic homepage versions and the two legal pages;
 the storefront, cart, checkout and order tracking are intentionally excluded
 until their respective SEO/release steps are complete.
 
@@ -83,7 +83,7 @@ storefront SSR and localization steps.
 
 ## Single-page brand experience
 
-The landing page is the only brand-content page. No new navigation, menus,
+The landing page is the only brand-content page, shared across English and Arabic URLs. Aside from the language switch, no new navigation, menus,
 sections, or layout changes are introduced. Old informational URLs are
 redirected to existing section anchors rather than prerendered as separate pages.
 The static rewrite rules precede file/directory checks so even leftover old
@@ -118,3 +118,7 @@ Footer verification starts near the footer or on focus, with an eager fallback
 for browsers without IntersectionObserver. Submission still requires a valid
 Turnstile token. After deployment verify the actual cache/compression response
 headers, both forms, and desktop/mobile Core Web Vitals in PageSpeed Insights.
+
+### Landing localization
+
+The English root (/) and Arabic (/ar) use the same LandingPageComponent and static Transloco dictionaries under src/app/core/i18n. The route resolver loads the language before SSR/prerendering; no cookie, IP-based redirect or translation API is needed. The generated landing pages have independent canonical URLs and reciprocal en/ar/x-default hreflang links. The existing storefront and legal pages retain their previous language behavior; Arabic legal links explicitly identify English content. Technical brand material names and artwork remain unchanged. Noto Sans Arabic is locally hosted under the SIL OFL license, with its normal-width Arabic glyph subset. Bump font asset versions when replacing them.

@@ -127,7 +127,7 @@
                 <button
                   class="remove"
                   type="button"
-                  (click)="cart.remove(view.line.productId)"
+                  (click)="remove(view)"
                   [attr.aria-label]="lang.pick('Remove', 'إزالة') + ' ' + name(view)"
                 >
                   {{ lang.pick('Remove', 'إزالة') }}

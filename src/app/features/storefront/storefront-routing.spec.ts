@@ -3,10 +3,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { provideLandingTranslations } from '../../core/i18n/landing-i18n';
 import { routes } from '../../app.routes';
 import { CanonicalUrlService } from '../../core/seo/canonical-url.service';
+import { AnalyticsService } from '../../core/analytics/analytics.service';
 import { HOME_SEO } from '../../core/seo/seo.config';
 import { STOREFRONT_API_BASE } from './storefront-api';
 import { StorefrontLanguage } from './storefront-language';
@@ -63,6 +64,67 @@ describe('lazy storefront routes', () => {
     http.verify();
     localStorage.removeItem('kora.store.locale');
     localStorage.removeItem(CART_STORAGE_KEY);
+  });
+
+  it('measures catalog display, selection and comparison interactions with stable model IDs', async () => {
+    const analytics = TestBed.inject(AnalyticsService);
+    const active = vi.spyOn(analytics,'active').mockReturnValue(true);
+    const events = vi.spyOn(analytics,'ecommerce');
+    const compare = vi.spyOn(analytics,'comparisonItem');
+    const opened = vi.spyOn(analytics,'comparisonOpened');
+    try {
+      const harness = await RouterTestingHarness.create('/shop');
+      const second = {...item,slug:'drill',name:'Drill'};
+      http.expectOne(url + '?locale=en&limit=12').flush(page([item,second],'next'));
+      harness.detectChanges();
+      const root = harness.routeNativeElement!;
+      expect(events).toHaveBeenCalledWith('view_item_list',[
+        expect.objectContaining({item_id:'fixture',index:0}),expect.objectContaining({item_id:'drill',index:1})
+      ],expect.objectContaining({item_list_id:'shop_all'}));
+      const buttons = root.querySelectorAll<HTMLButtonElement>('.compare-toggle');
+      buttons[0].click(); buttons[1].click(); harness.detectChanges();
+      expect(compare).toHaveBeenCalledWith('fixture','add');
+      expect(compare).toHaveBeenCalledWith('drill','add');
+      root.querySelector<HTMLButtonElement>('.compare-open')!.click();
+      harness.detectChanges();
+      expect(opened).toHaveBeenCalledWith(['fixture','drill']);
+      const firstPending=http.expectOne(url+'/fixture?locale=en');
+      const secondPending=http.expectOne(url+'/drill?locale=en');
+      root.querySelector<HTMLButtonElement>('.compare-open')!.click();
+      harness.detectChanges();
+      expect(firstPending.cancelled).toBe(true);
+      expect(secondPending.cancelled).toBe(true);
+      const more = [...root.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent?.includes('Load more'))!;
+      more.click();
+      http.expectOne(url + '?locale=en&limit=12&cursor=next').flush(page([second,{...item,slug:'nadi'}],null));
+      harness.detectChanges();
+      expect(events.mock.calls.filter(call=>call[0]==='view_item_list')).toHaveLength(2);
+      expect(events.mock.calls.filter(call=>call[0]==='view_item_list')[1][1]).toEqual([expect.objectContaining({item_id:'nadi',index:2})]);
+      // Click an actual category card link. Angular RouterLink navigates after click.
+      const link = root.querySelector<HTMLAnchorElement>('.product[href="/shop/fixture"]')!;
+      // Modified click measures the link without making RouterLink start an unawaited navigation.
+      const click = new MouseEvent('click',{bubbles:true,cancelable:true,ctrlKey:true});
+      click.preventDefault();
+      link.dispatchEvent(click);
+      await harness.navigateByUrl('/shop/fixture');
+      harness.detectChanges();
+      expect(events).toHaveBeenCalledWith('select_item',[expect.objectContaining({item_id:'fixture'})],expect.objectContaining({item_list_id:'shop_all'}));
+      http.expectOne(url+'/fixture?locale=en').flush({
+        ...item,locale:'en',description:'Fixture',seoTitle:'',seoDescription:'',media:[{...item.image,primary:true}],
+        variants:[
+          {productId:1,size:'5',color:'Red',availability:'in_stock',price:{currency:'EGP',minorUnitExponent:2,taxInclusive:true,amountMinor:10000}},
+          {productId:2,size:'5',color:'Blue',availability:'in_stock',price:{currency:'EGP',minorUnitExponent:2,taxInclusive:true,amountMinor:12000}},
+        ]
+      } satisfies ProductDetail);
+      harness.detectChanges();
+      expect(events.mock.calls.filter(call=>call[0]==='view_item')).toHaveLength(1);
+      const blue=[...harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('.variant')].find(b=>b.textContent?.includes('Blue'))!;
+      blue.click(); harness.detectChanges();
+      expect(events.mock.calls.filter(call=>call[0]==='view_item')).toHaveLength(1);
+      harness.routeNativeElement!.querySelector<HTMLButtonElement>('.add-cart')!.click();
+      harness.detectChanges();
+      expect(events).toHaveBeenCalledWith('add_to_cart',[expect.objectContaining({item_id:'fixture',item_variant:'2',price:120})]);
+    } finally { active.mockRestore(); events.mockRestore(); compare.mockRestore(); opened.mockRestore(); }
   });
 
   it('keeps an opaque cursor on an empty page, loads later products, and resets catalog on Arabic switch', async () => {

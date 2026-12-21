@@ -93,10 +93,10 @@ export class ProductPage {
     effect(() => {
       const detail = this.detail();
       const variant = this.selected();
-      const key = detail && variant ? detail.slug + '/' + variant.productId : '';
+      const key = detail && variant ? detail.slug + '/' + detail.locale : '';
       if (!this.analytics.active() || !detail || !variant || this.viewed === key) return;
       this.viewed = key;
-      this.analytics.ecommerce('view_item', [commerceItem(variant.productId, detail.name, variant.price.amountMinor, 1, detail.category)]);
+      this.analytics.ecommerce('view_item', [commerceItem(variant.productId, detail.name, variant.price.amountMinor, 1, detail.category, detail.slug)]);
     });
     effect((onCleanup) => {
       this.reload();
@@ -197,7 +197,7 @@ export class ProductPage {
     this.addResult.set(result);
     if (result === 'ok') {
       const variant = this.selected();
-      if (variant) this.analytics.ecommerce('add_to_cart', [commerceItem(id, detail.name, variant.price.amountMinor, quantity, detail.category)]);
+      if (variant) this.analytics.ecommerce('add_to_cart', [commerceItem(id, detail.name, variant.price.amountMinor, quantity, detail.category, detail.slug)]);
       this.addedQuantity.set(quantity);
       this.quantity.set(1);
     }

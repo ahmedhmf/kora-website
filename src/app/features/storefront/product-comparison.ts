@@ -8,6 +8,7 @@ import { StorefrontMedia } from './storefront-media';
 import { publicSpecifications } from './public-specifications';
 import { formatEgp } from './storefront-format';
 import { categoryLabel } from './storefront-filters';
+import { AnalyticsService, catalogItem } from '../../core/analytics/analytics.service';
 import { errorMessage } from './storefront-errors';
 
 type Column = { slug: string; product: ProductDetail; error?: never } |
@@ -23,6 +24,7 @@ type Column = { slug: string; product: ProductDetail; error?: never } |
 export class ProductComparison {
   protected readonly lang = inject(StorefrontLanguage);
   private readonly api = inject(StorefrontApi);
+  private readonly analytics = inject(AnalyticsService);
   readonly slugs = input.required<readonly string[]>();
   readonly removeProduct = output<string>();
   protected readonly columns = signal<Column[]>([]);
@@ -62,6 +64,9 @@ export class ProductComparison {
     });
   }
 
+  protected selectProduct(product: ProductDetail): void {
+    this.analytics.ecommerce('select_item',[catalogItem(product.slug,product.category)],{item_list_id:'comparison',item_list_name:'comparison'});
+  }
   protected retry(): void { this.revision.update(value => value + 1); }
   protected label(product: ProductDetail): string { return this.lang.pick(...categoryLabel(product.category)); }
   protected unavailable(): string { return this.lang.pick('Not provided', 'غير محدد'); }

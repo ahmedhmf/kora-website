@@ -65,10 +65,11 @@
   }
   @if (items().length) {
     <div class="grid">
-      @for (item of items(); track item.slug) {
+      @for (item of items(); track item.slug; let i = $index) {
         <article class="product-card">
         <a
           class="product"
+          (click)="selectProduct(item,i)"
           [routerLink]="lang.productPath(item.slug)"
           [queryParams]="filterParams(category(), featured())"
         >

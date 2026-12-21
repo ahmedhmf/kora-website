@@ -76,7 +76,7 @@ export class CartPage {
       const views = this.views();
       if (!this.analytics.active() || this.cartMeasured || !views.length || views.some(view => view.status !== 'ready' || !view.current)) return;
       this.cartMeasured = true;
-      this.analytics.ecommerce('view_cart', views.map(view => commerceItem(view.line.productId, view.current!.name || view.line.slug, view.current!.unitPriceMinor, view.line.quantity)));
+      this.analytics.ecommerce('view_cart', views.map(view => commerceItem(view.line.productId, view.current!.name || view.line.slug, view.current!.unitPriceMinor, view.line.quantity, undefined, view.line.slug)));
     });
     effect((onCleanup) => {
       this.reload();
@@ -186,7 +186,17 @@ export class CartPage {
   protected change(view: CartLineView, delta: number): void {
     if (delta > 0 && (view.status !== 'ready' || this.cart.count() >= CART_MAX_ITEMS)) return;
     if (delta < 0 && view.line.quantity <= 1) return;
-    this.cart.setQuantity(view.line.productId, view.line.quantity + delta);
+    if (this.cart.setQuantity(view.line.productId, view.line.quantity + delta) === 'ok') {
+      this.measureChange(view, delta > 0 ? 'add_to_cart' : 'remove_from_cart', Math.abs(delta));
+    }
+  }
+  protected remove(view: CartLineView): void {
+    this.cart.remove(view.line.productId);
+    this.measureChange(view,'remove_from_cart',view.line.quantity);
+  }
+  private measureChange(view: CartLineView, event: 'add_to_cart' | 'remove_from_cart', quantity: number): void {
+    const snapshot = view.current ?? view.line.snapshot;
+    if (snapshot) this.analytics.ecommerce(event,[commerceItem(view.line.productId, view.line.slug, snapshot.unitPriceMinor, quantity, undefined, view.line.slug)]);
   }
   protected acceptPrices(): void {
     this.cart.refreshSnapshots(

@@ -46,8 +46,10 @@ export interface ProductSummary extends Listing {
   image: CatalogImage;
 }
 export interface PublicSpecification { key: string; label: string; value: string; }
+export interface PublicFaq { key: string; question: string; answer: string; }
 export interface ProductDetail extends Listing {
   specifications?: PublicSpecification[];
+  faqs?: PublicFaq[];
   locale: StoreLocale;
   description: string;
   seoTitle: string;

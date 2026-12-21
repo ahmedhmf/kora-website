@@ -28,3 +28,10 @@ test('rejects malformed or unavailable catalog data and repeated cursors',async(
   await assert.rejects(liveSnapshot(async url=>({market:'EG',locale:new URL(url).searchParams.get('locale'),items:[],nextCursor:null})),/empty/);
   await assert.rejects(liveSnapshot(async()=>{throw Error('offline');}),/offline/);
 });
+
+test('preserves curated bilingual FAQ answers and omits malformed, duplicate or unknown topics',()=>{
+  const product=fixtureSnapshot().ar.products[0];
+  const normalized=normalizeProduct({...product,faqs:[{key:'cleaning',question:'Wrong label',answer:' إجابة تجريبية ',private:'secret'},{key:'resin',answer:'x'.repeat(1001)},{key:' storage',answer:'invalid'},{key:'inflation',answer:'one'},{key:'inflation',answer:'two'},{key:'storage',answer:' '}]},product.slug,'ar');
+  assert.deepEqual(normalized.faqs,[{key:'cleaning',question:'كيف أنظف هذه الكرة؟',answer:'إجابة تجريبية'}]);
+  assert.equal(normalizeProduct({...product,faqs:undefined},product.slug,'ar').faqs,undefined);
+});

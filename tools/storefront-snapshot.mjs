@@ -40,6 +40,17 @@ export function normalizeSpecifications(raw,locale) {
     return [{key,label:text[locale],value:value.trim()}];
   });
 }
+const faqQuestions=JSON.parse(readFileSync(new URL('../src/app/features/storefront/public-faq-questions.json',import.meta.url),'utf8'));
+export function normalizeFaqs(raw,locale) {
+  if (!Array.isArray(raw)) return [];
+  return Object.entries(faqQuestions).flatMap(([key,text])=>{
+    const matches=raw.filter(row=>row && typeof row==='object' && row.key===key);
+    if(matches.length!==1)return [];
+    const answer=matches[0].answer;
+    if(typeof answer!=='string'||answer.length>1000||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(answer)||!answer.trim())return [];
+    return [{key,question:text[locale],answer:answer.trim()}];
+  });
+}
 export function normalizeProduct(p,slug,locale) {
   assert.equal(p.slug,slug); assert.equal(p.locale,locale);
   assert.ok(Array.isArray(p.variants)&&p.variants.length>0&&p.variants.length<=250);
@@ -49,7 +60,8 @@ export function normalizeProduct(p,slug,locale) {
   const media=p.media.map(m=>({...image(m,slug),primary:flag(m.primary)}));
   assert.equal(media.filter(m=>m.primary).length,1);
   const specifications=normalizeSpecifications(p.specifications,locale);
-  return {...listing(p),locale,description:str(p.description,100000),seoTitle:str(p.seoTitle,1000),seoDescription:str(p.seoDescription,10000),...(specifications.length?{specifications}:{}),variants,media};
+  const faqs=normalizeFaqs(p.faqs,locale);
+  return {...listing(p),locale,description:str(p.description,100000),seoTitle:str(p.seoTitle,1000),seoDescription:str(p.seoDescription,10000),...(specifications.length?{specifications}:{}),...(faqs.length?{faqs}:{}),variants,media};
 }
 
 export async function collectCatalog(get, locale) {
@@ -77,7 +89,7 @@ export function fixtureSnapshot() {
   const catalog=locale=>{
     const name=locale==='en'?'SEO test fixture (not for sale)':'منتج اختباري غير مخصص للبيع';
     const img={id,alt:name,width:1600,height:1200,path:'/storefront/v1/products/'+slug+'/media/'+id};
-    return {items:[{...base,name,shortDescription:name,price:{...retail,minAmountMinor:149900,maxAmountMinor:149900},availability:'in_stock',image:img}],products:[{...base,name,shortDescription:name,locale,description:name,seoTitle:name+' | KORA',seoDescription:name,specifications:normalizeSpecifications([{key:'construction',value:locale==='en'?'Fixture thermobonded':'ملحومة حرارياً (اختبار)'}],locale),variants:[{productId:1,gtin:'4006381333931',size:'5',color:null,price:{...retail,amountMinor:149900},availability:'in_stock'}],media:[{...img,primary:true}]}]};
+    return {items:[{...base,name,shortDescription:name,price:{...retail,minAmountMinor:149900,maxAmountMinor:149900},availability:'in_stock',image:img}],products:[{...base,name,shortDescription:name,locale,description:name,seoTitle:name+' | KORA',seoDescription:name,specifications:normalizeSpecifications([{key:'construction',value:locale==='en'?'Fixture thermobonded':'ملحومة حرارياً (اختبار)'}],locale),faqs:normalizeFaqs([{key:'cleaning',answer:locale==='en'?'Fixture care answer':'إجابة عناية تجريبية'}],locale),variants:[{productId:1,gtin:'4006381333931',size:'5',color:null,price:{...retail,amountMinor:149900},availability:'in_stock'}],media:[{...img,primary:true}]}]};
   };
   return {source:'fixture',en:catalog('en'),ar:catalog('ar')};
 }

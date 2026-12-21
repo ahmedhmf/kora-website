@@ -16,6 +16,7 @@ import { errorMessage } from './storefront-errors';
 import { formatEgp } from './storefront-format';
 import { StorefrontMedia } from './storefront-media';
 import { StorefrontSeo } from './storefront-seo';
+import { ProductFaq } from './product-faq';
 import { publicSpecifications } from './public-specifications';
 import { CartMutation, StorefrontCart } from './storefront-cart';
 import { categoryFrom, categoryLabel, featuredFrom, filterParams } from './storefront-filters';
@@ -30,7 +31,7 @@ import {
 
 @Component({
   selector: 'app-product-page',
-  imports: [RouterLink, StorefrontMedia],
+  imports: [RouterLink, StorefrontMedia, ProductFaq],
   templateUrl: './product-page.html',
   styleUrl: './product-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

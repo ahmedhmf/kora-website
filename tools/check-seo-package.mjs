@@ -183,6 +183,9 @@ for(const path of storePaths(snapshot)){
     assert.equal(schema['@type'],'Product');
     assert.equal(schema.name,product.name);
     assert.equal(schema.offers.priceCurrency,'EGP');
+    const faqs=product.faqs??[];
+    assert.equal(!!d.querySelector('.product-faq'),faqs.length>0);
+    assert.deepEqual([...d.querySelectorAll('.product-faq details')].map(e=>({key:e.getAttribute('data-faq'),question:e.querySelector('summary').textContent.trim(),answer:e.querySelector('p').textContent.trim()})),faqs);
     const specs=product.specifications??[];
     assert.deepEqual([...d.querySelectorAll('.technical-grid dd')].map(e=>e.textContent.trim()),specs.map(s=>s.value));
     assert.deepEqual(schema.additionalProperty??[],specs.map(s=>({'@type':'PropertyValue',propertyID:s.key,name:s.label,value:s.value})));
@@ -218,6 +221,7 @@ for(const locale of ['en','ar']) for(const product of snapshot[locale].products)
   assert.equal(schema.offers.price,(variant.price.amountMinor/100).toFixed(2),path);
   assert.equal(schema.offers.availability,'https://schema.org/'+(variant.availability==='in_stock'?'InStock':'OutOfStock'),path);
   assert.ok(d.querySelector('.price')?.textContent.trim(),path);
+  assert.deepEqual([...d.querySelectorAll('.product-faq details p')].map(e=>e.textContent.trim()),(product.faqs??[]).map(f=>f.answer));
   assert.deepEqual(schema.additionalProperty??[],(product.specifications??[]).map(s=>({'@type':'PropertyValue',propertyID:s.key,name:s.label,value:s.value})));
   window.close();
 }

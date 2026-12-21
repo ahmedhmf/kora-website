@@ -1,0 +1,30 @@
+{
+  "inflation": {
+    "en": "How should I inflate this ball?",
+    "ar": "كيف أنفخ هذه الكرة؟"
+  },
+  "playingSurface": {
+    "en": "Which playing surfaces is this ball suitable for?",
+    "ar": "ما أسطح اللعب المناسبة لهذه الكرة؟"
+  },
+  "cleaning": {
+    "en": "How should I clean this ball?",
+    "ar": "كيف أنظف هذه الكرة؟"
+  },
+  "storage": {
+    "en": "How should I store this ball?",
+    "ar": "كيف أحفظ هذه الكرة؟"
+  },
+  "resin": {
+    "en": "Can I use resin with this ball?",
+    "ar": "هل يمكن استخدام الراتنج مع هذه الكرة؟"
+  },
+  "intendedUse": {
+    "en": "Who is this ball designed for?",
+    "ar": "لمن صُممت هذه الكرة؟"
+  },
+  "durability": {
+    "en": "How can I maintain the ball's performance and durability?",
+    "ar": "كيف أحافظ على أداء الكرة ومتانتها؟"
+  }
+}

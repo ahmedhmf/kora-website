@@ -204,6 +204,7 @@ describe('lazy storefront routes', () => {
       seoTitle: 'Fixture SEO | KORA',
       seoDescription: 'Fixture meta description',
       specifications:[{key:'construction',label:'Construction',value:'Thermally bonded'}],
+      faqs:[{key:'cleaning',question:'Untrusted question',answer:'Fixture care answer'},{key:'supplier',question:'Private',answer:'Do not display'}],
       variants: [
         {
           productId: 1,
@@ -260,6 +261,11 @@ describe('lazy storefront routes', () => {
     expect(root.querySelector('.purchase-policies a[href="/shipping-policy"]')).not.toBeNull();
     expect(root.querySelector('.price')?.textContent).toContain('1,234.50');
     expect(root.querySelector('.technical-grid')?.textContent).toContain('Thermally bonded');
+    const faq = root.querySelector<HTMLDetailsElement>('.product-faq details')!;
+    expect(faq.querySelector('summary')?.textContent?.trim()).toBe('How should I clean this ball?');
+    expect(faq.querySelector('p')?.textContent).toBe('Fixture care answer');
+    expect(root.querySelectorAll('.product-faq details')).toHaveLength(1);
+    expect(root.querySelector('.product-faq')?.textContent).not.toContain('Do not display');
     expect(JSON.parse(document.querySelector('script[data-kora-seo]')!.textContent!).additionalProperty).toEqual([{'@type':'PropertyValue',propertyID:'construction',name:'Construction',value:'Thermally bonded'}]);
     expect(document.title).toBe(product.seoTitle);
     expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
@@ -293,7 +299,7 @@ describe('lazy storefront routes', () => {
     harness.detectChanges();
     http
       .expectOne(url + '/fixture?locale=ar')
-      .flush({ ...product, locale: 'ar', name: 'منتج', seoTitle: 'منتج | كورا', specifications:[{key:'construction',label:'طريقة التصنيع',value:'ملحومة حرارياً'}] });
+      .flush({ ...product, locale: 'ar', name: 'منتج', seoTitle: 'منتج | كورا', specifications:[{key:'construction',label:'طريقة التصنيع',value:'ملحومة حرارياً'}], faqs:[{key:'cleaning',question:'كيف أنظف هذه الكرة؟',answer:'إجابة العناية'}] });
     harness.detectChanges();
     expect(root.querySelector('.store')?.getAttribute('dir')).toBe('rtl');
     expect(root.querySelector('.variant[aria-pressed="true"]')?.textContent).toContain('5');
@@ -301,6 +307,8 @@ describe('lazy storefront routes', () => {
     expect(root.querySelector('output')?.textContent?.trim()).toBe('٢');
     expect(document.title).toBe('منتج | كورا');
     expect(root.querySelector('.technical-grid')?.textContent).toContain('ملحومة حرارياً');
+    expect(root.querySelector('.product-faq')?.textContent).toContain('إجابة العناية');
+    expect(root.querySelector('.product-faq')?.textContent).not.toContain('Fixture care answer');
     expect(root.querySelector('.purchase-policies a[href="/ar/return-policy"]')).not.toBeNull();
     expect(root.querySelector('.purchase-policies a[href="/ar/shipping-policy"]')).not.toBeNull();
     expect(root.querySelector('button[aria-label="الصورة التالية"]')).not.toBeNull();
@@ -348,6 +356,7 @@ describe('lazy storefront routes', () => {
     expect(root.querySelector('fieldset')).toBeNull();
     expect(root.querySelector('.stepper')).toBeNull();
     expect(root.querySelector('.technical-specifications')).toBeNull();
+    expect(root.querySelector('.product-faq')).toBeNull();
     expect(root.querySelector('.gallery-navigation')).toBeNull();
     expect(root.querySelector<HTMLButtonElement>('.add-cart')?.disabled).toBe(true);
     expect(root.querySelector('.main-image [role="img"]')?.getAttribute('aria-label')).toBe(

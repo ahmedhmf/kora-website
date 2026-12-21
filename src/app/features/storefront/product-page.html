@@ -257,6 +257,7 @@
         </dl>
       </section>
     }
+    <app-product-faq [answers]="item.faqs" />
   } @else if (error(); as failure) {
     <div class="state panel">
       <h1>{{ lang.pick('Product unavailable', 'المنتج غير متاح') }}</h1>

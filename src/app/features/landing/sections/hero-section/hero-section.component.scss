@@ -10,7 +10,7 @@
   &__backdrop {
     position: absolute;
     inset: 0;
-    will-change: transform;
+
     transition: transform 0.65s var(--ease-out-expo);
   }
 
@@ -194,3 +194,6 @@
     }
   }
 }
+
+// Promote only the current chapter, rather than all full-screen surfaces at once.
+:host-context(.landing-shell__section--current) .hero__backdrop { will-change: transform; }

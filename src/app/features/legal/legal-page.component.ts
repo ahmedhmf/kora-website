@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
-import { Meta, Title } from '@angular/platform-browser';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { LEGAL_SEO, PRIVACY_SEO } from '../../core/seo/seo.config';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 type LegalPageKey = 'privacy' | 'legal';
@@ -38,7 +38,7 @@ const privacySections: LegalSection[] = [
   {
     heading: 'Service providers and international processing',
     paragraphs: [
-      'Website hosting is provided through Hostinger. Cloudflare Turnstile helps detect automated submissions. Brevo processes newsletter subscription details and related email-delivery information. The website also requests the Chakra Petch font from Google Fonts.',
+      'Website hosting is provided through Hostinger. Cloudflare Turnstile helps detect automated submissions. Brevo processes newsletter subscription details and related email-delivery information. The Chakra Petch font is served directly from our website.',
       'These providers may handle data in countries outside Egypt. Their applicable processing terms, safeguards, and locations should be considered as part of KORA’s privacy compliance review.',
     ],
   },
@@ -114,20 +114,10 @@ const legalSections: LegalSection[] = [
   styleUrl: './legal-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LegalPageComponent implements OnInit {
+export class LegalPageComponent {
   private readonly route = inject(ActivatedRoute);
-  private readonly title = inject(Title);
-  private readonly meta = inject(Meta);
   readonly page: LegalPageKey = this.route.snapshot.data['page'] === 'privacy' ? 'privacy' : 'legal';
   readonly heading = this.page === 'privacy' ? 'Privacy Policy' : 'Legal Information';
   readonly sections = this.page === 'privacy' ? privacySections : legalSections;
-  readonly description = this.page === 'privacy'
-    ? 'How KORA, a brand owned by Talha Store in Egypt, handles website enquiries and newsletter data.'
-    : 'Official company and contact information for the KORA brand, owned by Talha Store in Egypt.';
-
-  ngOnInit(): void {
-    this.title.setTitle(`${this.heading} | KORA®`);
-    this.meta.updateTag({ name: 'description', content: this.description });
-    this.meta.updateTag({ property: 'og:title', content: `${this.heading} | KORA®` });
-  }
+  readonly description = (this.page === 'privacy' ? PRIVACY_SEO : LEGAL_SEO).description;
 }

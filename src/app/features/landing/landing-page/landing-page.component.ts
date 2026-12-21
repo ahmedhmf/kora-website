@@ -10,6 +10,8 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { ScrollStore } from '../../../core/store/scroll.store';
 import { NavbarComponent } from '../../../layout/navbar/navbar.component';
 import { ScrollNavDotsComponent } from '../../../shared/components/scroll-nav-dots/scroll-nav-dots.component';
@@ -44,6 +46,9 @@ import { IdentitySectionComponent } from '../sections/identity-section/identity-
 export class LandingPageComponent {
   protected readonly scrollStore = inject(ScrollStore);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  protected readonly isArabic = this.route.snapshot.data['language'] === 'ar';
+  private scrollFrame: number | null = null;
 
   private readonly scrollContainerRef = viewChild<ElementRef<HTMLElement>>('scrollContainer');
   private readonly sectionRefs = viewChildren<ElementRef<HTMLElement>>('sectionSlot');
@@ -58,15 +63,23 @@ export class LandingPageComponent {
       const slots = this.sectionRefs();
       const targetEl = slots[targetIndex]?.nativeElement;
       if (targetEl) {
-        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        targetEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+        const reducedMotion = typeof window !== 'undefined' &&
+          (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+        targetEl.scrollIntoView?.({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
         this.scrollStore.setActiveSection(targetIndex);
       }
       this.scrollStore.clearPendingScrollTarget();
     });
 
+    this.destroyRef.onDestroy(() => {
+      if (this.scrollFrame !== null) cancelAnimationFrame(this.scrollFrame);
+    });
+
     afterNextRender(() => {
       this.setupIntersectionObserver();
+      this.route.fragment.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((fragment) => {
+        this.scrollStore.requestScrollToFragment(fragment);
+      });
     });
   }
 
@@ -82,6 +95,19 @@ export class LandingPageComponent {
   }
 
   protected onContainerScroll(): void {
+    // Coalesce bursts of scroll events into one geometry read / signal update per frame.
+    if (this.scrollFrame !== null) return;
+    if (typeof requestAnimationFrame === 'undefined') {
+      this.updateScrollMetrics();
+      return;
+    }
+    this.scrollFrame = requestAnimationFrame(() => {
+      this.scrollFrame = null;
+      this.updateScrollMetrics();
+    });
+  }
+
+  private updateScrollMetrics(): void {
     const container = this.scrollContainerRef()?.nativeElement;
     if (!container) {
       return;

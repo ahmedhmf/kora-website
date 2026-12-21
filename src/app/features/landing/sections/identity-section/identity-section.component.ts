@@ -1,9 +1,10 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 @Component({
   selector: 'app-identity-section',
   standalone: true,
-  imports: [],
+  imports: [TranslocoPipe],
   templateUrl: './identity-section.component.html',
   styleUrl: './identity-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

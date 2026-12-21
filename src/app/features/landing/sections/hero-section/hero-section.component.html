@@ -1,16 +1,16 @@
-<section id="hero" class="hero" [class.hero--active]="isActive()" aria-label="KORA match balls">
+<section id="hero" class="hero" [class.hero--active]="isActive()" [attr.aria-label]="'hero.label' | transloco">
   <div class="hero__backdrop" [style.transform]="parallaxTransform()">
     <picture>
       <source media="(max-width: 768px)" srcset="/assets/kora/mobile/1.webp" />
-      <img class="hero__image" src="/assets/kora/Home.webp" alt="KORA footballer in motion" fetchpriority="high" />
+      <img class="hero__image" src="/assets/kora/optimized-v1/Home-1920.webp" srcset="/assets/kora/optimized-v1/Home-1280.webp 1280w, /assets/kora/optimized-v1/Home-1920.webp 1920w, /assets/kora/optimized-v1/Home-2560.webp 2560w" sizes="(min-aspect-ratio: 16/9) 100vw, 178vh" width="2560" height="1440" [alt]="'hero.alt' | transloco" loading="eager" fetchpriority="high" />
     </picture>
   </div>
   <div class="hero__grid" aria-hidden="true"></div>
   <div class="hero__container">
     <div class="hero__headline-group">
-      <h1 class="hero__title">MATCH BALLS</h1>
-      <p class="hero__subtitle">Designed in Egypt, Engineered in Germany</p>
-      <p class="hero__description">KORA® IS A FOOTBALL CREATIVE LAB<br />MAKING PERFORMANCE BALLS AND CULTURAL WEAR.</p>
+      <h1 class="hero__title">{{ 'hero.title' | transloco }}</h1>
+      <p class="hero__subtitle">{{ 'hero.subtitle' | transloco }}</p>
+      <p class="hero__description">{{ 'hero.desc1' | transloco }}<br />{{ 'hero.desc2' | transloco }}</p>
     </div>
   </div>
 </section>

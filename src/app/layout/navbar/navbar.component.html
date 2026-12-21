@@ -1,5 +1,6 @@
 <header class="navbar" aria-label="KORA">
-  <button type="button" class="navbar__brand" aria-label="KORA — back to top" (click)="onLogoClick()">
+  <button type="button" class="navbar__brand" [attr.aria-label]="'nav.backToTop' | transloco" (click)="onLogoClick()">
     <img class="navbar__logo" src="/assets/kora/Logo.svg" alt="KORA" />
   </button>
+  <a class="navbar__language" [routerLink]="isArabic() ? '/' : '/ar'" [fragment]="sectionFragment()" [attr.lang]="isArabic() ? 'en' : 'ar'" [attr.hreflang]="isArabic() ? 'en' : 'ar'" [attr.aria-label]="'nav.switch' | transloco">{{ isArabic() ? 'EN' : 'عربي' }}</a>
 </header>

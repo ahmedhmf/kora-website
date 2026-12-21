@@ -73,6 +73,15 @@ export class ScrollStore {
     });
   }
 
+  requestScrollToFragment(fragment: string | null): void {
+    // Landing sections are already present in the DOM; use the existing
+    // scroll-snap controller when opening a legacy URL or a shared anchor.
+    if (!fragment) return;
+    const id = fragment === 'contact' ? 'footer' : fragment;
+    const section = this.sections().find((item) => item.id === id);
+    if (section) this.requestScrollToSection(section.index);
+  }
+
   clearPendingScrollTarget(): void {
     this.store.patchState({ pendingScrollTarget: null });
   }

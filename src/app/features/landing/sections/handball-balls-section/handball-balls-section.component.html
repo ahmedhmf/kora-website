@@ -1,21 +1,21 @@
-<section id="handball-balls" class="handball-balls" [class.handball-balls--active]="isActive()" aria-label="KORA handball products">
+<section id="handball-balls" class="handball-balls" [class.handball-balls--active]="isActive()" [attr.aria-label]="'handball-balls.label' | transloco">
   <div class="handball-balls__backdrop" [style.transform]="imageTransform()">
     <picture>
       <source media="(max-width: 768px)" srcset="/assets/kora/mobile/6.webp" />
-      <img class="handball-balls__image" src="/assets/kora/6th.webp" alt="Two KORA performance handballs in red-blue and green colorways" loading="lazy" />
+      <img class="handball-balls__image" src="/assets/kora/optimized-v1/6th-1920.webp" srcset="/assets/kora/optimized-v1/6th-1280.webp 1280w, /assets/kora/optimized-v1/6th-1920.webp 1920w, /assets/kora/6th.webp 2560w" sizes="(min-aspect-ratio: 16/9) 100vw, 178vh" width="2560" height="1440" [alt]="'handball-balls.alt' | transloco" loading="lazy" decoding="async" fetchpriority="low" />
     </picture>
   </div>
 
-  <img class="handball-balls__stamp" src="/assets/kora/handball-stamp.png" alt="Designed in Egypt, engineered in Germany — KORA performance ball specification" loading="lazy" />
+  <img class="handball-balls__stamp" src="/assets/kora/handball-stamp.png" [alt]="'handball-balls.stamp' | transloco" loading="lazy" decoding="async" fetchpriority="low" />
 
   <div class="handball-balls__content">
-    <h2 class="handball-balls__eyebrow">HANDBALL RANGE</h2>
-    <ul class="handball-balls__features" aria-label="Handball construction features">
-      <li>Engineered non-slip surface for grip and control.</li>
-      <li>Multi-layer PULSEFOAM® for softness and rebound.</li>
-      <li>Zero-Wing latex bladder for shape stability and air retention.</li>
-      <li>32-panel Hand-stitched construction for durability.</li>
-      <li>Resin compatibility.</li>
+    <h2 class="handball-balls__eyebrow">{{ 'handball-balls.eyebrow' | transloco }}</h2>
+    <ul class="handball-balls__features" [attr.aria-label]="'handball-balls.features' | transloco">
+      <li>{{ 'handball-balls.feature1' | transloco }}</li>
+      <li>{{ 'handball-balls.feature2' | transloco }}</li>
+      <li>{{ 'handball-balls.feature3' | transloco }}</li>
+      <li>{{ 'handball-balls.feature4' | transloco }}</li>
+      <li>{{ 'handball-balls.feature5' | transloco }}</li>
     </ul>
   </div>
 </section>

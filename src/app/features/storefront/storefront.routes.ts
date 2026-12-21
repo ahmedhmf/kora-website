@@ -13,6 +13,7 @@ function catalogRoutes(prefix: string, locale: StoreLocale): Routes {
   const resolve = { storefrontLocale: catalogLanguage(locale) };
   return [
     { path: prefix, pathMatch: 'full', data, resolve, loadComponent: () => import('./shop-page').then(m => m.ShopPage) },
+    { path: prefix + '/:slug/variant/:variantId', data, resolve, loadComponent: () => import('./product-page').then(m => m.ProductPage) },
     { path: prefix + '/:slug', data, resolve, loadComponent: () => import('./product-page').then(m => m.ProductPage) },
   ];
 }

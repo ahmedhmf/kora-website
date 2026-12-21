@@ -30,7 +30,7 @@ export function normalizeProduct(p,slug,locale) {
   assert.equal(p.slug,slug); assert.equal(p.locale,locale);
   assert.ok(Array.isArray(p.variants)&&p.variants.length>0&&p.variants.length<=250);
   assert.ok(Array.isArray(p.media)&&p.media.length>0&&p.media.length<=100);
-  const variants = p.variants.map(v=>({productId:minor(v.productId),size:v.size===null?null:str(v.size,200),color:v.color===null?null:str(v.color,200),price:{...price(v.price),amountMinor:minor(v.price.amountMinor)},availability:availability(v.availability)}));
+  const variants = p.variants.map(v=>({productId:minor(v.productId),gtin:typeof v.gtin==='string' && /^[0-9]{8,14}$/.test(v.gtin) ? v.gtin : null,size:v.size===null?null:str(v.size,200),color:v.color===null?null:str(v.color,200),price:{...price(v.price),amountMinor:minor(v.price.amountMinor)},availability:availability(v.availability)}));
   assert.equal(new Set(variants.map(v=>v.productId)).size,variants.length);
   const media=p.media.map(m=>({...image(m,slug),primary:flag(m.primary)}));
   assert.equal(media.filter(m=>m.primary).length,1);
@@ -62,7 +62,7 @@ export function fixtureSnapshot() {
   const catalog=locale=>{
     const name=locale==='en'?'SEO test fixture (not for sale)':'منتج اختباري غير مخصص للبيع';
     const img={id,alt:name,path:'/storefront/v1/products/'+slug+'/media/'+id};
-    return {items:[{...base,name,shortDescription:name,price:{...retail,minAmountMinor:149900,maxAmountMinor:149900},availability:'in_stock',image:img}],products:[{...base,name,shortDescription:name,locale,description:name,seoTitle:name+' | KORA',seoDescription:name,variants:[{productId:1,size:'5',color:null,price:{...retail,amountMinor:149900},availability:'in_stock'}],media:[{...img,primary:true}]}]};
+    return {items:[{...base,name,shortDescription:name,price:{...retail,minAmountMinor:149900,maxAmountMinor:149900},availability:'in_stock',image:img}],products:[{...base,name,shortDescription:name,locale,description:name,seoTitle:name+' | KORA',seoDescription:name,variants:[{productId:1,gtin:'4006381333931',size:'5',color:null,price:{...retail,amountMinor:149900},availability:'in_stock'}],media:[{...img,primary:true}]}]};
   };
   return {source:'fixture',en:catalog('en'),ar:catalog('ar')};
 }
@@ -70,6 +70,9 @@ export async function liveSnapshot(get) {
   const en=await collectCatalog(get,'en'),ar=await collectCatalog(get,'ar');
   assert.ok(en.items.length>0,'Live published catalog is empty; refusing to replace existing release');
   assert.deepEqual(en.products.map(p=>p.slug).sort(),ar.products.map(p=>p.slug).sort(),'Localized catalog differs; retry consistent snapshot');
+  const skuMap = catalog => catalog.products.flatMap(p => p.variants.map(v => p.slug+':'+v.productId)).sort();
+  assert.deepEqual(skuMap(en), skuMap(ar), 'Localized SKU catalog differs');
+  assert.ok(skuMap(en).length <= 1000, 'Variant catalog exceeds safe static build limit');
   return {source:'live',en,ar};
 }
 async function request(url) {

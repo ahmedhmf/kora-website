@@ -84,6 +84,7 @@ export class ProductPage {
     effect((onCleanup) => {
       this.reload();
       const slug = this.params().get('slug');
+      const variantId = this.params().get('variantId');
       const locale = this.lang.locale();
       this.detail.set(null);
       this.error.set(null);
@@ -97,7 +98,13 @@ export class ProductPage {
           const sameProduct = this.loadedSlug === detail.slug;
           const previousId = sameProduct ? (this.selectedId() ?? undefined) : undefined;
           const previousMedia = sameProduct ? this.activeMediaId() : null;
-          const selected = initialVariant(detail.variants, previousId);
+          const selected = variantId === null
+            ? initialVariant(detail.variants, previousId)
+            : detail.variants.find(v => String(v.productId) === variantId);
+          if (variantId !== null && !selected) {
+            this.error.set('unavailable');
+            return;
+          }
           this.selectedId.set(selected?.productId ?? null);
           this.activeMediaId.set(
             detail.media.find((m) => m.id === previousMedia)?.id ??
@@ -128,7 +135,10 @@ export class ProductPage {
             failure ? 'Product unavailable | KORA®' : 'Product | KORA®',
             failure ? 'المنتج غير متاح | كورا' : 'المنتج | كورا',
           );
-      if (item) this.seo.product(item);
+      if (item) {
+        const variant = this.params().has('variantId') ? this.selected() : undefined;
+        this.seo.product(variant ? { ...item, variants: [variant] } : item);
+      }
       else this.seo.update(title, '', false);
     });
   }

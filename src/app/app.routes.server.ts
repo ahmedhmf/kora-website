@@ -5,6 +5,7 @@ import { StorefrontSnapshot } from './features/storefront/storefront-prerender';
 
 const catalog = snapshot as StorefrontSnapshot;
 const products = async () => catalog.en.products.map(p => ({ slug: p.slug }));
+const variants = async () => catalog.en.products.flatMap(p => p.variants.map(v => ({slug:p.slug, variantId:String(v.productId)})));
 export const serverRoutes: ServerRoute[] = [
   // The Hostinger ZIP still contains the two language versions of the same landing and two legal pages.
   { path: '', renderMode: RenderMode.Prerender },
@@ -18,6 +19,8 @@ export const serverRoutes: ServerRoute[] = [
   // Build-time public catalog snapshot is shared by route enumeration and HTML.
   { path: 'shop', renderMode: RenderMode.Prerender },
   { path: 'ar/shop', renderMode: RenderMode.Prerender },
+  { path: 'shop/:slug/variant/:variantId', renderMode: RenderMode.Prerender, getPrerenderParams: variants, fallback: PrerenderFallback.Client },
+  { path: 'ar/shop/:slug/variant/:variantId', renderMode: RenderMode.Prerender, getPrerenderParams: variants, fallback: PrerenderFallback.Client },
   { path: 'shop/:slug', renderMode: RenderMode.Prerender, getPrerenderParams: products, fallback: PrerenderFallback.Client },
   { path: 'ar/shop/:slug', renderMode: RenderMode.Prerender, getPrerenderParams: products, fallback: PrerenderFallback.Client },
   { path: 'cart', renderMode: RenderMode.Client },

@@ -77,6 +77,9 @@ export class ProductPage {
     colorOptions(this.variants(), this.selected()?.size ?? null),
   );
   protected readonly media = computed(() => this.detail()?.media ?? []);
+  protected readonly activeMediaIndex = computed(() =>
+    this.media().findIndex((image) => image.id === this.activeMediaId()),
+  );
   protected readonly activeMedia = computed(() =>
     this.media().find((m) => m.id === this.activeMediaId()),
   );
@@ -154,6 +157,11 @@ export class ProductPage {
       }
       else this.seo.update(title, '', false);
     });
+  }
+
+  protected moveMedia(delta: number): void {
+    const next = this.media()[this.activeMediaIndex() + delta];
+    if (next) this.activeMediaId.set(next.id);
   }
 
   protected selectSize(size: string | null): void {

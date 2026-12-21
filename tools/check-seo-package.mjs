@@ -174,7 +174,11 @@ for(const path of storePaths(snapshot)){
   assert.deepEqual(Object.fromEntries([...d.querySelectorAll('link[rel="alternate"][hreflang]')].map(l=>[l.getAttribute('hreflang'),l.getAttribute('href')])),{en:'https://korafc.com/shop'+suffix,ar:'https://korafc.com/ar/shop'+suffix,'x-default':'https://korafc.com/shop'+suffix});
   if(suffix){
     const product=snapshot[locale].products.find(p=>p.slug===suffix.slice(1));
-    assert.equal(d.querySelector('h1').textContent.trim(),product.name);
+    assert.equal(d.querySelector('.product-heading h1').textContent.trim(),product.name);
+    assert.equal(d.querySelectorAll('h1').length,1);
+    assert.ok(d.querySelector('.purchase-policies a[href="'+(locale==='ar'?'/ar':'')+'/return-policy"]'));
+    assert.ok(d.querySelector('.purchase-policies a[href="'+(locale==='ar'?'/ar':'')+'/shipping-policy"]'));
+    assert.equal(!!d.querySelector('.gallery-navigation'),product.media.length>1);
     const schema=JSON.parse(d.querySelector('script[data-kora-seo]').textContent);
     assert.equal(schema['@type'],'Product');
     assert.equal(schema.name,product.name);

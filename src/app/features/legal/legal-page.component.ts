@@ -45,8 +45,8 @@ const privacySections: LegalSection[] = [
   {
     heading: 'Cookies and similar technologies',
     paragraphs: [
-      'We do not currently use advertising pixels or analytics cookies on this website. Essential security and website technologies may still process technical information or use necessary session storage.',
-      'If non-essential tracking is added in the future, this policy and any required consent choices will be updated before that tracking is enabled.',
+      'Essential storage supports security, shopping cart and order tracking. Where optional Google Analytics 4 is enabled, it is loaded only after you choose Allow analytics. We use it to measure page visits, product interactions, checkout, confirmed orders and successful contact or newsletter requests. Analytics may use cookies, device and browser information, approximate location and a pseudonymous identifier. We do not intentionally send contact details, payment details, order-access tokens or form contents to analytics.',
+      'Analytics is optional and is not required for shopping or contacting us. You can decline or change your choice with the Analytics settings control. Google processes analytics information; see https://policies.google.com/privacy. Advertising signals and personalization are disabled in our website integration. International processing and retention settings should be reviewed before activation.',
     ],
   },
   {

@@ -16,8 +16,8 @@ const LANDING_ALTERNATES = { en: '/', ar: '/ar', 'x-default': '/' } as const;
 export const HOME_SEO: PageSeo = {
   language: 'en',
   alternates: LANDING_ALTERNATES,
-  title: 'KORA® | Performance Footballs & Handballs in Egypt',
-  description: 'Discover KORA footballs and handballs for matches, training and clubs in Egypt. Designed in Egypt, engineered in Germany and built for performance.',
+  title: 'KORA® | Footballs & Handballs in Egypt',
+  description: 'Explore KORA match and training footballs and handballs for players, clubs and academies in Egypt. Egyptian design, German engineering.',
   image: {
     path: '/assets/kora/Home.webp',
     alt: 'KORA footballer in motion',
@@ -59,7 +59,7 @@ export const AR_HOME_SEO: PageSeo = {
   language: 'ar',
   alternates: LANDING_ALTERNATES,
   title: 'كورا KORA® | كرات قدم وكرات يد في مصر',
-  description: 'اكتشف كرات قدم وكرات يد كورا للمباريات والتدريب والأندية في مصر. تصميم مصري وهندسة ألمانية، وجودة أداء داخل الملعب.',
+  description: 'اكتشف كرات القدم للمباريات والتدريب وكرات اليد من كورا للاعبين والأندية والأكاديميات في مصر. تصميم مصري وهندسة ألمانية.',
   image: {
     path: '/assets/kora/Home.webp',
     alt: 'لاعب كرة قدم من كورا أثناء الحركة',
@@ -80,7 +80,7 @@ export const AR_HOME_SEO: PageSeo = {
 export const PRIVACY_SEO: PageSeo = {
   language: 'en',
   title: 'Privacy Policy | KORA®',
-  description: 'How KORA, a brand owned by Talha Store in Egypt, handles website enquiries and newsletter data.',
+  description: 'How KORA, a brand owned by Talha Store in Egypt, handles website enquiries, newsletter data and optional analytics.',
 };
 
 export const LEGAL_SEO: PageSeo = {

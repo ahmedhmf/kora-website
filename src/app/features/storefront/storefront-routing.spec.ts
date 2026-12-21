@@ -101,8 +101,12 @@ describe('lazy storefront routes', () => {
       expect(events.mock.calls.filter(call=>call[0]==='view_item_list')).toHaveLength(2);
       expect(events.mock.calls.filter(call=>call[0]==='view_item_list')[1][1]).toEqual([expect.objectContaining({item_id:'nadi',index:2})]);
       // Click an actual category card link. Angular RouterLink navigates after click.
-      root.querySelector<HTMLAnchorElement>('.product[href="/shop/fixture"]')!.click();
-      await new Promise(resolve=>setTimeout(resolve,0));
+      const link = root.querySelector<HTMLAnchorElement>('.product[href="/shop/fixture"]')!;
+      // Modified click measures the link without making RouterLink start an unawaited navigation.
+      const click = new MouseEvent('click',{bubbles:true,cancelable:true,ctrlKey:true});
+      click.preventDefault();
+      link.dispatchEvent(click);
+      await harness.navigateByUrl('/shop/fixture');
       harness.detectChanges();
       expect(events).toHaveBeenCalledWith('select_item',[expect.objectContaining({item_id:'fixture'})],expect.objectContaining({item_list_id:'shop_all'}));
       http.expectOne(url+'/fixture?locale=en').flush({

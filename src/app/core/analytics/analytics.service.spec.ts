@@ -1,5 +1,7 @@
 import { vi } from 'vitest';
 import { DOCUMENT } from '@angular/common';
+import { Router } from '@angular/router';
+import { EMPTY } from 'rxjs';
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AnalyticsService, ANALYTICS_ID, commerceItem, catalogItem, ecommerceValue, safePagePath } from './analytics.service';
@@ -32,7 +34,7 @@ describe('KORA analytics', () => {
   it('loads one tag after grant and counts a confirmed order only once', () => {
     const append = vi.fn();
     const doc = { cookie: '', referrer: '', defaultView: { location: { protocol: 'https:', hostname: 'korafc.com', pathname: '/checkout' }, localStorage: { getItem: () => null, setItem: vi.fn() }, addEventListener: vi.fn(), removeEventListener: vi.fn(), dataLayer: [] as unknown[] }, documentElement: { lang: 'en' }, head: { appendChild: append }, createElement: () => ({}) };
-    TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: doc }, { provide: PLATFORM_ID, useValue: 'browser' }, { provide: ANALYTICS_ID, useValue: 'G-TEST1234' }] });
+    TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: doc }, { provide: PLATFORM_ID, useValue: 'browser' }, { provide: ANALYTICS_ID, useValue: 'G-TEST1234' }, {provide:Router,useValue:{url:'/checkout',events:EMPTY}}] });
     const service = TestBed.inject(AnalyticsService);
     service.initialize();
     service.choose('granted');

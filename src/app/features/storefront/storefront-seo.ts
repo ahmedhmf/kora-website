@@ -1,11 +1,13 @@
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
+import { SeoService } from '../../core/seo/seo.service';
 
 // Scoped to the shop shell. Don't leave product metadata on the existing brand pages.
 @Injectable()
 export class StorefrontSeo {
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
+  private readonly seo = inject(SeoService);
   private readonly fields = [
     { name: 'description' },
     { name: 'robots' },
@@ -13,6 +15,7 @@ export class StorefrontSeo {
     { property: 'og:description' },
     { name: 'twitter:title' },
     { name: 'twitter:description' },
+    { name: 'twitter:card' },
   ] as const;
 
   constructor() {
@@ -31,18 +34,6 @@ export class StorefrontSeo {
   }
 
   update(title: string, description: string, indexable = true): void {
-    this.title.setTitle(title);
-    for (const field of this.fields) {
-      const key = 'name' in field ? field.name : field.property;
-      const content =
-        key === 'robots'
-          ? indexable
-            ? 'index, follow, max-image-preview:large'
-            : 'noindex, follow'
-          : key.endsWith('title')
-            ? title
-            : description;
-      this.meta.updateTag({ ...field, content });
-    }
+    this.seo.apply({ title, description, indexable });
   }
 }

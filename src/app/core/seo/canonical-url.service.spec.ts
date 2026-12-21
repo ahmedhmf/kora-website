@@ -5,6 +5,8 @@ import { provideRouter, Router, Routes } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CanonicalUrlService } from './canonical-url.service';
+import { HOME_SEO, LEGAL_SEO, NOT_FOUND_SEO, PRIVACY_SEO } from './seo.config';
+import { SeoService } from './seo.service';
 import { routes } from '../../app.routes';
 import { NotFoundPageComponent } from '../../features/not-found/not-found-page.component';
 
@@ -16,7 +18,10 @@ const legacyRedirects = { about: '/#identity', footballs: '/#footballs', handbal
 const links = () => [...document.head.querySelectorAll<HTMLLinkElement>('link[rel="canonical"]')];
 
 describe('canonical URLs and missing routes', () => {
-  afterEach(() => links().forEach((link) => link.remove()));
+  afterEach(() => {
+    links().forEach((link) => link.remove());
+    document.head.querySelectorAll('script[data-kora-seo]').forEach((script) => script.remove());
+  });
 
   it('opts each published route in and leaves shop and wildcard routes out', () => {
     expect(routes.filter((route) => route.data?.['canonicalPath']).map((route) => route.data!['canonicalPath'])).toEqual(publicPaths);
@@ -70,5 +75,49 @@ describe('canonical URLs and missing routes', () => {
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
     if (oldRobots === undefined) meta.removeTag('name="robots"');
     else meta.updateTag({ name: 'robots', content: oldRobots });
+  });
+
+  it('switches page metadata without duplicating or leaking homepage schema and social previews', async () => {
+    const testRoutes: Routes = [
+      { path: '', pathMatch: 'full', component: TestPage, data: { canonicalPath: '/', seo: HOME_SEO } },
+      { path: 'privacy-policy', component: TestPage, data: { canonicalPath: '/privacy-policy', seo: PRIVACY_SEO } },
+      { path: 'legal-information', component: TestPage, data: { canonicalPath: '/legal-information', seo: LEGAL_SEO } },
+      { path: 'shop', component: TestPage },
+      { path: '**', component: TestPage, data: { seo: NOT_FOUND_SEO } },
+    ];
+    TestBed.configureTestingModule({ providers: [provideRouter(testRoutes)] });
+    TestBed.inject(CanonicalUrlService);
+    const get = (selector: string) => document.head.querySelector<HTMLMetaElement>(selector)?.content;
+    const schema = () => document.head.querySelectorAll('script[data-kora-seo]');
+    const harness = await RouterTestingHarness.create('/');
+    expect(document.title).toBe(HOME_SEO.title);
+    expect(get('meta[property="og:url"]')).toBe('https://korafc.com/');
+    expect(get('meta[property="og:image"]')).toBe('https://korafc.com/assets/kora/Home.webp');
+    expect(get('meta[name="twitter:title"]')).toBe(HOME_SEO.title);
+    expect(schema()).toHaveLength(1);
+    expect(JSON.parse(schema()[0].textContent!)['@graph'].map((node: { '@type': string }) => node['@type'])).toEqual(['WebSite', 'Organization', 'Brand']);
+    await harness.navigateByUrl('/#footballs');
+    expect(schema()).toHaveLength(1);
+    await harness.navigateByUrl('/privacy-policy');
+    expect(document.title).toBe(PRIVACY_SEO.title);
+    expect(get('meta[property="og:description"]')).toBe(PRIVACY_SEO.description);
+    expect(get('meta[name="twitter:description"]')).toBe(PRIVACY_SEO.description);
+    expect(get('meta[property="og:image"]')).toBeUndefined();
+    expect(schema()).toHaveLength(0);
+    await harness.navigateByUrl('/legal-information');
+    expect(document.title).toBe(LEGAL_SEO.title);
+    expect(get('meta[property="og:url"]')).toBe('https://korafc.com/legal-information');
+    await harness.navigateByUrl('/shop');
+    TestBed.inject(SeoService).apply({ title: 'Product | KORA', description: 'Product description', indexable: false });
+    expect(document.title).toBe('Product | KORA');
+    expect(get('meta[property="og:url"]')).toBeUndefined();
+    expect(schema()).toHaveLength(0);
+    await harness.navigateByUrl('/missing');
+    expect(get('meta[name="robots"]')).toBe('noindex, follow');
+    expect(document.title).toBe(NOT_FOUND_SEO.title);
+    await harness.navigateByUrl('/');
+    expect(get('meta[name="robots"]')).toBe('index, follow, max-image-preview:large');
+    expect(document.title).toBe(HOME_SEO.title);
+    expect(schema()).toHaveLength(1);
   });
 });

@@ -4,12 +4,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 
-const SITE_ORIGIN = 'https://korafc.com';
+import { PageSeo, SITE_ORIGIN } from './seo.config';
+import { SeoService } from './seo.service';
 
 @Injectable({ providedIn: 'root' })
 export class CanonicalUrlService {
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
+  private readonly seo = inject(SeoService);
 
   constructor() {
     this.router.events
@@ -27,6 +29,9 @@ export class CanonicalUrlService {
     let route = this.router.routerState.snapshot.root;
     while (route.firstChild) route = route.firstChild;
     const path = route.data['canonicalPath'] as string | undefined;
+    const seo = route.data['seo'] as PageSeo | undefined;
+    if (seo) this.seo.apply(seo, path);
+    else this.seo.clearPageDetails();
     const links = Array.from(this.document.head.querySelectorAll<HTMLLinkElement>('link[rel="canonical"]'));
 
     // Only the released public routes opt in. Never inherit a brand-page

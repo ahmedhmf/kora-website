@@ -5,6 +5,8 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { routes } from '../../app.routes';
+import { CanonicalUrlService } from '../../core/seo/canonical-url.service';
+import { HOME_SEO } from '../../core/seo/seo.config';
 import { STOREFRONT_API_BASE } from './storefront-api';
 import { StorefrontLanguage } from './storefront-language';
 import { CART_STORAGE_KEY, StorefrontCart } from './storefront-cart';
@@ -279,6 +281,7 @@ describe('lazy storefront routes', () => {
   });
 
   it('cancels the previous locale request and restores the original document language on leaving the store', async () => {
+    TestBed.inject(CanonicalUrlService);
     const initialDir = document.documentElement.getAttribute('dir');
     const initialLang = document.documentElement.getAttribute('lang');
     const harness = await RouterTestingHarness.create('/shop');
@@ -294,7 +297,9 @@ describe('lazy storefront routes', () => {
     expect(document.documentElement.getAttribute('dir')).toBe(initialDir);
     expect(document.documentElement.getAttribute('lang')).toBe(initialLang);
     expect(document.documentElement.classList.contains('kora-storefront-active')).toBe(false);
-    expect(document.title).toContain('KORA');
+    expect(document.title).toBe(HOME_SEO.title);
+    expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(HOME_SEO.description);
+    expect(document.head.querySelectorAll('script[data-kora-seo]')).toHaveLength(1);
     // The former about page now redirects to the single landing page.
     expect(TestBed.inject(Router).url).toBe('/#identity');
     expect(harness.routeNativeElement?.textContent).toContain('MATCH BALLS');

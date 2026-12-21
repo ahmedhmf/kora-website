@@ -21,12 +21,12 @@ RewriteRule ^technology(/index\.html|/)?$ https://korafc.com/#dna [R=301,L,NE,QS
 RewriteCond %{THE_REQUEST} \s/+index\.html(?:[?\s]) [NC]
 RewriteRule ^index\.html$ https://korafc.com/ [R=301,L,NE]
 RewriteCond %{THE_REQUEST} \s/+[^?\s]+/index\.html(?:[?\s]) [NC]
-RewriteRule ^(ar|privacy-policy|legal-information|(?:ar/)?shop(?:/[a-z0-9]+(?:-[a-z0-9]+)*(?:/variant/[1-9][0-9]{0,9})?)?)/index\.html$ https://korafc.com/$1 [R=301,L,NE]
+RewriteRule ^(ar|privacy-policy|legal-information|(?:ar/)?(?:return-policy|shipping-policy)|(?:ar/)?shop(?:/[a-z0-9]+(?:-[a-z0-9]+)*(?:/variant/[1-9][0-9]{0,9})?)?)/index\.html$ https://korafc.com/$1 [R=301,L,NE]
 
 # Match the sitemap's slashless content URLs. Serve the actual prerendered HTML
 # before mod_dir can redirect the physical directory to a trailing slash.
-RewriteRule ^(ar|privacy-policy|legal-information|(?:ar/)?shop(?:/[a-z0-9]+(?:-[a-z0-9]+)*(?:/variant/[1-9][0-9]{0,9})?)?)/$ https://korafc.com/$1 [R=301,L,NE]
-RewriteRule ^(ar|privacy-policy|legal-information)$ $1/index.html [L]
+RewriteRule ^(ar|privacy-policy|legal-information|(?:ar/)?(?:return-policy|shipping-policy)|(?:ar/)?shop(?:/[a-z0-9]+(?:-[a-z0-9]+)*(?:/variant/[1-9][0-9]{0,9})?)?)/$ https://korafc.com/$1 [R=301,L,NE]
+RewriteRule ^(ar|privacy-policy|legal-information|(?:ar/)?(?:return-policy|shipping-policy))$ $1/index.html [L]
 
 # Prefer the generated catalog/product HTML. Missing products use a public API
 # status check so a newly published product still opens before the next build.

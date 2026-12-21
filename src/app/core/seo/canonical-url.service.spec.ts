@@ -13,7 +13,7 @@ import { NotFoundPageComponent } from '../../features/not-found/not-found-page.c
 @Component({ standalone: true, template: '<p>Test page</p>' })
 class TestPage {}
 
-const publicPaths = ['/', '/ar', '/privacy-policy', '/legal-information'];
+const publicPaths = ['/', '/ar', '/privacy-policy', '/legal-information', '/return-policy', '/ar/return-policy'];
 const legacyRedirects = { about: '/#identity', footballs: '/#footballs', handballs: '/#handball-balls', technology: '/#dna' };
 const links = () => [...document.head.querySelectorAll<HTMLLinkElement>('link[rel="canonical"]')];
 

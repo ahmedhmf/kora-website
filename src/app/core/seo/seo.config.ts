@@ -95,3 +95,28 @@ export const NOT_FOUND_SEO: PageSeo = {
   description: 'The page you requested could not be found. Return to the KORA homepage.',
   indexable: false,
 };
+
+const RETURN_ALTERNATES = { en: '/return-policy', ar: '/ar/return-policy', 'x-default': '/return-policy' } as const;
+
+export const RETURN_SEO: PageSeo = {
+  language: 'en', alternates: RETURN_ALTERNATES,
+  title: 'Returns & Manufacturing Warranty | KORA®',
+  description: 'Learn about KORA’s 14-day returns, defective-product remedies and two-year manufacturing warranty in Egypt.',
+};
+export const AR_RETURN_SEO: PageSeo = {
+  language: 'ar', alternates: RETURN_ALTERNATES,
+  title: 'سياسة الاسترجاع وضمان التصنيع | كورا',
+  description: 'تعرف على سياسة الاستبدال والاسترجاع لدى كورا في مصر وضمان عيوب التصنيع لمدة سنتين وحقوقك عند وجود عيب بالمنتج.',
+};
+// Shipping arrangements are still provisional. Make the information accessible to
+// shoppers, but keep it out of search until delivery terms have been finalized.
+export const SHIPPING_SEO: PageSeo = {
+  language: 'en', indexable: false,
+  title: 'Shipping & Delivery | KORA®',
+  description: 'Information about current KORA delivery arrangements and shipping availability for orders within Egypt.',
+};
+export const AR_SHIPPING_SEO: PageSeo = {
+  language: 'ar', indexable: false,
+  title: 'سياسة الشحن والتوصيل | كورا',
+  description: 'معلومات عن ترتيبات الشحن الحالية لدى كورا وتوفر توصيل الطلبات داخل مصر.',
+};

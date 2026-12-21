@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {fixtureSnapshot} from './storefront-snapshot.mjs';
-import {merchantRows,renderFeed,validGtin} from './merchant-feed.mjs';
+import {merchantRows,renderFeed,validGtin,shouldPublishFeed} from './merchant-feed.mjs';
 test('exports exact SKU price, availability, GTIN and localized landing URL',()=>{
   const snap=fixtureSnapshot();
   for(const locale of ['en','ar']){
@@ -35,4 +35,12 @@ test('excludes color groups without variant-specific media and escapes XML value
   assert.doesNotMatch(xml,/identifier_exists/);
   p.variants.push({...p.variants[0],productId:2,color:'red',gtin:'4006381333948'});
   assert.equal(merchantRows(snap,'en').rows.length,0);
+});
+
+test('requires an explicit opt-in and live eligible data before publishing feeds',()=>{
+  assert.equal(shouldPublishFeed('live',1,undefined),false);
+  assert.equal(shouldPublishFeed('live',1,'false'),false);
+  assert.equal(shouldPublishFeed('live',0,'true'),false);
+  assert.equal(shouldPublishFeed('fixture',1,'true'),false);
+  assert.equal(shouldPublishFeed('live',1,'true'),true);
 });

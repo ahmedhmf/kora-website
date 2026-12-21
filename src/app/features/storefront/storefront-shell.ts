@@ -68,6 +68,8 @@ import { StorefrontCart } from './storefront-cart';
           @if (checkout.hasTracking() || checkout.uncertain()) {
             <a routerLink="/order">{{ lang.pick('Track order', 'تتبع الطلب') }}</a>
           }
+          <a [routerLink]="lang.pick('/return-policy', '/ar/return-policy')">{{ lang.pick('Returns & warranty', 'الاسترجاع والضمان') }}</a>
+          <a [routerLink]="lang.pick('/shipping-policy', '/ar/shipping-policy')">{{ lang.pick('Shipping & delivery', 'الشحن والتوصيل') }}</a>
           <a routerLink="/privacy-policy">{{ lang.pick('Privacy policy', 'سياسة الخصوصية') }}</a>
           <a routerLink="/legal-information">{{
             lang.pick('Legal information', 'المعلومات القانونية')

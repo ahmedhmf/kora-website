@@ -6,13 +6,15 @@ import { snapshotFile } from './storefront-snapshot.mjs';
 const origin = 'https://korafc.com';
 const publicDirectory = fileURLToPath(new URL('../public/', import.meta.url));
 
-// Explicit release allowlist: two language versions of one brand landing page and two legal pages.
+// Explicit release allowlist: two language versions of one brand landing page and released legal/returns pages. Provisional shipping pages intentionally excluded.
 // Keep checkout, unpublished storefront routes, query parameters and API URLs out.
 export const publicPaths = Object.freeze([
   "/",
   "/ar",
   "/privacy-policy",
-  "/legal-information"
+  "/legal-information",
+  "/return-policy",
+  "/ar/return-policy"
 ]);
 
 export function storePaths(snapshot) {

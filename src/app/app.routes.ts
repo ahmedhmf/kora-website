@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { AR_HOME_SEO, HOME_SEO, LEGAL_SEO, NOT_FOUND_SEO, PRIVACY_SEO } from './core/seo/seo.config';
+import { AR_HOME_SEO, HOME_SEO, LEGAL_SEO, NOT_FOUND_SEO, PRIVACY_SEO, RETURN_SEO, AR_RETURN_SEO, SHIPPING_SEO, AR_SHIPPING_SEO } from './core/seo/seo.config';
 import { resolveLandingLanguage } from './core/i18n/landing-i18n';
 import { LandingPageComponent } from './features/landing/landing-page/landing-page.component';
 import { NotFoundPageComponent } from './features/not-found/not-found-page.component';
@@ -13,6 +13,10 @@ export const routes: Routes = [
   { path: 'technology', pathMatch: 'full', redirectTo: '/#dna' },
   { path: 'privacy-policy', loadComponent: () => import('./features/legal/legal-page.component').then((m) => m.LegalPageComponent), title: PRIVACY_SEO.title, data: { page: 'privacy', canonicalPath: '/privacy-policy', seo: PRIVACY_SEO } },
   { path: 'legal-information', loadComponent: () => import('./features/legal/legal-page.component').then((m) => m.LegalPageComponent), title: LEGAL_SEO.title, data: { page: 'legal', canonicalPath: '/legal-information', seo: LEGAL_SEO } },
+  { path: 'return-policy', loadComponent: () => import('./features/legal/shop-policy-page.component').then(m => m.ShopPolicyPageComponent), title: RETURN_SEO.title, data: { policy: 'return', language: 'en', canonicalPath: '/return-policy', seo: RETURN_SEO } },
+  { path: 'ar/return-policy', loadComponent: () => import('./features/legal/shop-policy-page.component').then(m => m.ShopPolicyPageComponent), title: AR_RETURN_SEO.title, data: { policy: 'return', language: 'ar', canonicalPath: '/ar/return-policy', seo: AR_RETURN_SEO } },
+  { path: 'shipping-policy', loadComponent: () => import('./features/legal/shop-policy-page.component').then(m => m.ShopPolicyPageComponent), title: SHIPPING_SEO.title, data: { policy: 'shipping', language: 'en', seo: SHIPPING_SEO } },
+  { path: 'ar/shipping-policy', loadComponent: () => import('./features/legal/shop-policy-page.component').then(m => m.ShopPolicyPageComponent), title: AR_SHIPPING_SEO.title, data: { policy: 'shipping', language: 'ar', seo: AR_SHIPPING_SEO } },
   {
     path: '',
     loadChildren: () =>

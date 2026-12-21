@@ -57,6 +57,8 @@ jobs:
         run: npm run build
 
       - name: Prepare Hostinger public_html package
+        env:
+          MERCHANT_FEEDS_ENABLED: ${{ vars.MERCHANT_FEEDS_ENABLED }}
         shell: bash
         run: |
           set -euo pipefail

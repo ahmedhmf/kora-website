@@ -1,0 +1,33 @@
+<main class="policy" [attr.lang]="locale" [attr.dir]="arabic ? 'rtl' : 'ltr'">
+  <header class="policy__header">
+    <a [routerLink]="prefix || '/'" [attr.aria-label]="pick('KORA homepage', 'الصفحة الرئيسية لكورا')">
+      <img src="/assets/kora/Logo.svg" width="132" height="40" alt="KORA" />
+    </a>
+    <nav [attr.aria-label]="pick('Shop navigation', 'التنقل في المتجر')">
+      <a [routerLink]="prefix + '/shop'">{{ pick('Back to shop', 'العودة إلى المتجر') }}</a>
+      <a class="policy__language" [routerLink]="alternate" [attr.lang]="arabic ? 'en' : 'ar'">{{ arabic ? 'English' : 'العربية' }}</a>
+    </nav>
+  </header>
+  <article class="policy__article">
+    <h1>{{ copy.heading }}</h1>
+    <p class="policy__lead">{{ copy.description }}</p>
+    @for (section of copy.sections; track section.heading) {
+      <section class="policy__section">
+        <h2>{{ section.heading }}</h2>
+        @for (paragraph of section.paragraphs; track paragraph) {
+          <p>{{ paragraph }}</p>
+        }
+      </section>
+    }
+    <p class="policy__contact">{{ pick('Contact KORA:', 'تواصل مع كورا:') }} <a href="mailto:info@korafc.com" dir="ltr">info&#64;korafc.com</a></p>
+  </article>
+  <footer class="policy__footer">
+    <span>{{ pick('© KORA / A Talha Store brand', '© كورا / إحدى العلامات التجارية لطلحة ستور') }}</span>
+    <nav [attr.aria-label]="pick('Shop policies', 'سياسات المتجر')">
+      <a [routerLink]="prefix + '/return-policy'">{{ pick('Returns & warranty', 'الاسترجاع والضمان') }}</a>
+      <a [routerLink]="prefix + '/shipping-policy'">{{ pick('Shipping & delivery', 'الشحن والتوصيل') }}</a>
+      <a routerLink="/legal-information">{{ pick('Legal information', 'المعلومات القانونية') }}</a>
+      <a routerLink="/privacy-policy">{{ pick('Privacy policy', 'سياسة الخصوصية') }}</a>
+    </nav>
+  </footer>
+</main>

@@ -58,6 +58,9 @@ export function merchantRows(snapshot, locale) {
   }
   return {rows,skipped};
 }
+export function shouldPublishFeed(source, rowCount, enabled) {
+  return source === 'live' && rowCount > 0 && enabled === 'true';
+}
 export function renderFeed(rows) {
   const items = rows.map(row=>'    <item>\n'+Object.entries(row).map(([k,v])=>'      <g:'+k+'>'+xml(v)+'</g:'+k+'>').join('\n')+'\n    </item>').join('\n');
   return '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">\n  <channel>\n    <title>KORA Egypt</title>\n    <link>'+origin+'</link>\n    <description>KORA online shop catalog</description>\n'+items+'\n  </channel>\n</rss>\n';
@@ -66,12 +69,13 @@ if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url))
   const dir=resolve(process.argv[2]??'hostinger-upload');
   const snapshot=JSON.parse(readFileSync(snapshotFile,'utf8'));
   assert.ok(['live','fixture'].includes(snapshot.source));
+  if(process.env.MERCHANT_FEEDS_ENABLED!=='true') console.log('Merchant feed publication disabled pending shipping/checkout readiness.');
   for(const locale of ['en','ar']) {
     const file=join(dir,'merchant-'+locale+'.xml');
     const {rows,skipped}=merchantRows(snapshot,locale);
     for(const row of rows) assert.ok(existsSync(join(dir,new URL(row.link).pathname.slice(1),'index.html')), 'Missing merchant landing page: '+row.link);
-    // Never place fixture feeds inside a deployable artifact.
-    if(snapshot.source==='fixture'||rows.length===0) rmSync(file,{force:true});
+    // Never publish fixtures or activate feeds before shipping/checkout approval.
+    if(!shouldPublishFeed(snapshot.source,rows.length,process.env.MERCHANT_FEEDS_ENABLED)) rmSync(file,{force:true});
     else writeFileSync(file,renderFeed(rows));
     console.log('Merchant '+locale+': '+rows.length+' eligible, '+skipped.length+' excluded'+(snapshot.source==='fixture'?' (test only)':''));
     for(const item of skipped) console.log('Excluded '+item.id+': '+item.reason);

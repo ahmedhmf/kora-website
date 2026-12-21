@@ -318,6 +318,38 @@ describe('lazy storefront routes', () => {
     expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://korafc.com/shop/fixture');
   });
 
+  it('exposes localized policy links in the shop and keeps checkout policy links in a new tab', async () => {
+    TestBed.inject(CanonicalUrlService);
+    const harness = await RouterTestingHarness.create('/ar/shop');
+    http.expectOne(url + '?locale=ar&limit=12').flush(page([],null,'ar'));
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    expect(root.querySelector('footer a[href="/ar/return-policy"]')).not.toBeNull();
+    expect(root.querySelector('footer a[href="/ar/shipping-policy"]')).not.toBeNull();
+    await harness.navigateByUrl('/checkout');
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('a[href="/ar/return-policy"][target="_blank"]')).not.toBeNull();
+    expect(harness.routeNativeElement?.querySelector('a[href="/ar/shipping-policy"][target="_blank"]')).not.toBeNull();
+  });
+
+  it('renders direct Arabic return and provisional shipping pages and switches language', async () => {
+    TestBed.inject(CanonicalUrlService);
+    const harness = await RouterTestingHarness.create('/ar/return-policy');
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('الاسترجاع والضمان');
+    expect(document.documentElement.lang).toBe('ar');
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://korafc.com/ar/return-policy');
+    await harness.navigateByUrl('/return-policy');
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Returns');
+    expect(document.documentElement.lang).toBe('en');
+    await harness.navigateByUrl('/shipping-policy');
+    harness.detectChanges();
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, follow');
+    expect(document.querySelector('link[rel="canonical"]')).toBeNull();
+    expect(harness.routeNativeElement?.textContent).toContain('have not yet been confirmed');
+  });
+
   it('handles detail 404; checkout, cart and order routes do not call the API', async () => {
     const harness = await RouterTestingHarness.create('/shop/missing');
     http.expectOne(url + '/missing?locale=en').flush({}, { status: 404, statusText: 'Not Found' });

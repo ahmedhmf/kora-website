@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -24,6 +26,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Validate SEO sitemap source
+        run: npm run seo:test && npm run seo:check
+
       - name: Build prerendered website
         run: npm run build
 
@@ -38,6 +43,7 @@ jobs:
           cp public/contact.php public/subscribe.php public/turnstile-sitekey.php public/checkout-sitekey.php hostinger-upload/
           test -f hostinger-upload/index.html
           test -f hostinger-upload/index.csr.html
+          node tools/sitemap.mjs --check-package hostinger-upload
           test -f hostinger-upload/contact.php
           test -f hostinger-upload/subscribe.php
           test -f hostinger-upload/turnstile-sitekey.php

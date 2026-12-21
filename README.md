@@ -32,6 +32,26 @@ npm start
 
 Build the production bundle with `npm run build`; run unit tests with `npm test`.
 
+## SEO sitemap (Step 1)
+
+The production sitemap is generated from the explicit released-page allowlist in
+`tools/sitemap.mjs`. It includes the seven prerendered brand and legal pages;
+the storefront, cart, checkout and order tracking are intentionally excluded
+until their respective SEO/release steps are complete.
+
+- `npm run seo:sitemap` regenerates `public/sitemap.xml` after allowlist changes.
+- `npm run seo:check` checks the committed sitemap and robots directive.
+- `npm run seo:test` runs the dependency-free sitemap tests.
+- `npm run build` regenerates the sitemap before Angular builds the site.
+- The Hostinger ZIP workflow checks that the packaged sitemap, robots.txt and
+  each listed prerendered HTML page are present before packaging.
+
+After uploading the reviewed ZIP to Hostinger, verify that
+`https://korafc.com/sitemap.xml` serves XML (HTTP 200, not the landing page),
+and that `https://korafc.com/robots.txt` references it. Submit the sitemap URL
+in Google Search Console. Canonical tags, redirects, 404 handling, localized
+URLs and dynamic product sitemaps are separate follow-up steps.
+
 ## Newsletter
 
 The footer validates the email field and privacy checkbox, but **does not submit or store addresses** yet. Connect a subscription provider before enabling real signups.

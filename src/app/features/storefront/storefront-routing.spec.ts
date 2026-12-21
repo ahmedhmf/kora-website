@@ -32,6 +32,8 @@ const item: ProductSummary = {
   image: {
     id: 'a0b00000-0000-4000-8000-000000000001',
     alt: 'Test',
+    width: 1600,
+    height: 1200,
     path: '/storefront/v1/products/fixture/media/a0b00000-0000-4000-8000-000000000001',
   },
 };
@@ -69,6 +71,8 @@ describe('lazy storefront routes', () => {
     harness.detectChanges();
     const root = harness.routeNativeElement!;
     expect(root.textContent).toContain('Test fixture');
+    expect(root.querySelector('.product-image img')?.getAttribute('srcset')).toContain('?w=320 320w');
+    expect(root.querySelector('.product-image img')?.getAttribute('width')).toBe('1600');
     const more = () =>
       [...root.querySelectorAll('button')].find((button) =>
         button.textContent?.includes('Load more'),

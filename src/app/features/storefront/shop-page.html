@@ -8,7 +8,7 @@
     </p>
   </div>
   <div class="hero-art">
-    <img src="/assets/kora/4th.webp" alt="" fetchpriority="high" />
+    <img src="/assets/kora/optimized-v1/4th-1280.webp" srcset="/assets/kora/optimized-v1/4th-1280.webp 1280w, /assets/kora/optimized-v1/4th-1920.webp 1920w, /assets/kora/4th.webp 2560w" sizes="(max-width: 700px) 50vw, 55vw" width="2560" height="1440" alt="" loading="eager" fetchpriority="high" decoding="async" />
   </div>
 </section>
 <section class="catalog" [attr.aria-busy]="loading()">
@@ -49,7 +49,7 @@
           [queryParams]="filterParams(category(), featured())"
         >
           <div class="product-image">
-            <app-store-media [path]="item.image.path" [alt]="item.image.alt || item.name" />
+            <app-store-media [path]="item.image.path" [alt]="item.image.alt || item.name" [width]="item.image.width" [height]="item.image.height" sizes="(max-width: 700px) 50vw, (max-width: 1050px) 33vw, 25vw" />
             @if (item.featured) {
               <span class="featured-label">{{ lang.pick('Featured', 'مميز') }}</span>
             }

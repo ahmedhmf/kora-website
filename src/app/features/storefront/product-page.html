@@ -15,6 +15,9 @@
           <app-store-media
             [path]="activeMedia()?.path ?? null"
             [alt]="activeMedia()?.alt || item.name"
+            [width]="activeMedia()?.width"
+            [height]="activeMedia()?.height"
+            sizes="(max-width: 760px) 100vw, (max-width: 1500px) 55vw, 800px"
             [eager]="true"
           />
         </div>
@@ -34,7 +37,7 @@
                 "
                 (click)="activeMediaId.set(image.id)"
               >
-                <app-store-media [path]="image.path" />
+                <app-store-media [path]="image.path" [width]="image.width" [height]="image.height" sizes="100px" />
               </button>
             }
           </div>

@@ -19,7 +19,9 @@ function listing(p) {
 function image(p, slug) {
   assert.match(p.id,/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i);
   assert.equal(p.path,'/storefront/v1/products/'+slug+'/media/'+p.id);
-  return { id:p.id, alt:str(p.alt,1000), path:p.path };
+  const dimensions = typeof p.width==='number' && Number.isInteger(p.width) && p.width>=64 && p.width<=2400 &&
+    typeof p.height==='number' && Number.isInteger(p.height) && p.height>=64 && p.height<=2400 ? {width:p.width,height:p.height} : {};
+  return { id:p.id, alt:str(p.alt,1000), path:p.path, ...dimensions };
 }
 export function normalizeSummary(p) {
   const minimum=minor(p.price.minAmountMinor), maximum=minor(p.price.maxAmountMinor);
@@ -61,7 +63,7 @@ export function fixtureSnapshot() {
   const retail={currency:'EGP',minorUnitExponent:2,taxInclusive:true};
   const catalog=locale=>{
     const name=locale==='en'?'SEO test fixture (not for sale)':'منتج اختباري غير مخصص للبيع';
-    const img={id,alt:name,path:'/storefront/v1/products/'+slug+'/media/'+id};
+    const img={id,alt:name,width:1600,height:1200,path:'/storefront/v1/products/'+slug+'/media/'+id};
     return {items:[{...base,name,shortDescription:name,price:{...retail,minAmountMinor:149900,maxAmountMinor:149900},availability:'in_stock',image:img}],products:[{...base,name,shortDescription:name,locale,description:name,seoTitle:name+' | KORA',seoDescription:name,variants:[{productId:1,gtin:'4006381333931',size:'5',color:null,price:{...retail,amountMinor:149900},availability:'in_stock'}],media:[{...img,primary:true}]}]};
   };
   return {source:'fixture',en:catalog('en'),ar:catalog('ar')};

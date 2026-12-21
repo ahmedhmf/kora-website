@@ -1,3 +1,4 @@
+import { AnalyticsService } from '../../../../core/analytics/analytics.service';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, signal } from '@angular/core';
 
@@ -16,6 +17,7 @@ interface TurnstileApi {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FooterSectionComponent {
+  private readonly analytics = inject(AnalyticsService);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
   private readonly verificationAbort = new AbortController();
@@ -175,6 +177,7 @@ export class FooterSectionComponent {
       this.newsletterEmail.set('');
       this.consented.set(false);
       this.newsletterStatus.set('footer.status.confirmInbox');
+      this.analytics.lead('newsletter_request');
     } catch {
       this.newsletterStatus.set('footer.status.subscribeFailed');
     } finally {
@@ -218,6 +221,7 @@ export class FooterSectionComponent {
       this.email.set('');
       this.contactMessage.set('');
       this.status.set('footer.status.contactSent');
+      this.analytics.lead('generate_lead');
     } catch {
       this.status.set('footer.status.contactFailed');
     } finally {

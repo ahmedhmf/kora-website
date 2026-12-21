@@ -8,7 +8,7 @@ import { snapshotFile } from './storefront-snapshot.mjs';
 const directory = resolve(process.argv[2] ?? 'dist/kora-web-site/browser');
 
 const expectedTitles = {
-  '/': 'KORA® | Performance Footballs & Handballs in Egypt',
+  '/': 'KORA® | Footballs & Handballs in Egypt',
   '/ar': 'كورا KORA® | كرات قدم وكرات يد في مصر',
   '/privacy-policy': 'Privacy Policy | KORA®',
   '/legal-information': 'Legal Information | KORA®',
@@ -56,6 +56,8 @@ for (const path of publicPaths) {
     assert.equal(doc.documentElement.lang, arabic ? 'ar' : 'en');
     assert.equal(doc.documentElement.dir, arabic ? 'rtl' : 'ltr');
     assert.equal(doc.querySelector('h1')?.textContent.trim(), arabic ? 'كرات المباريات' : 'MATCH BALLS');
+    assert.match(doc.querySelector('#hero').textContent, arabic ? /كرات قدم ويد للمباريات والتدريب/ : /FOOTBALLS & HANDBALLS FOR MATCHES AND TRAINING/);
+    assert.equal(doc.querySelector('script[src*="googletagmanager.com"]'), null, 'Analytics must never load in prerendered HTML');
     assert.ok(doc.querySelector('a.navbar__language[href="' + (arabic ? '/' : '/ar') + '"]'));
     if (arabic) {
       assert.equal(data['@type'], 'WebPage');

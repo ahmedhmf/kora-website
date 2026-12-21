@@ -1,3 +1,4 @@
+import { AnalyticsService } from '../../core/analytics/analytics.service';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { DestroyRef, Injectable, computed, inject, PLATFORM_ID, signal } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -31,6 +32,7 @@ function validTracking(v: TrackingResponse): boolean {
 @Injectable({ providedIn: 'root' })
 export class CheckoutSession {
   private readonly api = inject(StorefrontApi);
+  private readonly analytics = inject(AnalyticsService);
   private readonly cart = inject(StorefrontCart);
   private readonly doc = inject(DOCUMENT);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -102,6 +104,7 @@ export class CheckoutSession {
     this.remember(null);
     this.snapshot.set(value);
     this.issue.set(null);
+    if (consume) this.analytics.purchase(value);
   }
   async submit(body: CodOrderRequest, challenge: string): Promise<void> {
     if (this.busy() || this.coolingDown() || this.pending()) return;

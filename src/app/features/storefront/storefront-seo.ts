@@ -54,7 +54,10 @@ export class StorefrontSeo {
     });
     const main = detail.media.find(image => image.primary) ?? detail.media[0];
     const page: PageSeo = {
-      title: detail.seoTitle.trim() || detail.name + ' | KORA®',
+      title: detail.seoTitle.trim() || this.lang.pick(
+        detail.name + ' | ' + (detail.category === 'football' ? 'Football' : detail.category === 'handball' ? 'Handball' : 'Sports Gear') + ' in Egypt | KORA®',
+        detail.name + ' | ' + (detail.category === 'football' ? 'كرة قدم' : detail.category === 'handball' ? 'كرة يد' : 'معدات رياضية') + ' في مصر | كورا',
+      ),
       description: detail.seoDescription.trim() || detail.shortDescription || detail.name,
       language: this.lang.locale(), alternates: storeAlternates(detail.slug),
       structuredData: productSchema(detail, SITE_ORIGIN + path, images),

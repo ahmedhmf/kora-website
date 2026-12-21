@@ -1,3 +1,4 @@
+import { AnalyticsService, commerceItem } from '../../core/analytics/analytics.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -37,6 +38,7 @@ export class ProductPage {
   protected readonly lang = inject(StorefrontLanguage);
   private readonly api = inject(StorefrontApi);
   private readonly seo = inject(StorefrontSeo);
+  private readonly analytics = inject(AnalyticsService);
   protected readonly cart = inject(StorefrontCart);
   private readonly route = inject(ActivatedRoute);
   private readonly params = toSignal(this.route.paramMap, {
@@ -63,6 +65,7 @@ export class ProductPage {
   protected readonly addResult = signal<CartMutation | null>(null);
   protected readonly addedQuantity = signal(0);
   private loadedSlug?: string;
+  private viewed = '';
   protected readonly variants = computed(() => this.detail()?.variants ?? []);
   protected readonly selected = computed(() =>
     this.variants().find((v) => v.productId === this.selectedId()),
@@ -81,6 +84,14 @@ export class ProductPage {
   });
 
   constructor() {
+    effect(() => {
+      const detail = this.detail();
+      const variant = this.selected();
+      const key = detail && variant ? detail.slug + '/' + variant.productId : '';
+      if (!this.analytics.active() || !detail || !variant || this.viewed === key) return;
+      this.viewed = key;
+      this.analytics.ecommerce('view_item', [commerceItem(variant.productId, detail.name, variant.price.amountMinor, 1, detail.category)]);
+    });
     effect((onCleanup) => {
       this.reload();
       const slug = this.params().get('slug');
@@ -174,6 +185,8 @@ export class ProductPage {
     const result = this.cart.add(detail, id, quantity);
     this.addResult.set(result);
     if (result === 'ok') {
+      const variant = this.selected();
+      if (variant) this.analytics.ecommerce('add_to_cart', [commerceItem(id, detail.name, variant.price.amountMinor, quantity, detail.category)]);
       this.addedQuantity.set(quantity);
       this.quantity.set(1);
     }

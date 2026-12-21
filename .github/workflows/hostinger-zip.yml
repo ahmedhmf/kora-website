@@ -54,7 +54,11 @@ jobs:
           if command -v php >/dev/null; then php -l public/storefront-fallback.php; else echo 'PHP unavailable for lint; validate on Hostinger'; fi
 
       - name: Build prerendered website
-        run: npm run build
+        env:
+          GA_MEASUREMENT_ID: ${{ github.ref == 'refs/heads/main' && vars.GA_MEASUREMENT_ID || '' }}
+        run: |
+          node tools/analytics-config.mjs
+          npm run build
 
       - name: Prepare Hostinger public_html package
         env:

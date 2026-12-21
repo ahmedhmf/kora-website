@@ -64,12 +64,12 @@ export class ShopPage {
     });
     effect(() => {
       const title = this.lang.pick(
-        'Shop Footballs, Handballs & More | KORA®',
-        'تسوق كرات القدم واليد وأكثر | كورا',
+        'Shop Footballs & Handballs in Egypt | KORA®',
+        'شراء كرات قدم وكرات يد في مصر | كورا',
       );
       const description = this.lang.pick(
-        'Explore the KORA collection of footballs, handballs and lifestyle products in Egypt.',
-        'اكتشف مجموعة كورا من كرات القدم واليد ومنتجات اللايف ستايل في مصر.',
+        'Shop KORA match and training footballs and handballs in Egypt. Explore models, sizes, availability and prices in EGP.',
+        'تسوق كرات قدم للمباريات والتدريب وكرات يد من كورا في مصر. تصفح الموديلات والمقاسات والتوفر والأسعار بالجنيه المصري.',
       );
       this.seo.catalog(title, description, !this.loading() && !this.error());
     });

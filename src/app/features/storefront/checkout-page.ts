@@ -1,3 +1,4 @@
+import { AnalyticsService, commerceItem } from '../../core/analytics/analytics.service';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -33,6 +34,8 @@ export class CheckoutPage {
   private readonly api = inject(StorefrontApi);
   private readonly router = inject(Router);
   private readonly seo = inject(StorefrontSeo);
+  private readonly analytics = inject(AnalyticsService);
+  private checkoutMeasured = false;
   readonly regions = signal<string[] | null>(null);
   readonly regionError = signal<StoreError | null>(null);
   readonly governorate = signal('');
@@ -72,6 +75,12 @@ export class CheckoutPage {
       contactValid(this.contact()),
   );
   constructor() {
+    effect(() => {
+      const lines = this.cart.lines();
+      if (!this.analytics.active() || this.checkoutMeasured || this.session.uncertain() || !lines.length || lines.some(line => !line.snapshot)) return;
+      this.checkoutMeasured = true;
+      this.analytics.ecommerce('begin_checkout', lines.map(line => commerceItem(line.productId, line.snapshot!.name || line.slug, line.snapshot!.unitPriceMinor, line.quantity)));
+    });
     effect(() =>
       this.seo.update(this.lang.pick('Checkout | KORA', 'إتمام الطلب | كورا'), '', false),
     );

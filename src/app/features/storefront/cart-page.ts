@@ -1,3 +1,4 @@
+import { AnalyticsService, commerceItem } from '../../core/analytics/analytics.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -35,6 +36,8 @@ export class CartPage {
   protected readonly cart = inject(StorefrontCart);
   private readonly api = inject(StorefrontApi);
   private readonly seo = inject(StorefrontSeo);
+  private readonly analytics = inject(AnalyticsService);
+  private cartMeasured = false;
   private readonly results = signal(new Map<string, CatalogResult>());
   private readonly reload = signal(0);
   protected readonly maxItems = CART_MAX_ITEMS;
@@ -69,6 +72,12 @@ export class CartPage {
       this.cart.count() > 0 && !this.needsAttention() && !this.changed() && !this.exceedsAmount(),
   );
   constructor() {
+    effect(() => {
+      const views = this.views();
+      if (!this.analytics.active() || this.cartMeasured || !views.length || views.some(view => view.status !== 'ready' || !view.current)) return;
+      this.cartMeasured = true;
+      this.analytics.ecommerce('view_cart', views.map(view => commerceItem(view.line.productId, view.current!.name || view.line.slug, view.current!.unitPriceMinor, view.line.quantity)));
+    });
     effect((onCleanup) => {
       this.reload();
       if (!this.eligible() || this.checkout.uncertain()) {

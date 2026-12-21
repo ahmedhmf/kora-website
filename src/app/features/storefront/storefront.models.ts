@@ -24,6 +24,7 @@ export interface ProductMedia extends CatalogImage {
 }
 export interface ProductVariant {
   productId: number;
+  gtin?: string | null;
   size: string | null;
   color: string | null;
   price: RetailPrice;

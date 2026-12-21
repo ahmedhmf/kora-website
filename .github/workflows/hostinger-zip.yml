@@ -50,7 +50,7 @@ jobs:
 
       - name: Test catalog snapshot and PHP fallback syntax
         run: |
-          node --test tools/storefront-snapshot.test.mjs
+          node --test tools/storefront-snapshot.test.mjs tools/merchant-feed.test.mjs
           if command -v php >/dev/null; then php -l public/storefront-fallback.php; else echo 'PHP unavailable for lint; validate on Hostinger'; fi
 
       - name: Build prerendered website
@@ -78,6 +78,7 @@ jobs:
           test -f hostinger-upload/legal-information/index.html
           cp deploy/hostinger.htaccess hostinger-upload/.htaccess
           node tools/check-seo-package.mjs hostinger-upload
+          node tools/merchant-feed.mjs hostinger-upload
           (cd hostinger-upload && zip -qr ../kora-hostinger-upload.zip .)
 
       - name: Upload website ZIP artifact

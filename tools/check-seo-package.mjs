@@ -162,6 +162,19 @@ for(const path of storePaths(snapshot)){
   }
   window.close();
 }
+for(const locale of ['en','ar']) for(const product of snapshot[locale].products) for(const variant of product.variants){
+  const canonical=(locale==='ar'?'/ar':'')+'/shop/'+product.slug;
+  const path=canonical+'/variant/'+variant.productId;
+  const {window}=new JSDOM(readFileSync(join(directory,path.slice(1),'index.html'),'utf8'));
+  const d=window.document;
+  assert.equal(d.documentElement.lang,locale);
+  assert.equal(d.querySelector('link[rel="canonical"]').href,'https://korafc.com'+canonical);
+  const schema=JSON.parse(d.querySelector('script[data-kora-seo]').textContent);
+  assert.equal(schema.offers.price,(variant.price.amountMinor/100).toFixed(2),path);
+  assert.equal(schema.offers.availability,'https://schema.org/'+(variant.availability==='in_stock'?'InStock':'OutOfStock'),path);
+  assert.ok(d.querySelector('.price')?.textContent.trim(),path);
+  window.close();
+}
 assert.ok(existsSync(join(directory,'storefront-fallback.php')));
 const htaccess = readFileSync(join(directory, '.htaccess'), 'utf8');
 assert.equal(htaccess, readFileSync(new URL('../deploy/hostinger.htaccess', import.meta.url), 'utf8'));

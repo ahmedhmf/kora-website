@@ -297,6 +297,27 @@ describe('lazy storefront routes', () => {
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, follow');
   });
 
+  it('preselects the exact Merchant SKU even when sold out and preserves parent canonical', async () => {
+    const harness = await RouterTestingHarness.create('/shop/fixture/variant/2');
+    const price={currency:'EGP',minorUnitExponent:2,taxInclusive:true} as const;
+    http.expectOne(url + '/fixture?locale=en').flush({
+      ...item, locale:'en', description:'Product',seoTitle:'',seoDescription:'',
+      media:[{...item.image,primary:true}],
+      variants:[
+        {productId:1,size:'5',color:null,price:{...price,amountMinor:10000},availability:'in_stock'},
+        {productId:2,size:'4',color:null,price:{...price,amountMinor:25000},availability:'out_of_stock'}
+      ]
+    } satisfies ProductDetail);
+    harness.detectChanges();
+    const root=harness.routeNativeElement!;
+    expect(root.querySelector('.price')?.textContent).toContain('250.00');
+    expect(root.querySelector('.stock')?.textContent).toContain('Out of stock');
+    const schema=JSON.parse(document.querySelector('script[data-kora-seo]')!.textContent!);
+    expect(schema.offers.price).toBe('250.00');
+    expect(schema.offers.availability).toBe('https://schema.org/OutOfStock');
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://korafc.com/shop/fixture');
+  });
+
   it('handles detail 404; checkout, cart and order routes do not call the API', async () => {
     const harness = await RouterTestingHarness.create('/shop/missing');
     http.expectOne(url + '/missing?locale=en').flush({}, { status: 404, statusText: 'Not Found' });

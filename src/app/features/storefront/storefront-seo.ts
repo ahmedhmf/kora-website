@@ -27,6 +27,7 @@ export function productSchema(product: ProductDetail, url: string, images: strin
     '@context': 'https://schema.org', '@type': 'Product', name: product.name, url,
     description: product.description || product.shortDescription || product.name,
     brand: { '@type': 'Brand', name: 'KORA' }, image: images,
+    ...(variants.length === 1 && variants[0].gtin ? { gtin: variants[0].gtin } : {}),
     ...(prices.length ? { offers } : {}),
   };
 }

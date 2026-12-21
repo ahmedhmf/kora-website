@@ -11,7 +11,7 @@ function respondPage(int $status, string $file, bool $noindex = true): void {
     exit;
 }
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
-if (!is_string($path) || !preg_match('#^/(ar/)?shop/([a-z0-9]+(?:-[a-z0-9]+)*)$#D', $path, $match) || strlen($match[2]) > 120) {
+if (!is_string($path) || !preg_match('#^/(ar/)?shop/([a-z0-9]+(?:-[a-z0-9]+)*)(?:/variant/([1-9][0-9]{0,9}))?$#D', $path, $match) || strlen($match[2]) > 120) {
     respondPage(404, '404.html');
 }
 if (!in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)) {
@@ -39,6 +39,14 @@ if ($status === 404 && is_array($data) && ($data['message'] ?? null) === 'Produc
     respondPage(404, '404.html');
 }
 if ($status === 200 && is_array($data) && ($data['slug'] ?? null) === $match[2] && ($data['locale'] ?? null) === $locale) {
+    if (isset($match[3])) {
+        if (!is_array($data['variants'] ?? null)) respondPage(503, 'index.csr.html');
+        $found = false;
+        foreach ($data['variants'] as $variant) {
+            if (is_array($variant) && (string)($variant['productId'] ?? '') === $match[3]) $found = true;
+        }
+        if (!$found) respondPage(404, '404.html');
+    }
     // Available but not prerendered yet: shoppers can buy via live Angular;
     // canonical/hreflang indexing begins after the next validated build.
     respondPage(200, 'index.csr.html');

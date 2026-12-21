@@ -24,10 +24,11 @@ import {
 } from './storefront-filters';
 import { StorefrontMedia } from './storefront-media';
 import { StorefrontSeo } from './storefront-seo';
+import { ProductComparison } from './product-comparison';
 
 @Component({
   selector: 'app-shop-page',
-  imports: [RouterLink, StorefrontMedia],
+  imports: [RouterLink, StorefrontMedia, ProductComparison],
   templateUrl: './shop-page.html',
   styleUrl: './shop-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,6 +49,9 @@ export class ShopPage {
   protected readonly cursor = signal<string | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<StoreError | null>(null);
+  protected readonly compared = signal<string[]>([]);
+  protected readonly comparisonOpen = signal(false);
+  protected readonly compareLimit = 4;
   private request?: Subscription;
   private readonly seenCursors = new Set<string>();
 
@@ -74,6 +78,32 @@ export class ShopPage {
       this.seo.catalog(title, description, !this.loading() && !this.error());
     });
     inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
+  }
+
+  protected toggleCompare(slug: string): void {
+    const current = this.compared();
+    if (current.includes(slug)) {
+      this.compared.set(current.filter(value => value !== slug));
+      if (current.length <= 2) this.comparisonOpen.set(false);
+    } else if (current.length < this.compareLimit) {
+      this.compared.set([...current, slug]);
+      this.comparisonOpen.set(false);
+    }
+  }
+
+  protected toggleComparison(anchor: HTMLElement): void {
+    if (this.compared().length < 2) return;
+    this.comparisonOpen.update(open => !open);
+    if (this.comparisonOpen()) anchor.scrollIntoView?.({ block: 'start', behavior: 'instant' });
+  }
+
+  protected clearCompare(): void {
+    this.compared.set([]);
+    this.comparisonOpen.set(false);
+  }
+
+  protected compareCount(): string {
+    return new Intl.NumberFormat(this.lang.locale() === 'ar' ? 'ar-EG' : 'en-EG').format(this.compared().length);
   }
 
   protected retry(): void {

@@ -18,7 +18,7 @@
       lang.pick('Prices in EGP · Tax included', 'الأسعار بالجنيه المصري، شاملة الضريبة')
     }}</span>
   </div>
-  <div class="filters">
+  <div class="filters" #comparisonAnchor>
     <nav class="categories" [attr.aria-label]="lang.pick('Product categories', 'فئات المنتجات')">
       @for (option of categories; track option) {
         <a
@@ -40,9 +40,33 @@
       {{ lang.pick('Featured only', 'المنتجات المميزة فقط') }}
     </a>
   </div>
+  @if (items().length || compared().length) {
+    <div class="compare-bar">
+      <div>
+        <strong>{{ lang.pick('Compare products', 'قارن المنتجات') }}</strong>
+        <p role="status">{{ compareCount() }} {{ lang.pick('selected · Choose 2–4 products', 'محدد · اختر من منتجين إلى أربعة') }}</p>
+      </div>
+      <div class="compare-actions">
+        @if (compared().length) {
+          <button type="button" class="compare-clear" (click)="clearCompare()">{{ lang.pick('Clear', 'مسح') }}</button>
+        }
+        <button type="button" class="action compare-open"
+          [disabled]="compared().length < 2"
+          [attr.aria-expanded]="comparisonOpen()"
+          [attr.aria-controls]="comparisonOpen() ? 'product-comparison' : null"
+          (click)="toggleComparison(comparisonAnchor)">
+          {{ comparisonOpen() ? lang.pick('Hide comparison', 'إخفاء المقارنة') : lang.pick('Compare selected', 'قارن المحدد') }}
+        </button>
+      </div>
+    </div>
+    @if (comparisonOpen()) {
+      <app-product-comparison id="product-comparison" [slugs]="compared()" (removeProduct)="toggleCompare($event)" />
+    }
+  }
   @if (items().length) {
     <div class="grid">
       @for (item of items(); track item.slug) {
+        <article class="product-card">
         <a
           class="product"
           [routerLink]="lang.productPath(item.slug)"
@@ -73,6 +97,15 @@
             </div>
           </div>
         </a>
+        <button type="button" class="compare-toggle"
+          [attr.aria-pressed]="compared().includes(item.slug)"
+          [attr.aria-label]="lang.pick('Compare ', 'قارن ') + item.name"
+          [disabled]="!compared().includes(item.slug) && compared().length >= compareLimit"
+          (click)="toggleCompare(item.slug)">
+          <span class="check" aria-hidden="true">{{ compared().includes(item.slug) ? '✓' : '' }}</span>
+          {{ lang.pick('Compare', 'مقارنة') }}
+        </button>
+        </article>
       }
     </div>
   }

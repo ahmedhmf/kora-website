@@ -126,6 +126,71 @@ describe('lazy storefront routes', () => {
     );
   });
 
+  it('compares up to four models on demand, with partial data, localized refresh and no new SEO route', async () => {
+    const harness = await RouterTestingHarness.create('/shop');
+    const summaries = [item, ...['drill', 'nadi', 'grind', 'fifth'].map(slug => ({ ...item, slug, name: slug }))];
+    http.expectOne(url + '?locale=en&limit=12').flush(page(summaries, null));
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    const select = (i: number) => root.querySelectorAll<HTMLButtonElement>('.compare-toggle')[i].click();
+    const open = () => root.querySelector<HTMLButtonElement>('.compare-open')!;
+    expect(open().disabled).toBe(true);
+    select(0); select(1); select(2); select(3);
+    harness.detectChanges();
+    expect(root.querySelectorAll<HTMLButtonElement>('.compare-toggle')[4].disabled).toBe(true);
+    expect(root.querySelector('app-product-comparison')).toBeNull();
+    http.expectNone(url + '/fixture?locale=en');
+    select(3); select(2);
+    harness.detectChanges();
+    open().click();
+    harness.detectChanges();
+    const detail = (slug: string, locale: 'en' | 'ar', specs: boolean): ProductDetail => ({
+      slug, market: 'EG', category:'football', featured:false, name: locale === 'en' ? slug : 'منتج ' + slug,
+      shortDescription: '', description: '', seoTitle: '', seoDescription: '', locale,
+      variants: [
+        {productId: 1, size:'5', color:'Red', availability:'in_stock', price:{currency:'EGP',minorUnitExponent:2,taxInclusive:true,amountMinor:100000}},
+        {productId: 2, size:'4', color:'Blue', availability:'out_of_stock', price:{currency:'EGP',minorUnitExponent:2,taxInclusive:true,amountMinor:120000}},
+      ],
+      media: [{...item.image, primary:true}],
+      specifications: specs ? [{key:'construction',label:'wrong label',value:locale === 'en' ? 'Hybrid' : 'هجين'}] : [],
+    });
+    http.expectOne(url + '/fixture?locale=en').flush(detail('fixture','en',true));
+    http.expectOne(url + '/drill?locale=en').flush(detail('drill','en',false));
+    harness.detectChanges();
+    expect(root.querySelector('.comparison .price')?.textContent).toContain('1,000.00');
+    expect(root.querySelector('.comparison .price')?.textContent).toContain('1,200.00');
+    expect(root.querySelector('[data-specification="construction"]')?.textContent).toContain('Hybrid');
+    expect(root.querySelector('[data-specification="construction"]')?.textContent).toContain('Not provided');
+    expect(root.querySelector('[data-specification="construction"]')?.textContent).not.toContain('wrong label');
+    expect(root.querySelector('.comparison a[href="/shop/drill"]')).not.toBeNull();
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://korafc.com/shop');
+    // Keep the selection across filters and refresh localized details on language changes.
+    await harness.navigateByUrl('/shop?category=football');
+    http.expectOne(url + '?locale=en&category=football&limit=12').flush(page([item],null));
+    harness.detectChanges();
+    expect(root.querySelector('.comparison')?.textContent).toContain('Hybrid');
+    TestBed.inject(StorefrontLanguage).set('ar');
+    harness.detectChanges();
+    http.expectOne(url + '?locale=ar&category=football&limit=12').flush(page([item],null,'ar'));
+    http.expectOne(url + '/fixture?locale=ar').flush(detail('fixture','ar',true));
+    http.expectOne(url + '/drill?locale=ar').flush({}, { status: 404, statusText: 'Not Found' });
+    harness.detectChanges();
+    expect(root.querySelector('.comparison')?.textContent).toContain('هجين');
+    expect(root.querySelector('.comparison')?.textContent).not.toContain('Hybrid');
+    expect(root.querySelector('.comparison .failure')?.textContent).toContain('هذا المنتج غير متاح');
+    expect(root.querySelector('.comparison a[href="/ar/shop/fixture"]')).not.toBeNull();
+    root.querySelector<HTMLButtonElement>('.comparison .retry')!.click();
+    harness.detectChanges();
+    const pending = http.expectOne(url + '/fixture?locale=ar');
+    const pendingOther = http.expectOne(url + '/drill?locale=ar');
+    root.querySelector<HTMLButtonElement>('.compare-clear')!.click();
+    harness.detectChanges();
+    expect(pending.cancelled).toBe(true);
+    expect(pendingOther.cancelled).toBe(true);
+    expect(root.querySelector('.comparison')).toBeNull();
+    expect(open().disabled).toBe(true);
+  });
+
   it('renders the primary gallery image, SKU price, available options, localized metadata and quantity', async () => {
     const product: ProductDetail = {
       slug: item.slug,

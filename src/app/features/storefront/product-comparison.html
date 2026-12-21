@@ -1,0 +1,77 @@
+<section class="comparison" aria-labelledby="comparison-title" [attr.aria-busy]="loading()">
+  <h2 id="comparison-title">{{ lang.pick('Product comparison', 'مقارنة المنتجات') }}</h2>
+  @if (loading()) {
+    <p role="status">{{ lang.pick('Loading comparison…', 'جارٍ تحميل المقارنة…') }}</p>
+  } @else if (columns().length) {
+    <p class="note">{{ lang.pick('Prices include tax. Sizes and colors shown are model options; check each product for variant availability.', 'الأسعار شاملة الضريبة. المقاسات والألوان هي خيارات الموديل؛ تحقق من توفر كل خيار في صفحة المنتج.') }}</p>
+    <p class="note">{{ lang.pick('Scroll sideways to see every product.', 'مرر أفقياً لرؤية جميع المنتجات.') }}</p>
+    <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="lang.pick('Comparison table', 'جدول المقارنة')">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{{ lang.pick('Product', 'المنتج') }}</th>
+            @for (column of columns(); track column.slug) {
+              <th scope="col">
+                @if (column.product; as product) {
+                  <a class="model" [routerLink]="lang.productPath(product.slug)">
+                    <div class="model-image">
+                      <app-store-media [path]="image(product)?.path ?? null" [alt]="image(product)?.alt || product.name"
+                        [width]="image(product)?.width" [height]="image(product)?.height" sizes="160px" />
+                    </div>
+                    <span dir="auto">{{ product.name }}</span>
+                  </a>
+                } @else {
+                  <span dir="auto">{{ column.slug }}</span>
+                  <p class="failure" role="status">{{ errorText(column.error!) }}</p>
+                  <button type="button" class="retry" (click)="retry()">{{ lang.pick('Try again', 'حاول مرة أخرى') }}</button>
+                }
+                <button type="button" class="remove" [attr.aria-label]="lang.pick('Remove ', 'إزالة ') + (column.product?.name ?? column.slug)"
+                  (click)="removeProduct.emit(column.slug)">{{ lang.pick('Remove', 'إزالة') }}</button>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">{{ lang.pick('Category', 'الفئة') }}</th>
+            @for (column of columns(); track column.slug) {
+              <td>{{ column.product ? label(column.product) : '—' }}</td>
+            }
+          </tr>
+          <tr><th scope="row">{{ lang.pick('Price', 'السعر') }}</th>
+            @for (column of columns(); track column.slug) {
+              <td class="price">{{ column.product ? price(column.product) : '—' }}</td>
+            }
+          </tr>
+          <tr><th scope="row">{{ lang.pick('Availability', 'التوفر') }}</th>
+            @for (column of columns(); track column.slug) {
+              <td>{{ column.product ? availability(column.product) : '—' }}</td>
+            }
+          </tr>
+          <tr><th scope="row">{{ lang.pick('Sizes', 'المقاسات') }}</th>
+            @for (column of columns(); track column.slug) {
+              <td dir="auto">{{ column.product ? options(column.product, 'size') : '—' }}</td>
+            }
+          </tr>
+          <tr><th scope="row">{{ lang.pick('Colors', 'الألوان') }}</th>
+            @for (column of columns(); track column.slug) {
+              <td dir="auto">{{ column.product ? options(column.product, 'color') : '—' }}</td>
+            }
+          </tr>
+          @for (row of rows(); track row.key) {
+            <tr [attr.data-specification]="row.key">
+              <th scope="row">{{ row.label }}</th>
+              @for (column of columns(); track column.slug; let i = $index) {
+                <td dir="auto" [class.missing]="!row.values[i]">{{ column.product ? (row.values[i] ?? unavailable()) : '—' }}</td>
+              }
+            </tr>
+          }
+          <tr><th scope="row">{{ lang.pick('Description', 'الوصف') }}</th>
+            @for (column of columns(); track column.slug) {
+              <td dir="auto">{{ column.product ? (column.product.shortDescription || unavailable()) : '—' }}</td>
+            }
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

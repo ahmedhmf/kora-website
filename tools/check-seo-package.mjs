@@ -12,6 +12,8 @@ const expectedTitles = {
   '/ar': 'كورا KORA® | كرات قدم وكرات يد في مصر',
   '/privacy-policy': 'Privacy Policy | KORA®',
   '/legal-information': 'Legal Information | KORA®',
+  '/return-policy': 'Returns & Manufacturing Warranty | KORA®',
+  '/ar/return-policy': 'سياسة الاسترجاع وضمان التصنيع | كورا',
 };
 const descriptions = new Set();
 
@@ -71,10 +73,29 @@ for (const path of publicPaths) {
     assert.ok(existsSync(join(directory, 'assets/kora/Logomark.svg')));
   } else {
     assert.equal(scripts.length, 0);
-    assert.equal(doc.head.querySelectorAll('link[rel="alternate"][hreflang]').length, 0);
+    if (path.endsWith('/return-policy')) {
+      const expected = path.startsWith('/ar/') ? 'ar' : 'en';
+      assert.equal(doc.documentElement.lang, expected);
+      assert.equal(doc.documentElement.dir, expected === 'ar' ? 'rtl' : 'ltr');
+      assert.deepEqual(Object.fromEntries([...doc.head.querySelectorAll('link[hreflang]')].map(l=>[l.getAttribute('hreflang'),l.getAttribute('href')])),{en:'https://korafc.com/return-policy',ar:'https://korafc.com/ar/return-policy','x-default':'https://korafc.com/return-policy'});
+      assert.ok(doc.body.textContent.includes('14'));
+      assert.ok(doc.body.textContent.includes('30'));
+      assert.ok(doc.body.textContent.includes(expected === 'ar' ? 'سنتين' : 'Two-year'));
+      assert.equal(doc.querySelector('.policy__language').getAttribute('href'), expected === 'ar' ? '/return-policy' : '/ar/return-policy');
+    } else assert.equal(doc.head.querySelectorAll('link[rel="alternate"][hreflang]').length, 0);
     assert.equal(doc.head.querySelector('meta[property="og:image"]'), null);
     assert.equal(doc.head.querySelector('meta[name="twitter:image"]'), null);
   }
+  window.close();
+}
+
+for(const path of ['/shipping-policy','/ar/shipping-policy']){
+  const {window}=new JSDOM(readFileSync(join(directory,path.slice(1),'index.html'),'utf8'));
+  const d=window.document;
+  assert.equal(d.querySelector('meta[name="robots"]').content,'noindex, follow');
+  assert.equal(d.querySelector('link[rel="canonical"]'),null);
+  assert.equal(d.documentElement.lang,path.startsWith('/ar/')?'ar':'en');
+  assert.match(d.body.textContent,path.startsWith('/ar/')?/لم يتم تأكيد/:/have not yet been confirmed/);
   window.close();
 }
 

@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { checkSitemap, publicPaths, renderSitemap } from './sitemap.mjs';
 
 const expected = [
-  '/', '/ar', '/privacy-policy', '/legal-information',
+  '/', '/ar', '/privacy-policy', '/legal-information', '/return-policy', '/ar/return-policy',
 ];
 
 function fixture(t) {
@@ -22,7 +22,7 @@ function fixture(t) {
   return directory;
 }
 
-test('sitemap lists the four released URLs exactly once on the preferred HTTPS host', () => {
+test('sitemap lists the released URLs exactly once on the preferred HTTPS host', () => {
   assert.deepEqual(publicPaths, expected);
   const xml = renderSitemap();
   assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n'));
@@ -31,7 +31,7 @@ test('sitemap lists the four released URLs exactly once on the preferred HTTPS h
   const urls = Array.from(xml.matchAll(/<loc>(.*?)<\/loc>/g), (match) => match[1]);
   assert.deepEqual(urls, expected.map((path) => 'https://korafc.com' + path));
   assert.equal(new Set(urls).size, urls.length);
-  assert.doesNotMatch(xml, /<lastmod>|<changefreq>|<priority>/);
+  assert.doesNotMatch(xml, /<lastmod>|<changefreq>|<priority>|shipping-policy/);
 });
 
 test('package check accepts the generated sitemap and all released page files', (t) => {

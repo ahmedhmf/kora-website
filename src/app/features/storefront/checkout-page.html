@@ -11,6 +11,11 @@
           )
         }}
       </p>
+      <p class="privacy">
+        <a [routerLink]="lang.pick('/return-policy', '/ar/return-policy')" target="_blank" rel="noopener">{{ lang.pick('Returns & warranty (opens in a new tab)', 'الاسترجاع والضمان (يفتح في تبويب جديد)') }}</a>
+        ·
+        <a [routerLink]="lang.pick('/shipping-policy', '/ar/shipping-policy')" target="_blank" rel="noopener">{{ lang.pick('Shipping & delivery (opens in a new tab)', 'الشحن والتوصيل (يفتح في تبويب جديد)') }}</a>
+      </p>
     </div>
   </header>
   @if (session.uncertain()) {

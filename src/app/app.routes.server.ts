@@ -1,12 +1,12 @@
 import { RenderMode, ServerRoute } from '@angular/ssr';
 
 export const serverRoutes: ServerRoute[] = [
-  // The Hostinger ZIP still contains the seven public prerendered pages.
+  // The Hostinger ZIP still contains the single brand landing page and two legal pages.
   { path: '', renderMode: RenderMode.Prerender },
-  { path: 'about', renderMode: RenderMode.Prerender },
-  { path: 'footballs', renderMode: RenderMode.Prerender },
-  { path: 'handballs', renderMode: RenderMode.Prerender },
-  { path: 'technology', renderMode: RenderMode.Prerender },
+  { path: 'about', renderMode: RenderMode.Server, status: 301 },
+  { path: 'footballs', renderMode: RenderMode.Server, status: 301 },
+  { path: 'handballs', renderMode: RenderMode.Server, status: 301 },
+  { path: 'technology', renderMode: RenderMode.Server, status: 301 },
   { path: 'privacy-policy', renderMode: RenderMode.Prerender },
   { path: 'legal-information', renderMode: RenderMode.Prerender },
   // Hostinger publishes browser files only. Fetch live shop data on the client.

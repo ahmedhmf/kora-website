@@ -1,6 +1,6 @@
 # KORA Website
 
-An Angular single-page site for KORA match balls and handballs. The seven full-screen sections share the same scroll-snap navigation and reveal animations.
+An Angular single-page site for KORA match balls and handballs. The eight full-screen sections share the same scroll-snap navigation and reveal animations.
 
 ## Sections
 
@@ -11,8 +11,9 @@ Each section lives in `src/app/features/landing/sections/`:
 3. `identity-section` — Culture, Performance, Expression
 4. `footballs-section` — Football product features
 5. `handball-section` — More Than a Game
-6. `handball-balls-section` — Handball product features
-7. `footer-section` — Newsletter panel
+6. `handball-technology-section` — Handball construction
+7. `handball-balls-section` — Handball product features
+8. `footer-section` — Newsletter panel
 
 The ordered sections and scroll behavior are maintained in:
 
@@ -35,7 +36,7 @@ Build the production bundle with `npm run build`; run unit tests with `npm test`
 ## SEO sitemap (Step 1)
 
 The production sitemap is generated from the explicit released-page allowlist in
-`tools/sitemap.mjs`. It includes the seven prerendered brand and legal pages;
+`tools/sitemap.mjs`. It includes only the prerendered homepage and the two legal pages;
 the storefront, cart, checkout and order tracking are intentionally excluded
 until their respective SEO/release steps are complete.
 
@@ -65,7 +66,9 @@ component handles client navigation and the Node server route returns 404.
 After uploading the reviewed ZIP (including `.htaccess`), verify in production:
 
 - HTTP and www requests permanently redirect to `https://korafc.com` preserving path/query.
-- `/about` returns HTTP 200; `/about/` and `/about/index.html` redirect to `/about`.
+- `/about`, `/footballs`, `/handballs` and `/technology` (including trailing slash and index.html variants) return HTTP 301 to the corresponding existing homepage sections: `/#identity`, `/#footballs`, `/#handball-balls`, and `/#dna`. Legacy content redirects discard old query strings so they cannot interfere with the section fragment.
+- Verify redirected visitors reach the correct section after the landing app initializes; verify the existing logo, scroll dots and cinematic scrolling still work.
+- Legal pages retain their slashless canonical URLs.
 - `/sitemap.xml` is XML; `/robots.txt` is text; direct PHP endpoints remain accessible.
 - `/shop`, `/shop/<slug>`, `/cart`, `/checkout` and `/order` still load the CSR shell.
 - `/nonexistent-page` and `/assets/nonexistent.webp` return HTTP 404, not the homepage.
@@ -77,6 +80,17 @@ HTTPS correctly before enabling the redirect to avoid a loop. A valid-looking
 but unknown product slug still has an application-level error on static hosting;
 true product-level HTTP 404 and localized canonical URLs are deferred to the
 storefront SSR and localization steps.
+
+## Single-page brand experience
+
+The landing page is the only brand-content page. No new navigation, menus,
+sections, or layout changes are introduced. Old informational URLs are
+redirected to existing section anchors rather than prerendered as separate pages.
+The static rewrite rules precede file/directory checks so even leftover old
+HTML directories from a previous Hostinger upload are redirected. The sitemap
+excludes those redirects and never lists URL fragments. Storefront and legal
+routes remain separate. The old information component source is retained but
+is no longer routed or prerendered.
 
 ## Newsletter
 

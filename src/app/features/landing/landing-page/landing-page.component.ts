@@ -10,6 +10,8 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { ScrollStore } from '../../../core/store/scroll.store';
 import { NavbarComponent } from '../../../layout/navbar/navbar.component';
 import { ScrollNavDotsComponent } from '../../../shared/components/scroll-nav-dots/scroll-nav-dots.component';
@@ -44,6 +46,7 @@ import { IdentitySectionComponent } from '../sections/identity-section/identity-
 export class LandingPageComponent {
   protected readonly scrollStore = inject(ScrollStore);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
 
   private readonly scrollContainerRef = viewChild<ElementRef<HTMLElement>>('scrollContainer');
   private readonly sectionRefs = viewChildren<ElementRef<HTMLElement>>('sectionSlot');
@@ -67,6 +70,9 @@ export class LandingPageComponent {
 
     afterNextRender(() => {
       this.setupIntersectionObserver();
+      this.route.fragment.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((fragment) => {
+        this.scrollStore.requestScrollToFragment(fragment);
+      });
     });
   }
 

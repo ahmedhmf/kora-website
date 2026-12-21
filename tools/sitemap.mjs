@@ -5,14 +5,10 @@ import { fileURLToPath } from 'node:url';
 const origin = 'https://korafc.com';
 const publicDirectory = fileURLToPath(new URL('../public/', import.meta.url));
 
-// Explicit release allowlist: only existing, indexable, prerendered pages.
+// Explicit release allowlist: one brand landing page and two legal pages.
 // Keep checkout, unpublished storefront routes, query parameters and API URLs out.
 export const publicPaths = Object.freeze([
   "/",
-  "/about",
-  "/footballs",
-  "/handballs",
-  "/technology",
   "/privacy-policy",
   "/legal-information"
 ]);

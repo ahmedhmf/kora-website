@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { checkSitemap, publicPaths, renderSitemap } from './sitemap.mjs';
 
 const expected = [
-  '/', '/about', '/footballs', '/handballs', '/technology', '/privacy-policy', '/legal-information',
+  '/', '/privacy-policy', '/legal-information',
 ];
 
 function fixture(t) {
@@ -22,7 +22,7 @@ function fixture(t) {
   return directory;
 }
 
-test('sitemap lists the seven released pages exactly once on the preferred HTTPS host', () => {
+test('sitemap lists the three released pages exactly once on the preferred HTTPS host', () => {
   assert.deepEqual(publicPaths, expected);
   const xml = renderSitemap();
   assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n'));
@@ -52,6 +52,6 @@ test('package check rejects robots.txt without the sitemap directive', (t) => {
 
 test('package check rejects a missing prerendered page', (t) => {
   const directory = fixture(t);
-  rmSync(join(directory, 'footballs', 'index.html'));
+  rmSync(join(directory, 'privacy-policy', 'index.html'));
   assert.throws(() => checkSitemap(directory, true), /ENOENT/);
 });

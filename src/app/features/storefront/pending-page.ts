@@ -10,7 +10,7 @@ import { StorefrontSeo } from './storefront-seo';
     <section class="page">
       <h1>{{ heading() }}</h1>
       <p>{{ lang.pick('This service is not available yet.', 'هذه الخدمة غير متاحة حالياً.') }}</p>
-      <a routerLink="/shop">{{ lang.pick('Back to shop', 'العودة إلى المتجر') }}</a>
+      <a [routerLink]="lang.shopPath()">{{ lang.pick('Back to shop', 'العودة إلى المتجر') }}</a>
     </section>
   `,
   styleUrl: './pending-page.scss',

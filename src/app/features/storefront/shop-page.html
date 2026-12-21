@@ -22,7 +22,7 @@
     <nav class="categories" [attr.aria-label]="lang.pick('Product categories', 'فئات المنتجات')">
       @for (option of categories; track option) {
         <a
-          routerLink="/shop"
+          [routerLink]="lang.shopPath()"
           [queryParams]="filterParams(option, featured())"
           [attr.aria-current]="category() === option ? 'page' : null"
           >{{ label(option) }}</a
@@ -31,7 +31,7 @@
     </nav>
     <a
       class="featured-filter"
-      routerLink="/shop"
+      [routerLink]="lang.shopPath()"
       [queryParams]="filterParams(category(), !featured())"
       [class.selected]="featured()"
       [attr.aria-current]="featured() ? 'true' : null"
@@ -45,7 +45,7 @@
       @for (item of items(); track item.slug) {
         <a
           class="product"
-          [routerLink]="['/shop', item.slug]"
+          [routerLink]="lang.productPath(item.slug)"
           [queryParams]="filterParams(category(), featured())"
         >
           <div class="product-image">
@@ -108,7 +108,7 @@
         }}
       </p>
       @if (category() || featured()) {
-        <a class="action" routerLink="/shop">{{
+        <a class="action" [routerLink]="lang.shopPath()">{{
           lang.pick('View all products', 'عرض كل المنتجات')
         }}</a>
       }

@@ -12,18 +12,21 @@ import { StorefrontCart } from './storefront-cart';
   selector: 'app-storefront-shell',
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
   providers: [StorefrontSeo],
+  // Prerendered catalog HTML is public, never a browser/cart snapshot. Re-render
+  // the shop on the client to load fresh prices, stock and shopper state.
+  host: { ngSkipHydration: 'true' },
   template: `
     <div class="store" [attr.lang]="lang.locale()" [attr.dir]="lang.direction()">
       <header class="store-header">
         <a
-          routerLink="/"
+          [routerLink]="lang.locale() === 'ar' ? '/ar' : '/'"
           class="brand"
           [attr.aria-label]="lang.pick('KORA homepage', 'الصفحة الرئيسية لكورا')"
         >
           <img src="/assets/kora/Logo.svg" alt="KORA" width="121" height="26" />
         </a>
         <nav [attr.aria-label]="lang.pick('Store navigation', 'التنقل في المتجر')">
-          <a routerLink="/shop" routerLinkActive="active">{{ lang.pick('Shop', 'المتجر') }}</a>
+          <a [routerLink]="lang.shopPath()" routerLinkActive="active">{{ lang.pick('Shop', 'المتجر') }}</a>
           <a
             routerLink="/cart"
             routerLinkActive="active"
@@ -43,7 +46,7 @@ import { StorefrontCart } from './storefront-cart';
             type="button"
             lang="en"
             [attr.aria-pressed]="lang.locale() === 'en'"
-            (click)="lang.set('en')"
+            (click)="switchLanguage('en')"
           >
             EN
           </button>
@@ -51,7 +54,7 @@ import { StorefrontCart } from './storefront-cart';
             type="button"
             lang="ar"
             [attr.aria-pressed]="lang.locale() === 'ar'"
-            (click)="lang.set('ar')"
+            (click)="switchLanguage('ar')"
           >
             عربي
           </button>
@@ -61,7 +64,7 @@ import { StorefrontCart } from './storefront-cart';
       <footer>
         <span>© KORA</span>
         <nav [attr.aria-label]="lang.pick('Website information', 'معلومات الموقع')">
-          <a routerLink="/">{{ lang.pick('KORA website', 'موقع كورا') }}</a>
+          <a [routerLink]="lang.locale() === 'ar' ? '/ar' : '/'">{{ lang.pick('KORA website', 'موقع كورا') }}</a>
           @if (checkout.hasTracking() || checkout.uncertain()) {
             <a routerLink="/order">{{ lang.pick('Track order', 'تتبع الطلب') }}</a>
           }
@@ -86,6 +89,16 @@ export class StorefrontShell {
     );
   }
   private readonly doc = inject(DOCUMENT);
+  private readonly router = inject(Router);
+  protected switchLanguage(locale: 'en' | 'ar'): void {
+    const url = this.router.url;
+    if (/^\/(?:ar\/)?shop(?:\/|[?#]|$)/.test(url)) {
+      const suffix = url.replace(/^\/(?:ar\/)?shop/, '');
+      void this.router.navigateByUrl(this.lang.shopPath(locale) + suffix);
+    } else {
+      this.lang.set(locale);
+    }
+  }
   constructor() {
     const root = this.doc.documentElement;
     const originalLang = root.getAttribute('lang');

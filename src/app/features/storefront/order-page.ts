@@ -167,7 +167,7 @@ import { formatEgp } from './storefront-format';
             </div>
           </dl>
           <small>{{ lang.pick('Tax included', 'شامل الضريبة') }}</small
-          ><a class="primary" routerLink="/shop">{{
+          ><a class="primary" [routerLink]="lang.shopPath()">{{
             lang.pick('Continue shopping', 'متابعة التسوق')
           }}</a>
         </aside>
@@ -197,7 +197,7 @@ import { formatEgp } from './storefront-format';
               {{ lang.pick('Try again', 'حاول مرة أخرى') }}
             </button>
           }
-          <a routerLink="/shop">{{ lang.pick('Back to shop', 'العودة إلى المتجر') }}</a>
+          <a [routerLink]="lang.shopPath()">{{ lang.pick('Back to shop', 'العودة إلى المتجر') }}</a>
         }
       </div>
     }

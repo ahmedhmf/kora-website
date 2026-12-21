@@ -261,6 +261,42 @@ describe('lazy storefront routes', () => {
     );
   });
 
+  it('opens the Arabic shop by URL and switches language with the same product and filters', async () => {
+    TestBed.inject(CanonicalUrlService);
+    const harness = await RouterTestingHarness.create('/ar/shop?category=football');
+    http.expectOne(url + '?locale=ar&category=football&limit=12').flush(page([item], null, 'ar'));
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    expect(root.querySelector('.product')?.getAttribute('href')).toBe('/ar/shop/fixture?category=football');
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://korafc.com/ar/shop');
+    await harness.navigateByUrl('/ar/shop/fixture?category=football');
+    const product: ProductDetail = {
+      slug: item.slug, market: 'EG', category: 'football', featured: false, name: 'منتج',
+      shortDescription: 'منتج', description: 'تفاصيل', locale: 'ar', seoTitle: '', seoDescription: '',
+      variants: [{ productId: 1, size: null, color: null, price: { amountMinor: 149900, currency: 'EGP', minorUnitExponent: 2, taxInclusive: true }, availability: 'in_stock' }],
+      media: [{ ...item.image, primary: true }],
+    };
+    http.expectOne(url + '/fixture?locale=ar').flush(product);
+    harness.detectChanges();
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://korafc.com/ar/shop/fixture');
+    expect(document.querySelector('link[hreflang="en"]')?.getAttribute('href')).toBe('https://korafc.com/shop/fixture');
+    const data = JSON.parse(document.querySelector('script[data-kora-seo]')!.textContent!);
+    expect(data.offers.price).toBe('1499.00');
+    expect(data.offers.availability).toBe('https://schema.org/InStock');
+    (root.querySelector('.language button[lang="en"]') as HTMLButtonElement).click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    harness.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/shop/fixture?category=football');
+    http.expectOne(url + '/fixture?locale=en').flush({ ...product, locale: 'en', name: 'Product' });
+    harness.detectChanges();
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://korafc.com/shop/fixture');
+    await harness.navigateByUrl('/cart');
+    http.verify();
+    expect(document.querySelector('link[rel="canonical"]')).toBeNull();
+    expect(document.querySelector('script[data-kora-seo]')).toBeNull();
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, follow');
+  });
+
   it('handles detail 404; checkout, cart and order routes do not call the API', async () => {
     const harness = await RouterTestingHarness.create('/shop/missing');
     http.expectOne(url + '/missing?locale=en').flush({}, { status: 404, statusText: 'Not Found' });

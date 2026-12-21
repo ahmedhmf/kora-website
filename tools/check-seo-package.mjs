@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { JSDOM } from 'jsdom';
-import { publicPaths } from './sitemap.mjs';
+import { publicPaths, storePaths } from './sitemap.mjs';
+import { snapshotFile } from './storefront-snapshot.mjs';
 
 const directory = resolve(process.argv[2] ?? 'dist/kora-web-site/browser');
 
@@ -136,6 +137,32 @@ assert.equal(shell.window.document.querySelector('meta[property="og:url"]'), nul
 assert.equal(shell.window.document.querySelectorAll('link[rel="alternate"][hreflang]').length, 0);
 shell.window.close();
 
+const snapshot=JSON.parse(readFileSync(snapshotFile,'utf8'));
+for(const path of storePaths(snapshot)){
+  const {window}=new JSDOM(readFileSync(join(directory,path.slice(1),'index.html'),'utf8'));
+  const d=window.document;
+  const locale=path.startsWith('/ar/')?'ar':'en';
+  const suffix=path.replace(/^\/(ar\/)?shop/,'');
+  assert.equal(d.documentElement.lang,locale);
+  assert.equal(d.documentElement.dir,locale==='ar'?'rtl':'ltr');
+  assert.equal(d.querySelectorAll('head link[rel="canonical"]').length,1,path);
+  assert.equal(d.querySelector('link[rel="canonical"]').getAttribute('href'),'https://korafc.com'+path);
+  assert.doesNotMatch(d.querySelector('meta[name="robots"]').content,/noindex/i);
+  assert.deepEqual(Object.fromEntries([...d.querySelectorAll('link[rel="alternate"][hreflang]')].map(l=>[l.getAttribute('hreflang'),l.getAttribute('href')])),{en:'https://korafc.com/shop'+suffix,ar:'https://korafc.com/ar/shop'+suffix,'x-default':'https://korafc.com/shop'+suffix});
+  if(suffix){
+    const product=snapshot[locale].products.find(p=>p.slug===suffix.slice(1));
+    assert.equal(d.querySelector('h1').textContent.trim(),product.name);
+    const schema=JSON.parse(d.querySelector('script[data-kora-seo]').textContent);
+    assert.equal(schema['@type'],'Product');
+    assert.equal(schema.name,product.name);
+    assert.equal(schema.offers.priceCurrency,'EGP');
+    assert.equal(d.querySelector('meta[property="og:image"]').content,'https://world.korafc.com/api'+(product.media.find(i=>i.primary)??product.media[0]).path);
+  } else {
+    for(const product of snapshot[locale].products) assert.ok(d.querySelector('a[href="'+path+'/'+product.slug+'"]'),'Missing product link '+product.slug);
+  }
+  window.close();
+}
+assert.ok(existsSync(join(directory,'storefront-fallback.php')));
 const htaccess = readFileSync(join(directory, '.htaccess'), 'utf8');
 assert.equal(htaccess, readFileSync(new URL('../deploy/hostinger.htaccess', import.meta.url), 'utf8'));
 assert.match(htaccess, /^ErrorDocument 404 \/404\.html$/m);
@@ -145,4 +172,4 @@ assert.ok(htaccess.includes('AddOutputFilterByType DEFLATE'));
 for (const [path, anchor] of Object.entries(legacyRedirects)) {
   assert.ok(htaccess.includes('RewriteRule ^' + path + '(/index\\.html|/)?$ https://korafc.com/#' + anchor + ' [R=301,L,NE,QSD]'), `Missing legacy redirect for /${path}`);
 }
-console.log('SEO package: one landing page, legacy redirects, anchors, canonicals, titles, descriptions, social metadata, structured data, 404, storefront shell, responsive image and font budgets, and caching configuration verified.');
+console.log('SEO package: landing, localized shop/product HTML, product schema, canonical/hreflang, legacy redirects, 404, storefront fallback, responsive image/font budgets and caching verified.');

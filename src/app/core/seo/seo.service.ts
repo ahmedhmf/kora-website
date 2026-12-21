@@ -22,6 +22,7 @@ export class SeoService {
     this.setTag('name', 'twitter:description', seo.description);
     this.setTag('name', 'twitter:card', seo.image ? 'summary_large_image' : 'summary');
     this.clearPageDetails();
+    this.setCanonical(canonicalPath);
 
     if (seo.language) {
       this.document.documentElement.setAttribute('lang', seo.language);
@@ -37,7 +38,7 @@ export class SeoService {
     }
     if (canonicalPath) this.setTag('property', 'og:url', SITE_ORIGIN + canonicalPath);
     if (seo.image) {
-      const url = SITE_ORIGIN + seo.image.path;
+      const url = seo.image.absoluteUrl ?? SITE_ORIGIN + seo.image.path;
       this.setTag('property', 'og:image', url);
       this.setTag('property', 'og:image:alt', seo.image.alt);
       this.setTag('property', 'og:image:type', seo.image.type);
@@ -51,6 +52,16 @@ export class SeoService {
       script.textContent = JSON.stringify(seo.structuredData).replace(/</g, '\\u003c');
       this.document.head.appendChild(script);
     }
+  }
+
+  setCanonical(path?: string): void {
+    const links = Array.from(this.document.head.querySelectorAll<HTMLLinkElement>('link[rel="canonical"]'));
+    if (!path) { links.forEach(link => link.remove()); return; }
+    const link = links.shift() ?? this.document.createElement('link');
+    link.setAttribute('rel', 'canonical');
+    link.setAttribute('href', SITE_ORIGIN + path);
+    if (!link.parentNode) this.document.head.appendChild(link);
+    links.forEach(duplicate => duplicate.remove());
   }
 
   // Never leave homepage-specific social URLs, images or schema on other routes.

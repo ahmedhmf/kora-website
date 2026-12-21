@@ -128,11 +128,8 @@ export class ProductPage {
             failure ? 'Product unavailable | KORA®' : 'Product | KORA®',
             failure ? 'المنتج غير متاح | كورا' : 'المنتج | كورا',
           );
-      this.seo.update(
-        title,
-        item ? item.seoDescription.trim() || item.shortDescription || item.name : '',
-        !!item,
-      );
+      if (item) this.seo.product(item);
+      else this.seo.update(title, '', false);
     });
   }
 

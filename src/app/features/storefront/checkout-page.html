@@ -51,7 +51,7 @@
   } @else if (!cart.count()) {
     <div class="panel">
       <h2>{{ lang.pick('Your cart is empty', 'سلتك فارغة') }}</h2>
-      <a class="primary" routerLink="/shop">{{ lang.pick('Explore the shop', 'تصفح المتجر') }}</a>
+      <a class="primary" [routerLink]="lang.shopPath()">{{ lang.pick('Explore the shop', 'تصفح المتجر') }}</a>
     </div>
   } @else if (regions() === null) {
     <div class="panel" role="status">

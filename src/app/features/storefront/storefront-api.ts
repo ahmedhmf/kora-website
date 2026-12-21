@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable, InjectionToken } from '@angular/core';
-import { Observable, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import {
   CatalogPage,
   CatalogQuery,
@@ -13,6 +13,7 @@ import {
   CodOrderRequest,
   TrackingResponse,
 } from './storefront.models';
+import { STOREFRONT_PRERENDER, snapshotPage, snapshotProduct } from './storefront-prerender';
 import { storefrontConfig } from './storefront.config';
 
 export const STOREFRONT_API_BASE = new InjectionToken<string>('Public storefront API base', {
@@ -61,6 +62,7 @@ export function storeError(error: unknown): StoreError {
 @Injectable({ providedIn: 'root' })
 export class StorefrontApi {
   private readonly http = inject(HttpClient);
+  private readonly snapshot = inject(STOREFRONT_PRERENDER, { optional: true });
   private readonly catalogOnly = inject(STOREFRONT_CATALOG_ONLY);
   private readonly base = inject(STOREFRONT_API_BASE).replace(/\/+$/, '');
   private readonly checkoutUrl = this.base + '/storefront/v1/checkout';
@@ -74,6 +76,7 @@ export class StorefrontApi {
   } as const;
 
   catalog(query: CatalogQuery): Observable<CatalogPage> {
+    if (this.snapshot) return of(snapshotPage(this.snapshot, query));
     let params = new HttpParams().set('locale', query.locale);
     if (query.category !== undefined) params = params.set('category', query.category);
     if (query.featured !== undefined) params = params.set('featured', query.featured);
@@ -83,6 +86,10 @@ export class StorefrontApi {
   }
 
   product(slug: string, locale: StoreLocale): Observable<ProductDetail> {
+    if (this.snapshot) {
+      const p = snapshotProduct(this.snapshot, locale, slug);
+      return p ? of(p) : throwError(() => new HttpErrorResponse({ status: 404 }));
+    }
     return this.http.get<ProductDetail>(this.productsUrl + '/' + encodeURIComponent(slug), {
       ...this.options,
       params: new HttpParams().set('locale', locale),

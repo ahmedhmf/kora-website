@@ -2,6 +2,9 @@ name: Build Hostinger Upload ZIP
 
 on:
   workflow_dispatch:
+  schedule:
+    # Refresh the public catalog snapshots daily; manually run after major price/listing changes.
+    - cron: '23 3 * * *'
   push:
     branches: [main]
   pull_request:
@@ -35,6 +38,21 @@ jobs:
       - name: Test production branch publisher (local Git remote)
         run: bash tools/publish-hostinger.test.sh
 
+      - name: Collect public catalog snapshot
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [[ "$REF" == refs/heads/main ]]; then
+            node tools/storefront-snapshot.mjs --live
+          else
+            node tools/storefront-snapshot.mjs --fixture
+          fi
+
+      - name: Test catalog snapshot and PHP fallback syntax
+        run: |
+          node --test tools/storefront-snapshot.test.mjs
+          if command -v php >/dev/null; then php -l public/storefront-fallback.php; else echo 'PHP unavailable for lint; validate on Hostinger'; fi
+
       - name: Build prerendered website
         run: npm run build
 
@@ -49,6 +67,7 @@ jobs:
           cp public/contact.php public/subscribe.php public/turnstile-sitekey.php public/checkout-sitekey.php hostinger-upload/
           test -f hostinger-upload/index.html
           test -f hostinger-upload/index.csr.html
+          node tools/sitemap.mjs --write-store-package hostinger-upload
           node tools/sitemap.mjs --check-package hostinger-upload
           test -f hostinger-upload/contact.php
           test -f hostinger-upload/subscribe.php
@@ -64,7 +83,7 @@ jobs:
       - name: Upload website ZIP artifact
         uses: actions/upload-artifact@v4
         with:
-          name: kora-hostinger-upload
+          name: ${{ github.ref == 'refs/heads/main' && 'kora-hostinger-upload' || 'kora-hostinger-test-preview-NOT-FOR-DEPLOYMENT' }}
           path: kora-hostinger-upload.zip
           if-no-files-found: error
           retention-days: 30

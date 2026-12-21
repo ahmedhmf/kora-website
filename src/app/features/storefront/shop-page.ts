@@ -71,7 +71,7 @@ export class ShopPage {
         'Explore the KORA collection of footballs, handballs and lifestyle products in Egypt.',
         'اكتشف مجموعة كورا من كرات القدم واليد ومنتجات اللايف ستايل في مصر.',
       );
-      this.seo.update(title, description, !this.error());
+      this.seo.catalog(title, description, !this.loading() && !this.error());
     });
     inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
   }

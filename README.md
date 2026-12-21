@@ -35,10 +35,8 @@ Build the production bundle with `npm run build`; run unit tests with `npm test`
 
 ## SEO sitemap (Step 1)
 
-The production sitemap is generated from the explicit released-page allowlist in
-`tools/sitemap.mjs`. It includes only the prerendered English and Arabic homepage versions and the two legal pages;
-the storefront, cart, checkout and order tracking are intentionally excluded
-until their respective SEO/release steps are complete.
+The source sitemap is generated from the released brand/legal allowlist in
+`tools/sitemap.mjs`. The Hostinger release appends the prerendered English and Arabic shop and published product URLs from the validated catalog snapshot. Cart, checkout and order tracking remain excluded.
 
 - `npm run seo:sitemap` regenerates `public/sitemap.xml` after allowlist changes.
 - `npm run seo:check` checks the committed sitemap and robots directive.
@@ -154,3 +152,35 @@ It preserves prior production snapshots and does not force push. A superseded
 main build is skipped. For recovery the ZIP from a previously successful
 workflow is still available for manual upload; keep server-side keys outside
 the deployment root. Do not roll back by pointing Hostinger at main.
+
+## Storefront SEO (Step 7)
+
+English and Arabic shop/product URLs are /shop, /shop/:slug, /ar/shop and
+/ar/shop/:slug. Language is URL-driven on catalog routes; cart and checkout
+remain client-only and non-indexable. The landing is unchanged.
+
+Main-branch releases fetch the full published public catalog and both
+localized detail projections before Angular prerendering. The server-only
+snapshot supplies the initial HTML and the same slug list is used for the
+packaged sitemap. Browser navigation loads live products/prices/stock; the
+shop shell is deliberately re-rendered rather than hydrating stale catalog
+state or shopper data. PR builds exercise an explicit fake fixture and produce
+a clearly labeled test-preview artifact, never a production release.
+
+The scheduled main build refreshes the snapshot daily. Use the existing
+manual workflow after publication, removal or price/availability changes if
+a quicker update is needed. A failed/inconsistent catalog fetch (including
+an unexpectedly empty catalog) stops the build and leaves the previous
+production branch intact. Public product HTML is a snapshot, so prices and
+availability can become stale until the next successful deployment; checkout
+uses live ERP validation. The PHP fallback checks missing valid product slugs
+against the live public API: 404 for confirmed missing, 200 noindex CSR for a
+newly published listing, 503 for temporary API failure. A removed product
+with an older generated HTML file continues serving that snapshot until the
+next refresh; the live browser request detects removal. Verify the PHP
+fallback and real HTTP status on Hostinger after deployment.
+
+Structured data is based only on the published catalog's visible product
+name, images, descriptions and retail price/availability; multiple SKUs
+use AggregateOffer, no invented identifiers/reviews/shipping. Merchant
+listing eligibility and live freshness need separate validation.

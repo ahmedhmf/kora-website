@@ -10,6 +10,13 @@
   </nav>
   @if (detail(); as item) {
     <div class="detail-grid">
+      <header class="product-heading">
+        <p class="category">{{ categoryName(item) }}</p>
+        <h1 dir="auto">{{ item.name }}</h1>
+        @if (item.shortDescription) {
+          <p class="intro" dir="auto">{{ item.shortDescription }}</p>
+        }
+      </header>
       <section class="gallery" [attr.aria-label]="lang.pick('Product gallery', 'صور المنتج')">
         <div class="main-image">
           <app-store-media
@@ -17,11 +24,28 @@
             [alt]="activeMedia()?.alt || item.name"
             [width]="activeMedia()?.width"
             [height]="activeMedia()?.height"
-            sizes="(max-width: 760px) 100vw, (max-width: 1500px) 55vw, 800px"
+            sizes="(max-width: 900px) 100vw, (max-width: 1500px) 50vw, 720px"
             [eager]="true"
           />
         </div>
         @if (media().length > 1) {
+          <div class="gallery-navigation" role="group" [attr.aria-label]="lang.pick('Gallery navigation', 'التنقل بين الصور')">
+            <button type="button" class="gallery-arrow"
+              [attr.aria-label]="lang.pick('Previous image', 'الصورة السابقة')"
+              [disabled]="activeMediaIndex() <= 0"
+              (click)="moveMedia(-1)">
+              <span aria-hidden="true">{{ lang.pick('←', '→') }}</span>
+            </button>
+            <p class="gallery-position" role="status" aria-atomic="true">
+              {{ lang.pick('Image', 'صورة') }} {{ number(activeMediaIndex() + 1) }} / {{ number(media().length) }}
+            </p>
+            <button type="button" class="gallery-arrow"
+              [attr.aria-label]="lang.pick('Next image', 'الصورة التالية')"
+              [disabled]="activeMediaIndex() >= media().length - 1"
+              (click)="moveMedia(1)">
+              <span aria-hidden="true">{{ lang.pick('→', '←') }}</span>
+            </button>
+          </div>
           <div
             class="thumbs"
             role="group"
@@ -43,12 +67,7 @@
           </div>
         }
       </section>
-      <section class="details">
-        <p class="category">{{ categoryName(item) }}</p>
-        <h1 dir="auto">{{ item.name }}</h1>
-        @if (item.shortDescription) {
-          <p class="intro" dir="auto">{{ item.shortDescription }}</p>
-        }
+      <section class="details" [attr.aria-label]="lang.pick('Purchase options', 'خيارات الشراء')">
         @if (selected(); as variant) {
           <div class="price-section" aria-live="polite">
             <p class="price">{{ money(variant.price.amountMinor) }}</p>
@@ -200,14 +219,26 @@
             }
           }
         }
-        <p class="cart-hint">
-          {{
-            lang.pick(
-              'Adding to cart does not reserve stock.',
-              'إضافة المنتج إلى السلة لا تعني حجزه.'
-            )
-          }}
-        </p>
+        @if (available()) {
+          <p class="cart-hint">
+            {{
+              lang.pick(
+                'Adding to cart does not reserve stock.',
+                'إضافة المنتج إلى السلة لا تعني حجزه.'
+              )
+            }}
+          </p>
+        }
+        <nav class="purchase-policies" [attr.aria-label]="lang.pick('Order information', 'معلومات الطلب')">
+          <a [routerLink]="lang.pick('/return-policy', '/ar/return-policy')">
+            {{ lang.pick('Returns & warranty', 'الاسترجاع والضمان') }}
+            <span aria-hidden="true">{{ lang.pick('↗', '↖') }}</span>
+          </a>
+          <a [routerLink]="lang.pick('/shipping-policy', '/ar/shipping-policy')">
+            {{ lang.pick('Shipping & delivery', 'الشحن والتوصيل') }}
+            <span aria-hidden="true">{{ lang.pick('↗', '↖') }}</span>
+          </a>
+        </nav>
       </section>
     </div>
     @if (item.description) {

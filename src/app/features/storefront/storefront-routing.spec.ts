@@ -179,6 +179,20 @@ describe('lazy storefront routes', () => {
     harness.detectChanges();
     const root = harness.routeNativeElement!;
     expect(root.querySelector('.main-image img')?.getAttribute('alt')).toBe('Primary image');
+    expect(root.querySelector('.product-heading h1')?.textContent).toBe(item.name);
+    expect(root.querySelector('.gallery-position')?.textContent).toContain('2 / 2');
+    const previous = root.querySelector<HTMLButtonElement>('button[aria-label="Previous image"]')!;
+    const next = root.querySelector<HTMLButtonElement>('button[aria-label="Next image"]')!;
+    expect(next.disabled).toBe(true);
+    previous.click();
+    harness.detectChanges();
+    expect(previous.disabled).toBe(true);
+    expect(root.querySelector('.main-image img')?.getAttribute('alt')).toBe('Test');
+    next.click();
+    harness.detectChanges();
+    expect(root.querySelector('.main-image img')?.getAttribute('alt')).toBe('Primary image');
+    expect(root.querySelector('.purchase-policies a[href="/return-policy"]')).not.toBeNull();
+    expect(root.querySelector('.purchase-policies a[href="/shipping-policy"]')).not.toBeNull();
     expect(root.querySelector('.price')?.textContent).toContain('1,234.50');
     expect(root.querySelector('.technical-grid')?.textContent).toContain('Thermally bonded');
     expect(JSON.parse(document.querySelector('script[data-kora-seo]')!.textContent!).additionalProperty).toEqual([{'@type':'PropertyValue',propertyID:'construction',name:'Construction',value:'Thermally bonded'}]);
@@ -222,6 +236,9 @@ describe('lazy storefront routes', () => {
     expect(root.querySelector('output')?.textContent?.trim()).toBe('٢');
     expect(document.title).toBe('منتج | كورا');
     expect(root.querySelector('.technical-grid')?.textContent).toContain('ملحومة حرارياً');
+    expect(root.querySelector('.purchase-policies a[href="/ar/return-policy"]')).not.toBeNull();
+    expect(root.querySelector('.purchase-policies a[href="/ar/shipping-policy"]')).not.toBeNull();
+    expect(root.querySelector('button[aria-label="الصورة التالية"]')).not.toBeNull();
     expect(root.querySelector('.technical-grid')?.textContent).not.toContain('Thermally bonded');
     (root.querySelector('.add-cart') as HTMLButtonElement).click();
     harness.detectChanges();
@@ -266,6 +283,8 @@ describe('lazy storefront routes', () => {
     expect(root.querySelector('fieldset')).toBeNull();
     expect(root.querySelector('.stepper')).toBeNull();
     expect(root.querySelector('.technical-specifications')).toBeNull();
+    expect(root.querySelector('.gallery-navigation')).toBeNull();
+    expect(root.querySelector<HTMLButtonElement>('.add-cart')?.disabled).toBe(true);
     expect(root.querySelector('.main-image [role="img"]')?.getAttribute('aria-label')).toBe(
       'Image unavailable',
     );

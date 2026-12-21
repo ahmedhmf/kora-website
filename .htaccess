@@ -1,0 +1,58 @@
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# Consolidate alternate hosts and HTTP. 308 preserves request methods (PHP forms).
+RewriteCond %{HTTP_HOST} !^korafc\.com$ [NC,OR]
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://korafc.com%{REQUEST_URI} [R=308,L,NE]
+
+# The homepage is the only brand-content page. Redirect previously published
+# paths (including old directory/index.html URLs) before checking existing files.
+RewriteRule ^about(/index\.html|/)?$ https://korafc.com/#identity [R=301,L,NE,QSD]
+RewriteRule ^footballs(/index\.html|/)?$ https://korafc.com/#footballs [R=301,L,NE,QSD]
+RewriteRule ^handballs(/index\.html|/)?$ https://korafc.com/#handball-balls [R=301,L,NE,QSD]
+RewriteRule ^technology(/index\.html|/)?$ https://korafc.com/#dna [R=301,L,NE,QSD]
+
+# Redirect only externally requested index.html URLs, not internal rewrites.
+RewriteCond %{THE_REQUEST} \s/+index\.html(?:[?\s]) [NC]
+RewriteRule ^index\.html$ https://korafc.com/ [R=301,L,NE]
+RewriteCond %{THE_REQUEST} \s/+[^?\s]+/index\.html(?:[?\s]) [NC]
+RewriteRule ^(ar|privacy-policy|legal-information)/index\.html$ https://korafc.com/$1 [R=301,L,NE]
+
+# Match the sitemap's slashless content URLs. Serve the actual prerendered HTML
+# before mod_dir can redirect the physical directory to a trailing slash.
+RewriteRule ^(ar|privacy-policy|legal-information)/$ https://korafc.com/$1 [R=301,L,NE]
+RewriteRule ^(ar|privacy-policy|legal-information)$ $1/index.html [L]
+
+# Preserve the known client-rendered storefront URLs and existing files.
+# A syntactically valid but nonexistent product slug remains an application-level
+# error until product SSR can consult the catalog and return a real status.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(shop(/[^/]+)?|cart|checkout|order)/?$ index.csr.html [L]
+
+# Missing pages and assets must not return the prerendered homepage.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ - [R=404,L]
+</IfModule>
+
+# Static performance policies; no blanket caching of dynamic PHP/API responses.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(?:webp|png|jpe?g|svg|ico|woff2)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+  <FilesMatch "^(?:(?:main|chunk|polyfills|styles)-[A-Z0-9]{8,}\.(?:js|css)|(?:Home-(?:1280|1920|2560)|(?:4th|6th)-(?:1280|1920))\.webp|(?:ChakraPetch-[A-Za-z]+|NotoSansArabic)\.woff2)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/xml text/xml image/svg+xml
+</IfModule>

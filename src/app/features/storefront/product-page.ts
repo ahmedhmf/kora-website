@@ -16,6 +16,7 @@ import { errorMessage } from './storefront-errors';
 import { formatEgp } from './storefront-format';
 import { StorefrontMedia } from './storefront-media';
 import { StorefrontSeo } from './storefront-seo';
+import { publicSpecifications } from './public-specifications';
 import { CartMutation, StorefrontCart } from './storefront-cart';
 import { categoryFrom, categoryLabel, featuredFrom, filterParams } from './storefront-filters';
 import {
@@ -51,6 +52,7 @@ export class ProductPage {
     filterParams(categoryFrom(this.query()), featuredFrom(this.query())),
   );
   protected readonly detail = signal<ProductDetail | null>(null);
+  protected readonly specifications = computed(() => publicSpecifications(this.detail()?.specifications, this.lang.locale()));
   protected readonly error = signal<StoreError | null>(null);
   protected readonly reload = signal(0);
   protected readonly selectedId = signal<number | null>(null);

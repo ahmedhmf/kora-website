@@ -45,7 +45,9 @@ export interface ProductSummary extends Listing {
   availability: Availability;
   image: CatalogImage;
 }
+export interface PublicSpecification { key: string; label: string; value: string; }
 export interface ProductDetail extends Listing {
+  specifications?: PublicSpecification[];
   locale: StoreLocale;
   description: string;
   seoTitle: string;

@@ -1,0 +1,50 @@
+{
+  "construction": {
+    "en": "Construction",
+    "ar": "طريقة التصنيع"
+  },
+  "outerMaterial": {
+    "en": "Outer material",
+    "ar": "الخامة الخارجية"
+  },
+  "foam": {
+    "en": "Foam / cushioning",
+    "ar": "طبقة التوسيد"
+  },
+  "bladder": {
+    "en": "Bladder",
+    "ar": "المثانة الداخلية"
+  },
+  "panelCount": {
+    "en": "Panel count",
+    "ar": "عدد الألواح"
+  },
+  "ballWeight": {
+    "en": "Ball weight",
+    "ar": "وزن الكرة"
+  },
+  "circumference": {
+    "en": "Circumference",
+    "ar": "محيط الكرة"
+  },
+  "recommendedPressure": {
+    "en": "Recommended inflation pressure",
+    "ar": "ضغط النفخ الموصى به"
+  },
+  "playingSurface": {
+    "en": "Suitable playing surfaces",
+    "ar": "أسطح اللعب المناسبة"
+  },
+  "intendedUse": {
+    "en": "Recommended use",
+    "ar": "الاستخدام الموصى به"
+  },
+  "resinCompatibility": {
+    "en": "Resin compatibility",
+    "ar": "التوافق مع الراتنج / الشمع"
+  },
+  "careInstructions": {
+    "en": "Care instructions",
+    "ar": "تعليمات العناية"
+  }
+}

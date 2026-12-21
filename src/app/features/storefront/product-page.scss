@@ -279,6 +279,23 @@ legend,
   line-height: 1.9;
   overflow-wrap: anywhere;
 }
+.technical-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 0 2rem;
+  max-width: 90ch;
+}
+.technical-grid > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: .75rem;
+  border-bottom: 1px solid #ccd7df;
+  padding-block: .85rem;
+  line-height: 1.5;
+}
+.technical-grid dt { font-weight: 700; }
+.technical-grid dd { color: #354d63; margin: 0; white-space: pre-line; }
+.technical-grid dt, .technical-grid dd { overflow-wrap: anywhere; min-width: 0; }
 .state {
   padding: 2rem;
   text-align: center;

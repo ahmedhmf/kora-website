@@ -216,6 +216,16 @@
         <p dir="auto">{{ item.description }}</p>
       </section>
     }
+    @if (specifications().length) {
+      <section class="description technical-specifications">
+        <h2>{{ lang.pick('Technical specifications', 'المواصفات الفنية') }}</h2>
+        <dl class="technical-grid">
+          @for (spec of specifications(); track spec.key) {
+            <div><dt>{{ spec.label }}</dt><dd dir="auto">{{ spec.value }}</dd></div>
+          }
+        </dl>
+      </section>
+    }
   } @else if (error(); as failure) {
     <div class="state panel">
       <h1>{{ lang.pick('Product unavailable', 'المنتج غير متاح') }}</h1>

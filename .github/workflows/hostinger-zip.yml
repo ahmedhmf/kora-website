@@ -32,6 +32,9 @@ jobs:
       - name: Run Angular unit tests
         run: npm test -- --watch=false
 
+      - name: Test production branch publisher (local Git remote)
+        run: bash tools/publish-hostinger.test.sh
+
       - name: Build prerendered website
         run: npm run build
 
@@ -65,3 +68,30 @@ jobs:
           path: kora-hostinger-upload.zip
           if-no-files-found: error
           retention-days: 30
+
+  # Only validated main builds may create deployable website snapshots.
+  publish-production:
+    needs: build-hostinger
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: hostinger-production-publish
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout source commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Download validated website ZIP
+        uses: actions/download-artifact@v4
+        with:
+          name: kora-hostinger-upload
+          path: ${{ runner.temp }}/hostinger-release
+
+      - name: Publish compiled Hostinger site
+        shell: bash
+        run: bash tools/publish-hostinger.sh "$RUNNER_TEMP/hostinger-release/kora-hostinger-upload.zip" "$GITHUB_SHA"

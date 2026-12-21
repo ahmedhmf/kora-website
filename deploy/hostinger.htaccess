@@ -1,0 +1,35 @@
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# Consolidate alternate hosts and HTTP. 308 preserves request methods (PHP forms).
+RewriteCond %{HTTP_HOST} !^korafc\.com$ [NC,OR]
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://korafc.com%{REQUEST_URI} [R=308,L,NE]
+
+# Redirect only externally requested index.html URLs, not internal rewrites.
+RewriteCond %{THE_REQUEST} \s/+index\.html(?:[?\s]) [NC]
+RewriteRule ^index\.html$ https://korafc.com/ [R=301,L,NE]
+RewriteCond %{THE_REQUEST} \s/+[^?\s]+/index\.html(?:[?\s]) [NC]
+RewriteRule ^(about|footballs|handballs|technology|privacy-policy|legal-information)/index\.html$ https://korafc.com/$1 [R=301,L,NE]
+
+# Match the sitemap's slashless content URLs. Serve the actual prerendered HTML
+# before mod_dir can redirect the physical directory to a trailing slash.
+RewriteRule ^(about|footballs|handballs|technology|privacy-policy|legal-information)/$ https://korafc.com/$1 [R=301,L,NE]
+RewriteRule ^(about|footballs|handballs|technology|privacy-policy|legal-information)$ $1/index.html [L]
+
+# Preserve the known client-rendered storefront URLs and existing files.
+# A syntactically valid but nonexistent product slug remains an application-level
+# error until product SSR can consult the catalog and return a real status.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(shop(/[^/]+)?|cart|checkout|order)/?$ index.csr.html [L]
+
+# Missing pages and assets must not return the prerendered homepage.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ - [R=404,L]
+</IfModule>

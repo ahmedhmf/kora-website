@@ -29,6 +29,9 @@ jobs:
       - name: Validate SEO sitemap source
         run: npm run seo:test && npm run seo:check
 
+      - name: Run Angular unit tests
+        run: npm test -- --watch=false
+
       - name: Build prerendered website
         run: npm run build
 
@@ -50,21 +53,8 @@ jobs:
           test -f hostinger-upload/checkout-sitekey.php
           test -f hostinger-upload/privacy-policy/index.html
           test -f hostinger-upload/legal-information/index.html
-          cat > hostinger-upload/.htaccess <<'APACHE'
-          Options -Indexes
-          DirectoryIndex index.html
-          <IfModule mod_rewrite.c>
-          RewriteEngine On
-          # Storefront routes are explicitly client-rendered. Never hydrate the
-          # prerendered landing page as a direct shop/cart/checkout/order visit.
-          RewriteCond %{REQUEST_FILENAME} !-f
-          RewriteCond %{REQUEST_FILENAME} !-d
-          RewriteRule ^(shop(/.*)?|cart/?|checkout/?|order/?)$ index.csr.html [L]
-          RewriteCond %{REQUEST_FILENAME} !-f
-          RewriteCond %{REQUEST_FILENAME} !-d
-          RewriteRule ^ index.html [L]
-          </IfModule>
-          APACHE
+          cp deploy/hostinger.htaccess hostinger-upload/.htaccess
+          node tools/check-seo-package.mjs hostinger-upload
           (cd hostinger-upload && zip -qr ../kora-hostinger-upload.zip .)
 
       - name: Upload website ZIP artifact

@@ -49,8 +49,34 @@ until their respective SEO/release steps are complete.
 After uploading the reviewed ZIP to Hostinger, verify that
 `https://korafc.com/sitemap.xml` serves XML (HTTP 200, not the landing page),
 and that `https://korafc.com/robots.txt` references it. Submit the sitemap URL
-in Google Search Console. Canonical tags, redirects, 404 handling, localized
-URLs and dynamic product sitemaps are separate follow-up steps.
+in Google Search Console.
+
+## SEO canonical URLs and routing (Step 2)
+
+Published Angular routes declare `canonicalPath` in `app.routes.ts`. The root
+canonical service writes exactly one preferred HTTPS URL on navigation and
+removes it on non-public pages. The Hostinger configuration in
+`deploy/hostinger.htaccess` consolidates HTTP and alternate hosts with 308
+redirects, redirects duplicate content paths to slashless URLs, serves known
+storefront routes from the CSR shell, and returns a real 404 for missing paths
+and assets. `public/404.html` is a static error document; the Angular wildcard
+component handles client navigation and the Node server route returns 404.
+
+After uploading the reviewed ZIP (including `.htaccess`), verify in production:
+
+- HTTP and www requests permanently redirect to `https://korafc.com` preserving path/query.
+- `/about` returns HTTP 200; `/about/` and `/about/index.html` redirect to `/about`.
+- `/sitemap.xml` is XML; `/robots.txt` is text; direct PHP endpoints remain accessible.
+- `/shop`, `/shop/<slug>`, `/cart`, `/checkout` and `/order` still load the CSR shell.
+- `/nonexistent-page` and `/assets/nonexistent.webp` return HTTP 404, not the homepage.
+- Each published page has exactly one canonical matching its sitemap URL.
+
+Hostinger's live TLS/rewrite behavior must be checked after deployment. If TLS
+is terminated by an upstream proxy, confirm that the hosting server exposes
+HTTPS correctly before enabling the redirect to avoid a loop. A valid-looking
+but unknown product slug still has an application-level error on static hosting;
+true product-level HTTP 404 and localized canonical URLs are deferred to the
+storefront SSR and localization steps.
 
 ## Newsletter
 

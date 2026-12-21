@@ -314,3 +314,43 @@ button:focus-visible {
 :host-context([dir='rtl']) .hero h1 {
   letter-spacing: normal;
 }
+
+.product-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: white;
+  border: 1px solid #d5dfe6;
+}
+.product-card .product { flex: 1; border: 0; }
+.compare-toggle, .compare-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 44px;
+  padding: .5rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.compare-toggle { border-block-start: 1px solid #d5dfe6; }
+.compare-toggle[aria-pressed='true'] { background: var(--bg-deep-navy); color: white; }
+.compare-toggle:disabled { opacity: .45; cursor: not-allowed; }
+.compare-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem 1rem;
+  background: white;
+  border: 1px solid #d5dfe6;
+  margin-block-end: 1rem;
+  padding: .75rem;
+}
+.compare-bar p { font-size: .85rem; color: #526479; }
+.compare-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.compare-open:disabled { cursor: not-allowed; }

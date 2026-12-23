@@ -75,6 +75,26 @@ describe('cart page with public API revalidation', () => {
     http.expectNone(() => true);
   });
 
+  it('blocks checkout for a saved quantity above current stock and lets the customer reduce it', async () => {
+    cart.add(product(), 1, 3);
+    const harness = await RouterTestingHarness.create('/cart');
+    const detail = product();
+    detail.variants[0].maxOrderQuantity = 2;
+    http.expectOne(url + '/fixture?locale=en').flush(detail);
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    expect(root.textContent).toContain('Available quantity: 2');
+    expect(root.querySelector<HTMLButtonElement>('button[aria-label="Increase quantity"]')?.disabled).toBe(true);
+    expect(root.querySelector('a[href="/checkout"]')).toBeNull();
+    root.querySelector<HTMLButtonElement>('button[aria-label="Decrease quantity"]')!.click();
+    harness.detectChanges();
+    expect(cart.count()).toBe(2);
+    http.expectOne('https://test.invalid/api/storefront/v1/checkout/governorates').flush({country:'EG',governorates:['Cairo']});
+    harness.detectChanges();
+    expect(root.querySelector('a[href="/checkout"]')).not.toBeNull();
+    expect(root.querySelector<HTMLButtonElement>('button[aria-label="Increase quantity"]')?.disabled).toBe(true);
+  });
+
   it('preserves unverified lines on network failure, retries, and removes items without order requests', async () => {
     cart.add(product(), 1, 1);
     const harness = await RouterTestingHarness.create('/cart');

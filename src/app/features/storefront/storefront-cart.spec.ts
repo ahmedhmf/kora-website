@@ -58,6 +58,29 @@ describe('storefront cart state and persistence', () => {
     expect(cart.lines().length).toBe(10);
   });
 
+  it('limits each SKU across repeated adds and quantity changes, and handles reduced stock', () => {
+    const cart = TestBed.inject(StorefrontCart);
+    const detail = product();
+    detail.variants[0].maxOrderQuantity = 2;
+    expect(cart.add(detail, 1, 3)).toBe('stock-limit');
+    expect(cart.add(detail, 1, 1)).toBe('ok');
+    expect(cart.add(detail, 1, 1)).toBe('ok');
+    expect(cart.add(detail, 1, 1)).toBe('stock-limit');
+    expect(cart.setQuantity(1, 3)).toBe('stock-limit');
+    expect(cart.add(detail, 2, 1)).toBe('ok');
+    detail.variants[0].maxOrderQuantity = 1;
+    const view = resolveCartLine(cart.lines()[0], {detail});
+    expect(view.status).toBe('stock_limit');
+    expect(cart.count()).toBe(3);
+    cart.refreshSnapshots([{slug: 'fixture', productId: 1, snapshot: view.current!}]);
+    expect(cart.setQuantity(1, 1)).toBe('ok');
+    expect(resolveCartLine(cart.lines()[0], {detail}).status).toBe('ready');
+    expect(cart.setQuantity(1, 2)).toBe('stock-limit');
+    delete detail.variants[0].maxOrderQuantity;
+    expect(cart.add(detail, 1, 1)).toBe('unavailable');
+    expect(resolveCartLine(cart.lines()[0], {detail}).status).toBe('unverified');
+  });
+
   it('restores a saved cart and sanitizes malformed data without retaining unknown fields or invalid media', () => {
     const saved = JSON.stringify({
       version: 1,

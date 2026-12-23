@@ -22,6 +22,12 @@ export const validPrice = (amount: unknown): amount is number =>
   amount > 0 &&
   amount <= CART_MAX_AMOUNT_MINOR;
 
+export function orderableQuantity(variant: ProductVariant): number | null {
+  if (variant.availability === 'out_of_stock') return 0;
+  const n = variant.maxOrderQuantity;
+  return variant.availability === 'in_stock' && typeof n === 'number' && Number.isSafeInteger(n) && n > 0 && n <= CART_MAX_ITEMS ? n : null;
+}
+
 export interface CartSnapshot {
   locale: StoreLocale;
   name: string;
@@ -30,11 +36,12 @@ export interface CartSnapshot {
   unitPriceMinor: number;
   imagePath: string | null;
   imageAlt: string;
+  maxOrderQuantity?: number;
 }
 export interface StoredCartLine extends CartLine {
   snapshot: CartSnapshot | null;
 }
-export type CartMutation = 'ok' | 'item-limit' | 'variant-limit' | 'unavailable' | 'invalid';
+export type CartMutation = 'ok' | 'item-limit' | 'variant-limit' | 'stock-limit' | 'unavailable' | 'invalid';
 
 function record(value: unknown): Record<string, unknown> | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -70,6 +77,7 @@ function normalizeSnapshot(value: unknown, slug: string): CartSnapshot | null {
     unitPriceMinor: snapshot['unitPriceMinor'],
     imagePath: safeImagePath(snapshot['imagePath'], slug),
     imageAlt: boundedText(snapshot['imageAlt'], 300),
+    ...(typeof snapshot['maxOrderQuantity'] === 'number' && Number.isInteger(snapshot['maxOrderQuantity']) && snapshot['maxOrderQuantity'] >= 0 && snapshot['maxOrderQuantity'] <= CART_MAX_ITEMS ? {maxOrderQuantity: snapshot['maxOrderQuantity']} : {}),
   };
 }
 export function liveSnapshot(detail: ProductDetail, variant: ProductVariant): CartSnapshot | null {
@@ -94,6 +102,7 @@ export function liveSnapshot(detail: ProductDetail, variant: ProductVariant): Ca
       unitPriceMinor: variant.price.amountMinor,
       imagePath: image?.path ?? null,
       imageAlt: image?.alt ?? '',
+      maxOrderQuantity: orderableQuantity(variant),
     },
     detail.slug,
   );
@@ -172,13 +181,14 @@ export class StorefrontCart {
     inject(DestroyRef).onDestroy(() => win.removeEventListener('storage', sync));
   }
 
-  capacityFor(productId: number): number {
+  capacityFor(productId: number, stockLimit = CART_MAX_ITEMS): number {
     if (
       !this.lines().some((l) => l.productId === productId) &&
       this.lines().length >= CART_MAX_LINES
     )
       return 0;
-    return CART_MAX_ITEMS - this.count();
+    const existing = this.lines().find(l => l.productId === productId)?.quantity ?? 0;
+    return Math.max(0, Math.min(CART_MAX_ITEMS - this.count(), stockLimit - existing));
   }
 
   add(detail: ProductDetail, productId: number, quantity: number): CartMutation {
@@ -195,6 +205,9 @@ export class StorefrontCart {
     const snapshot = liveSnapshot(detail, variant);
     if (!snapshot) return 'invalid';
     const existing = this.lines().find((l) => l.productId === productId);
+    const stockLimit = orderableQuantity(variant);
+    if (stockLimit === null) return 'unavailable';
+    if ((existing?.quantity ?? 0) + quantity > stockLimit) return 'stock-limit';
     if (!existing && this.lines().length >= CART_MAX_LINES) return 'variant-limit';
     if (this.count() + quantity > CART_MAX_ITEMS) return 'item-limit';
     const line: StoredCartLine = {
@@ -219,6 +232,7 @@ export class StorefrontCart {
     const line = this.lines().find((l) => l.productId === productId);
     if (!line || !validQuantity(quantity)) return 'invalid';
     if (this.count() - line.quantity + quantity > CART_MAX_ITEMS) return 'item-limit';
+    if (quantity > line.quantity && (line.snapshot?.maxOrderQuantity === undefined || quantity > line.snapshot.maxOrderQuantity)) return 'stock-limit';
     if (line.quantity !== quantity)
       this.commit(this.lines().map((l) => (l.productId === productId ? { ...l, quantity } : l)));
     return 'ok';

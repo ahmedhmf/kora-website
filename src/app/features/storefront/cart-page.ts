@@ -168,6 +168,8 @@ export class CartPage {
         return this.lang.pick('In stock', 'متوفر');
       case 'out_of_stock':
         return this.lang.pick('Out of stock', 'غير متوفر');
+      case 'stock_limit':
+        return this.lang.pick('Available quantity: ', 'الكمية المتاحة: ') + this.number(view.current?.maxOrderQuantity ?? 0) + this.lang.pick('. Reduce your quantity.', '. قلّل الكمية.');
       case 'unavailable':
         return this.lang.pick('This variant is no longer available.', 'هذا الخيار لم يعد متاحاً.');
       case 'unverified':
@@ -183,8 +185,11 @@ export class CartPage {
   protected number(value: number): string {
     return new Intl.NumberFormat(this.lang.locale() === 'ar' ? 'ar-EG' : 'en-EG').format(value);
   }
+  protected canIncrease(view: CartLineView): boolean {
+    return view.status === 'ready' && this.cart.count() < CART_MAX_ITEMS && view.line.quantity < (view.current?.maxOrderQuantity ?? 0);
+  }
   protected change(view: CartLineView, delta: number): void {
-    if (delta > 0 && (view.status !== 'ready' || this.cart.count() >= CART_MAX_ITEMS)) return;
+    if (delta > 0 && !this.canIncrease(view)) return;
     if (delta < 0 && view.line.quantity <= 1) return;
     if (this.cart.setQuantity(view.line.productId, view.line.quantity + delta) === 'ok') {
       this.measureChange(view, delta > 0 ? 'add_to_cart' : 'remove_from_cart', Math.abs(delta));

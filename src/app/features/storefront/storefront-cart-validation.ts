@@ -1,9 +1,9 @@
-import { CartSnapshot, liveSnapshot, StoredCartLine } from './storefront-cart';
+import { CartSnapshot, liveSnapshot, orderableQuantity, StoredCartLine } from './storefront-cart';
 import { ProductDetail } from './storefront.models';
 import { StoreError } from './storefront-api';
 
 export type CatalogResult = { detail: ProductDetail } | { error: StoreError };
-export type CartLineStatus = 'checking' | 'ready' | 'out_of_stock' | 'unavailable' | 'unverified';
+export type CartLineStatus = 'checking' | 'ready' | 'out_of_stock' | 'stock_limit' | 'unavailable' | 'unverified';
 
 export interface CartLineView {
   line: StoredCartLine;
@@ -32,9 +32,11 @@ export function resolveCartLine(
   const current = liveSnapshot(result.detail, variant);
   if (!current || (variant.availability !== 'in_stock' && variant.availability !== 'out_of_stock'))
     return state('unverified');
+  const max = orderableQuantity(variant);
+  if (max === null) return state('unverified');
   return {
     line,
-    status: variant.availability === 'in_stock' ? 'ready' : 'out_of_stock',
+    status: max === 0 ? 'out_of_stock' : line.quantity > max ? 'stock_limit' : 'ready',
     current,
     priceChanged:
       variant.availability === 'in_stock' &&

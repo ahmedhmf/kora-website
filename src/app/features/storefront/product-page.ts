@@ -18,7 +18,7 @@ import { StorefrontMedia } from './storefront-media';
 import { StorefrontSeo } from './storefront-seo';
 import { ProductFaq } from './product-faq';
 import { publicSpecifications } from './public-specifications';
-import { CartMutation, StorefrontCart } from './storefront-cart';
+import { CartMutation, orderableQuantity, StorefrontCart } from './storefront-cart';
 import { categoryFrom, categoryLabel, featuredFrom, filterParams } from './storefront-filters';
 import {
   chooseColor,
@@ -59,10 +59,14 @@ export class ProductPage {
   protected readonly selectedId = signal<number | null>(null);
   protected readonly activeMediaId = signal<string | null>(null);
   protected readonly quantity = signal(1);
-  // Capacity is the order limit, not a guarantee of how many units are in stock.
+  // Remaining purchasable stock for this SKU, minus quantities already in the cart.
+  protected readonly stockCapacity = computed(() => {
+    const variant = this.selected();
+    return variant ? Math.max(0, (orderableQuantity(variant) ?? 0) - (this.cart.lines().find(l => l.productId === variant.productId)?.quantity ?? 0)) : 0;
+  });
   protected readonly capacity = computed(() => {
     const id = this.selectedId();
-    return id === null ? 0 : this.cart.capacityFor(id);
+    return id === null ? 0 : Math.min(this.stockCapacity(), this.cart.capacityFor(id));
   });
   protected readonly maxQuantity = computed(() => Math.max(1, this.capacity()));
   protected readonly addResult = signal<CartMutation | null>(null);
@@ -215,6 +219,8 @@ export class ProductPage {
           'Your cart can contain up to 10 different variants.',
           'يمكن أن تحتوي السلة على 10 خيارات مختلفة كحد أقصى.',
         );
+      case 'stock-limit':
+        return this.lang.pick('Stock limit reached for this variant.', 'تم بلوغ الكمية المتاحة لهذا الخيار.');
       case 'unavailable':
         return this.lang.pick('This variant is no longer available.', 'هذا الخيار لم يعد متاحاً.');
       default:

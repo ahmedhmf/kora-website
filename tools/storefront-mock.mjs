@@ -79,6 +79,7 @@ function fixture(locale, index) {
     color,
     price: { ...money, amountMinor },
     availability: inStock ? 'in_stock' : 'out_of_stock',
+    maxOrderQuantity: inStock ? 5 : 0,
   }));
   const amounts = variants.map((v) => v.price.amountMinor);
   const { art, primary, ...image } = media[0];
@@ -144,7 +145,7 @@ function makeQuote(value) {
       variant.availability !== 'in_stock' ||
       !Number.isInteger(quantity) ||
       quantity < 1 ||
-      quantity > 5 ||
+      quantity > variant.maxOrderQuantity ||
       ids.has(productId)
     )
       throw Error('Unavailable SKU');

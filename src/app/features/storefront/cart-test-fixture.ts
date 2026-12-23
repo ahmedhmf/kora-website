@@ -21,14 +21,14 @@ export const product = (
       size: '5',
       color: 'Red',
       price: { amountMinor: 100000, currency: 'EGP', minorUnitExponent: 2, taxInclusive: true },
-      availability: 'in_stock',
+      availability: 'in_stock', maxOrderQuantity: 20,
     },
     {
       productId: firstId + 1,
       size: '5',
       color: 'Blue',
       price: { amountMinor: 150000, currency: 'EGP', minorUnitExponent: 2, taxInclusive: true },
-      availability: 'in_stock',
+      availability: 'in_stock', maxOrderQuantity: 20,
     },
   ],
   media: [

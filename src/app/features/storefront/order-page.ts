@@ -135,11 +135,18 @@ import { formatEgp } from './storefront-format';
               {{ date(order.trackingExpiresAt) }}.
               {{
                 lang.pick(
-                  'Closing the tab or clearing browser data can remove access. There is no recovery by order number or email. Save the order number for customer support.',
-                  'إغلاق الصفحة أو حذف بيانات المتصفح قد يفقدك إمكانية التتبع. لا يمكن استعادة التتبع برقم الطلب أو البريد. احتفظ برقم الطلب للتواصل مع خدمة العملاء.'
+                  'Closing this tab removes local access. If you received a confirmation email, use its private tracking link to return. Your order number alone cannot restore access.',
+                  'إغلاق هذه الصفحة يفقدك الوصول المحلي. إذا تلقيت رسالة التأكيد، استخدم رابط التتبع الخاص فيها للعودة. رقم الطلب وحده لا يستعيد الوصول.'
                 )
               }}
             </p>
+            @if (order.confirmationEmailStatus === 'sent') {
+              <p role="status">{{lang.pick('Confirmation email submitted for delivery. Check your inbox or spam folder for the private tracking link.','تم إرسال رسالة التأكيد للتوصيل. راجع بريدك أو الرسائل غير المرغوب فيها لرابط التتبع الخاص.')}}</p>
+            } @else if (order.confirmationEmailStatus === 'queued' || order.confirmationEmailStatus === 'sending') {
+              <p role="status">{{lang.pick('Your confirmation email is being prepared.','جارٍ تجهيز رسالة تأكيد طلبك.')}}</p>
+            } @else if (order.confirmationEmailStatus === 'failed' || order.confirmationEmailStatus === 'review') {
+              <p class="notice">{{lang.pick('Email delivery is not confirmed. Keep the order number and contact KORA if needed.','لم يتم تأكيد إرسال البريد. احتفظ برقم الطلب وتواصل مع كورا عند الحاجة.')}}</p>
+            }
             @if (!session.storageAvailable()) {
               <p class="notice">
                 {{
@@ -202,8 +209,8 @@ import { formatEgp } from './storefront-format';
           <p>
             {{
               lang.pick(
-                'Tracking access may be missing, expired or temporarily unavailable. The order number alone cannot retrieve an order.',
-                'قد يكون الوصول للتتبع مفقوداً أو منتهي الصلاحية أو غير متاح مؤقتاً. رقم الطلب وحده لا يكفي لاسترجاع الطلب.'
+                'Open the private tracking link in your confirmation email. Access may have expired or be temporarily unavailable. The order number alone cannot retrieve an order.',
+                'افتح رابط التتبع الخاص في رسالة التأكيد. قد يكون الوصول منتهي الصلاحية أو غير متاح مؤقتاً. رقم الطلب وحده لا يكفي لاسترجاع الطلب.'
               )
             }}
           </p>

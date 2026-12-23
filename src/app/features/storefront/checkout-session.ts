@@ -10,9 +10,11 @@ import { GuestOrderRequest, SessionResponse, TrackingResponse } from './storefro
 
 export const PENDING_KEY = 'kora.checkout.pending.v1';
 export const TRACKING_KEY = 'kora.checkout.tracking.v1';
+export const RECOVERY_KEY = 'kora.checkout.recovery.v1';
 interface Credential {
   token: string;
   expiresAt: string;
+  readOnly?: boolean;
 }
 const validCredential = (v: Credential | null): v is Credential =>
   !!v && /^[A-Za-z0-9_-]{43}$/.test(v.token) && Number.isFinite(Date.parse(v.expiresAt));
@@ -41,6 +43,7 @@ export class CheckoutSession {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly pending = signal<Credential | null>(null);
   private readonly tracking = signal<Credential | null>(null);
+  private readonly recovery = signal<Credential | null>(null);
   private original: GuestOrderRequest | null = null;
   private definitive: StoreError | null = null;
   readonly busy = signal(false);
@@ -59,11 +62,13 @@ export class CheckoutSession {
   readonly snapshot = signal<TrackingResponse | null>(null);
   readonly storageAvailable = signal(true);
   readonly uncertain = computed(() => !!this.pending());
-  readonly hasTracking = computed(() => !!this.tracking());
+  readonly hasTracking = computed(() => !!this.tracking() || !!this.recovery());
   readonly canRetry = signal(false);
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.cooldownTimer));
     this.pending.set(this.read(PENDING_KEY));
+    const recovery=this.read(RECOVERY_KEY);
+    if(recovery)this.recovery.set({...recovery,readOnly:true});
     const t = this.read(TRACKING_KEY);
     if (t && live(t)) this.tracking.set(t);
     else this.write(TRACKING_KEY, null);
@@ -73,7 +78,7 @@ export class CheckoutSession {
     try {
       const raw = this.doc.defaultView?.sessionStorage.getItem(key);
       const value = raw ? (JSON.parse(raw) as Credential) : null;
-      return validCredential(value) ? { token: value.token, expiresAt: value.expiresAt } : null;
+      return validCredential(value) ? { token: value.token, expiresAt: value.expiresAt, ...(value.readOnly===true?{readOnly:true}:{}) } : null;
     } catch {
       this.storageAvailable.set(false);
       return null;
@@ -191,7 +196,7 @@ export class CheckoutSession {
   }
   async startPayment() {
     const current=this.tracking(), order=this.snapshot();
-    if(!this.browser || !this.storageAvailable() || !current || !live(current) || this.busy() ||
+    if(!this.browser || !this.storageAvailable() || !current || current.readOnly || !live(current) || this.busy() ||
       this.coolingDown() || this.pending() || !order?.paymentStartAvailable ||
       order.paymentMethod!=='prepaid' || order.paymentStatus!=='pending' || order.status!=='awaiting_payment') return;
     this.busy.set(true); this.issue.set(null);
@@ -212,23 +217,33 @@ export class CheckoutSession {
       await this.checkPending();
       return;
     }
-    const current = this.tracking();
+    const recovered=this.recovery();
+    const current = recovered??this.tracking();
     if (!current) return;
     this.busy.set(true);
     this.issue.set(null);
     try {
       if (!live(current)) {
-        this.tracking.set(null);
+        if(recovered){this.recovery.set(null);this.write(RECOVERY_KEY,null);}
+        else{this.tracking.set(null);this.write(TRACKING_KEY,null);}
         this.snapshot.set(null);
-        this.write(TRACKING_KEY, null);
         this.issue.set('unavailable');
         return;
       }
       const value = await firstValueFrom(this.api.track(current.token).pipe(timeout(15000)));
       if (!validTracking(value)) throw new Error('Invalid tracking response');
-      this.snapshot.set(value);
-      if(value.paymentMethod==='prepaid' && value.paymentStatus==='paid') this.analytics.purchase(value);
+      if(recovered){
+        const credential={token:current.token,expiresAt:value.trackingExpiresAt,readOnly:true};
+        this.tracking.set(credential);this.write(TRACKING_KEY,credential);
+        this.recovery.set(null);this.write(RECOVERY_KEY,null);
+      }
+      this.snapshot.set(current.readOnly?{...value,paymentStartAvailable:false}:value);
+      if(!current.readOnly&&value.paymentMethod==='prepaid' && value.paymentStatus==='paid') this.analytics.purchase(value);
     } catch (e) {
+      if(recovered){
+        this.snapshot.set(null);
+        if(storeError(e)==='unavailable'){this.recovery.set(null);this.write(RECOVERY_KEY,null);}
+      }
       this.report(storeError(e));
     } finally {
       this.busy.set(false);
@@ -236,8 +251,8 @@ export class CheckoutSession {
   }
   forget() {
     if (this.pending() || this.busy()) return;
-    this.tracking.set(null);
+    this.tracking.set(null);this.recovery.set(null);
     this.snapshot.set(null);
-    this.write(TRACKING_KEY, null);
+    this.write(TRACKING_KEY, null);this.write(RECOVERY_KEY,null);
   }
 }

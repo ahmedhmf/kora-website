@@ -116,7 +116,7 @@
               }
             </label>
             <label class="wide"
-              >{{ paymentMethod()==='prepaid' ? lang.pick('Email (required for online payment)', 'البريد الإلكتروني (مطلوب للدفع الإلكتروني)') : lang.pick('Email (optional)', 'البريد الإلكتروني (اختياري)')
+              >{{ paymentMethod()==='prepaid' ? lang.pick('Email (required for online payment)', 'البريد الإلكتروني (مطلوب للدفع الإلكتروني)') : lang.pick('Email (optional — for order confirmation and tracking)', 'البريد الإلكتروني (اختياري — لتأكيد الطلب والتتبع)')
               }}<input
                 name="email"
                 [required]="paymentMethod()==='prepaid'"

@@ -50,7 +50,7 @@ jobs:
 
       - name: Test catalog snapshot and PHP fallback syntax
         run: |
-          node --test tools/storefront-snapshot.test.mjs tools/merchant-feed.test.mjs
+          node --test tools/storefront-snapshot.test.mjs tools/merchant-feed.test.mjs tools/track-order.test.mjs
           if command -v php >/dev/null; then php -l public/storefront-fallback.php; else echo 'PHP unavailable for lint; validate on Hostinger'; fi
 
       - name: Build prerendered website
@@ -70,7 +70,7 @@ jobs:
           cp -a dist/kora-web-site/browser/. hostinger-upload/
           # Angular's public/ PHP endpoints should be copied into the browser
           # output, but ensure the deployable package always contains them.
-          cp public/contact.php public/subscribe.php public/turnstile-sitekey.php public/checkout-sitekey.php public/payment-return.php hostinger-upload/
+          cp public/contact.php public/subscribe.php public/turnstile-sitekey.php public/checkout-sitekey.php public/payment-return.php public/track-order.html public/track-order.js hostinger-upload/
           test -f hostinger-upload/index.html
           test -f hostinger-upload/index.csr.html
           node tools/sitemap.mjs --write-store-package hostinger-upload
@@ -80,6 +80,8 @@ jobs:
           test -f hostinger-upload/turnstile-sitekey.php
           test -f hostinger-upload/checkout-sitekey.php
           test -f hostinger-upload/payment-return.php
+          test -f hostinger-upload/track-order.html
+          test -f hostinger-upload/track-order.js
           test -f hostinger-upload/ar/index.html
           test -f hostinger-upload/privacy-policy/index.html
           test -f hostinger-upload/legal-information/index.html

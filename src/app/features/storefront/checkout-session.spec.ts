@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { CheckoutSession, PENDING_KEY, TRACKING_KEY } from './checkout-session';
+import { CheckoutSession, PENDING_KEY, TRACKING_KEY, RECOVERY_KEY } from './checkout-session';
 import { STOREFRONT_API_BASE } from './storefront-api';
 import { StorefrontCart, CART_STORAGE_KEY } from './storefront-cart';
 import { product } from './cart-test-fixture';
@@ -282,6 +282,33 @@ describe('guest checkout session and recovery', () => {
     expect(JSON.stringify(sessionStorage)).not.toContain('evil.invalid');
     await session.startPayment();
     http.expectNone(base+'/payment');
+  });
+  it('recovers a read-only emailed order in a new tab without consuming the cart or allowing payment', async () => {
+    sessionStorage.setItem(RECOVERY_KEY,JSON.stringify({token,expiresAt:new Date(Date.now()+900000).toISOString(),readOnly:true}));
+    session=TestBed.inject(CheckoutSession);
+    const action=session.refreshTracking();
+    const get=http.expectOne({url:base+'/order',method:'GET'});
+    expect(get.request.headers.get('Authorization')).toBe('Bearer '+token);
+    get.flush({...response,paymentMethod:'prepaid',status:'awaiting_payment',paymentStartAvailable:true});
+    await action;
+    expect(session.snapshot()?.paymentStartAvailable).toBe(false);
+    expect(sessionStorage.getItem(RECOVERY_KEY)).toBeNull();
+    expect(JSON.parse(sessionStorage.getItem(TRACKING_KEY)!).readOnly).toBe(true);
+    expect(cart.count()).toBe(2);
+    await session.startPayment();
+    http.expectNone(base+'/payment');
+  });
+  it('does not replace an unresolved checkout when an email link is opened',async()=>{
+    sessionStorage.setItem(PENDING_KEY,JSON.stringify({token,expiresAt:new Date(Date.now()+1800000).toISOString()}));
+    sessionStorage.setItem(RECOVERY_KEY,JSON.stringify({token:'b'.repeat(43),expiresAt:new Date(Date.now()+900000).toISOString(),readOnly:true}));
+    session=TestBed.inject(CheckoutSession);
+    const action=session.refreshTracking();
+    const get=http.expectOne({url:base+'/order',method:'GET'});
+    expect(get.request.headers.get('Authorization')).toBe('Bearer '+token);
+    get.flush({}, {status:404,statusText:'Not found'});
+    await action;
+    expect(session.uncertain()).toBe(true);
+    expect(sessionStorage.getItem(RECOVERY_KEY)).toContain('b'.repeat(43));
   });
   it('restores tracking in the same tab without mutating cart or sending PII', async () => {
     sessionStorage.setItem(

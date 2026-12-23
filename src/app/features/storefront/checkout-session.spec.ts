@@ -6,13 +6,14 @@ import { CheckoutSession, PENDING_KEY, TRACKING_KEY } from './checkout-session';
 import { STOREFRONT_API_BASE } from './storefront-api';
 import { StorefrontCart, CART_STORAGE_KEY } from './storefront-cart';
 import { product } from './cart-test-fixture';
-import { CodOrderRequest, QuoteResponse, TrackingResponse } from './storefront.models';
+import { GuestOrderRequest, QuoteResponse, TrackingResponse } from './storefront.models';
 import {
   contactValid,
   orderBody,
   quoteValid,
   quoteFingerprint,
   normalPhone,
+  paymobCheckoutUrl,
 } from './checkout-policy';
 const base = 'https://test.invalid/api/storefront/v1/checkout';
 const token = 'a'.repeat(43);
@@ -50,7 +51,7 @@ const request = {
   governorate: 'Cairo',
   locale: 'en' as const,
 };
-const body: CodOrderRequest = orderBody(quote, request, contact);
+const body: GuestOrderRequest = orderBody(quote, request, contact);
 const response: TrackingResponse = {
   ...quote,
   orderNumber: 'KORA-0000001',
@@ -78,6 +79,17 @@ describe('checkout policy', () => {
     expect(body.customerPhone).toBe('+201000000000');
     expect(body.paymentMethod).toBe('cod');
     expect(body).not.toHaveProperty('totalMinor');
+  });
+  it('requires email for prepaid and only accepts a test-mode Paymob hosted URL', () => {
+    expect(contactValid(contact, 'prepaid')).toBe(false);
+    const emailContact={...contact,customerEmail:'guest@example.invalid'};
+    expect(contactValid(emailContact,'prepaid')).toBe(true);
+    expect(orderBody(quote,request,emailContact,'prepaid').paymentMethod).toBe('prepaid');
+    const url='https://accept.paymob.com/unifiedcheckout/?publicKey=egy_pk_test_fixture&clientSecret=fixture';
+    expect(paymobCheckoutUrl(url)).toBe(url);
+    expect(paymobCheckoutUrl(url.replace('accept.paymob.com','evil.invalid'))).toBeNull();
+    expect(paymobCheckoutUrl(url.replace('pk_test_','pk_live_'))).toBeNull();
+    expect(paymobCheckoutUrl(url+'&clientSecret=duplicate')).toBeNull();
   });
   it('requires exact SKU quantities and authoritative integer totals; detects price and shipping changes', () => {
     expect(quoteValid(quote, request)).toBe(true);
@@ -252,6 +264,24 @@ describe('guest checkout session and recovery', () => {
     expect(session.issue()).toBe('temporary');
     expect(session.uncertain()).toBe(false);
     expect(cart.count()).toBe(2);
+  });
+  it('uses the scoped tracking token, blocks duplicate payment clicks and requires refresh after uncertainty', async () => {
+    sessionStorage.setItem(TRACKING_KEY,JSON.stringify({token,expiresAt:response.trackingExpiresAt}));
+    session=TestBed.inject(CheckoutSession);
+    const refresh=session.refreshTracking();
+    http.expectOne({url:base+'/order',method:'GET'}).flush({...response,paymentMethod:'prepaid',status:'awaiting_payment',paymentStartAvailable:true});
+    await refresh;
+    const pay=session.startPayment();
+    void session.startPayment();
+    const req=http.expectOne({url:base+'/payment',method:'POST'});
+    expect(req.request.headers.get('Authorization')).toBe('Bearer '+token);
+    expect(req.request.body).toEqual({});
+    req.flush({checkoutUrl:'https://evil.invalid'});
+    await pay;
+    expect(session.snapshot()?.paymentStartAvailable).toBe(false);
+    expect(JSON.stringify(sessionStorage)).not.toContain('evil.invalid');
+    await session.startPayment();
+    http.expectNone(base+'/payment');
   });
   it('restores tracking in the same tab without mutating cart or sending PII', async () => {
     sessionStorage.setItem(

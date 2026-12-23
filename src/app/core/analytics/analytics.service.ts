@@ -20,7 +20,7 @@ export interface AnalyticsItem {
   quantity?: number;
 }
 type EcommerceEvent = 'view_item' | 'add_to_cart' | 'remove_from_cart' | 'view_cart' | 'begin_checkout' | 'view_item_list' | 'select_item' | 'add_shipping_info' | 'add_payment_info';
-type EcommerceContext = { item_list_id?: string; item_list_name?: string; shipping_tier?: 'standard'; payment_type?: 'cod' };
+type EcommerceContext = { item_list_id?: string; item_list_name?: string; shipping_tier?: 'standard'; payment_type?: 'cod' | 'prepaid' };
 type CheckoutIssue = 'invalid' | 'unavailable' | 'conflict' | 'rate-limited' | 'temporary' | 'network' | 'unexpected' | 'quote_changed';
 const validModel = (slug: unknown): slug is string => typeof slug === 'string' && slug.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
 

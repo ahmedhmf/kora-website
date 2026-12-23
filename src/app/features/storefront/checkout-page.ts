@@ -18,7 +18,7 @@ import {
   quoteFingerprint,
   quoteValid,
 } from './checkout-policy';
-import { QuoteRequest, QuoteResponse } from './storefront.models';
+import { PaymentMethod, QuoteRequest, QuoteResponse } from './storefront.models';
 import { ReferralCode,normalizeReferral } from './referral-code';
 import { formatEgp } from './storefront-format';
 
@@ -40,6 +40,13 @@ export class CheckoutPage {
   private shippingMeasured = false;
   private paymentMeasured = false;
   readonly regions = signal<string[] | null>(null);
+  readonly prepaidAvailable=signal(false);
+  readonly paymentMethod=signal<PaymentMethod>('cod');
+  selectPayment(method:PaymentMethod){
+    if(this.busy() || (method==='prepaid' && !this.prepaidAvailable())) return;
+    this.paymentMethod.set(method); this.accepted.set(false);
+    this.paymentMeasured=false;
+  }
   readonly regionError = signal<StoreError | null>(null);
   readonly governorate = signal('');
   readonly contact = signal<Contact>({
@@ -89,7 +96,8 @@ export class CheckoutPage {
       this.accepted() &&
       this.referralText().trim().toUpperCase() === (this.affiliate()??'') &&
       !!this.challenge() &&
-      contactValid(this.contact()),
+      contactValid(this.contact(),this.paymentMethod()) &&
+      (this.paymentMethod()==='cod' || (this.prepaidAvailable() && this.session.storageAvailable())),
   );
   constructor() {
     const incoming=normalizeReferral(this.route.snapshot.queryParamMap.get('ref'));
@@ -121,6 +129,8 @@ export class CheckoutPage {
         .pipe(timeout(12000))
         .subscribe({
           next: (v) => {
+            this.prepaidAvailable.set(v.paymentMethods?.includes('prepaid') === true);
+            if(!this.prepaidAvailable() && this.paymentMethod()==='prepaid') this.selectPayment('cod');
             const values =
               v.country === 'EG' && Array.isArray(v.governorates)
                 ? v.governorates.filter(
@@ -131,6 +141,7 @@ export class CheckoutPage {
             if (!values.includes(this.governorate())) this.governorate.set('');
           },
           error: (e) => {
+            this.prepaidAvailable.set(false);
             this.regionError.set(storeError(e));
             this.regions.set([]);
             if (storeError(e) === 'rate-limited') this.session.pauseRetries();
@@ -232,7 +243,7 @@ export class CheckoutPage {
     const displayed = this.quote()!,
       request = this.request(),
       contact = { ...this.contact() },
-      token = this.challenge();
+      token = this.challenge(), method=this.paymentMethod();
     this.submitting.set(true);
     this.changed.set(false);
     this.challenge.set('');
@@ -243,7 +254,8 @@ export class CheckoutPage {
       if (
         checkoutKey(request.items) !== checkoutKey(this.request().items) ||
         request.governorate !== this.governorate() ||
-        request.locale !== this.lang.locale() || request.affiliateCode !== this.request().affiliateCode
+        request.locale !== this.lang.locale() || request.affiliateCode !== this.request().affiliateCode ||
+        method!==this.paymentMethod() || (method==='prepaid' && !this.prepaidAvailable())
       ) {
         this.accepted.set(false);
         this.refresh();
@@ -258,9 +270,9 @@ export class CheckoutPage {
       }
       if (this.analytics.active() && !this.paymentMeasured) {
         this.paymentMeasured = true;
-        this.analytics.ecommerce('add_payment_info',this.quoteItems(fresh),{payment_type:'cod'});
+        this.analytics.ecommerce('add_payment_info',this.quoteItems(fresh),{payment_type:method});
       }
-      await this.session.submit(orderBody(fresh, request, contact), token);
+      await this.session.submit(orderBody(fresh, request, contact, method), token);
       if (this.session.snapshot()) {
         void this.router.navigate(['/order']);
         return;

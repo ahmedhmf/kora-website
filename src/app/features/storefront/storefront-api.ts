@@ -10,7 +10,7 @@ import {
   QuoteRequest,
   QuoteResponse,
   SessionResponse,
-  CodOrderRequest,
+  GuestOrderRequest,
   TrackingResponse,
 } from './storefront.models';
 import { STOREFRONT_PRERENDER, snapshotPage, snapshotProduct } from './storefront-prerender';
@@ -115,11 +115,18 @@ export class StorefrontApi {
     );
   }
 
-  createOrder(token: string, request: CodOrderRequest): Observable<TrackingResponse> {
+  createOrder(token: string, request: GuestOrderRequest): Observable<TrackingResponse> {
     if (this.catalogOnly) return this.checkoutDisabled();
     return this.http.post<TrackingResponse>(this.checkoutUrl + '/order', request, {
       ...this.options,
       headers: { Authorization: 'Bearer ' + token },
+    });
+  }
+
+  startPayment(token: string): Observable<{checkoutUrl: string}> {
+    if (this.catalogOnly) return this.checkoutDisabled();
+    return this.http.post<{checkoutUrl: string}>(this.checkoutUrl + '/payment', {}, {
+      ...this.options, headers: { Authorization: 'Bearer ' + token },
     });
   }
 

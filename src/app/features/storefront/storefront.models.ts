@@ -80,6 +80,7 @@ export interface CartLine {
 export interface GovernoratesResponse {
   country: 'EG';
   governorates: string[];
+  paymentMethods?: PaymentMethod[];
 }
 export interface QuoteRequest {
   affiliateCode?: string;
@@ -108,15 +109,16 @@ export interface SessionResponse {
   checkoutToken: string;
   expiresAt: string;
 }
-// Deliberately model only COD on the customer-facing request until prepaid is approved.
-export interface CodOrderRequest extends Omit<QuoteRequest, 'items'> {
+// Prepaid is advertised only by an explicitly enabled nonproduction backend.
+export type PaymentMethod = 'cod' | 'prepaid';
+export interface GuestOrderRequest extends Omit<QuoteRequest, 'items'> {
   items: (CartLine & { expectedUnitPriceMinor: number })[];
   customerName: string;
   customerPhone: string;
   customerEmail?: string;
   shippingCity: string;
   shippingAddress: string;
-  paymentMethod: 'cod';
+  paymentMethod: PaymentMethod;
   expectedShippingMinor: number;
   expectedDiscountMinor?: number;
 }
@@ -126,6 +128,8 @@ export interface TrackingResponse extends MoneyMetadata {
   status: string;
   paymentMethod: 'cod' | 'prepaid';
   paymentStatus: string;
+  paymentAttemptStatus?: 'creating' | 'checkout_ready' | 'declined' | 'captured' | 'review' | null;
+  paymentStartAvailable?: boolean;
   subtotalMinor: number;
   shippingMinor: number;
   totalMinor: number;

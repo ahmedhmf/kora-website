@@ -1,4 +1,4 @@
-import { CartLine, QuoteResponse, QuoteRequest, CodOrderRequest } from './storefront.models';
+import { CartLine, QuoteResponse, QuoteRequest, GuestOrderRequest, PaymentMethod } from './storefront.models';
 
 export const checkoutKey = (items: CartLine[]) =>
   JSON.stringify(
@@ -25,12 +25,12 @@ export interface Contact {
 }
 const textOk = (s: string, min: number, max: number) =>
   s.trim().length >= min && s.trim().length <= max && !/[\u0000-\u001f\u007f]/.test(s);
-export function contactValid(c: Contact): boolean {
+export function contactValid(c: Contact, method: PaymentMethod = 'cod'): boolean {
   return (
     textOk(c.customerName, 2, 160) &&
     textOk(c.customerPhone, 1, 40) &&
     /^01[0-9]{9}$/.test(normalPhone(c.customerPhone)) &&
-    (!c.customerEmail.trim() ||
+    ((method === 'cod' && !c.customerEmail.trim()) ||
       (textOk(c.customerEmail, 1, 254) &&
         /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.customerEmail.trim()))) &&
     textOk(c.shippingCity, 2, 100) &&
@@ -78,7 +78,7 @@ export function quoteFingerprint(q: QuoteResponse): string {
       .map((l) => [l.productId, l.slug, l.quantity, l.unitPriceMinor]),
   ]);
 }
-export function orderBody(q: QuoteResponse, request: QuoteRequest, c: Contact): CodOrderRequest {
+export function orderBody(q: QuoteResponse, request: QuoteRequest, c: Contact, method: PaymentMethod = 'cod'): GuestOrderRequest {
   return {
     items: q.lines.map(({ slug, productId, quantity, unitPriceMinor }) => ({
       slug,
@@ -88,7 +88,7 @@ export function orderBody(q: QuoteResponse, request: QuoteRequest, c: Contact): 
     })),
     governorate: q.governorate,
     locale: request.locale,
-    paymentMethod: 'cod',
+    paymentMethod: method,
     expectedShippingMinor: q.shippingMinor,
     ...(request.affiliateCode ? {affiliateCode: request.affiliateCode, expectedDiscountMinor:q.discountMinor ?? 0} : {}),
     customerName: c.customerName.trim(),
@@ -97,4 +97,18 @@ export function orderBody(q: QuoteResponse, request: QuoteRequest, c: Contact): 
     shippingCity: c.shippingCity.trim(),
     shippingAddress: c.shippingAddress.replace(/[\r\n]+/g, ' ').trim(),
   };
+}
+
+// The backend supplies the URL. Reject arbitrary redirects and never persist the client secret.
+export function paymobCheckoutUrl(value: unknown): string | null {
+  if(typeof value !== 'string' || value.length > 4096) return null;
+  try {
+    const url = new URL(value);
+    if(url.origin !== 'https://accept.paymob.com' || url.pathname !== '/unifiedcheckout/' ||
+      url.username || url.password || url.hash ||
+      url.searchParams.getAll('publicKey').length !== 1 || url.searchParams.getAll('clientSecret').length !== 1 ||
+      !/^(egy_)?pk_test_/.test(url.searchParams.get('publicKey') ?? '') ||
+      !url.searchParams.get('clientSecret') || [...url.searchParams.keys()].some(k=>!['publicKey','clientSecret'].includes(k))) return null;
+    return url.toString();
+  } catch {return null;}
 }

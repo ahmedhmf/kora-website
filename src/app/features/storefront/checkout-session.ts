@@ -4,8 +4,9 @@ import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { DestroyRef, Injectable, computed, inject, PLATFORM_ID, signal } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
 import { StorefrontApi, StoreError, storeError } from './storefront-api';
+import { paymobCheckoutUrl } from './checkout-policy';
 import { StorefrontCart } from './storefront-cart';
-import { CodOrderRequest, SessionResponse, TrackingResponse } from './storefront.models';
+import { GuestOrderRequest, SessionResponse, TrackingResponse } from './storefront.models';
 
 export const PENDING_KEY = 'kora.checkout.pending.v1';
 export const TRACKING_KEY = 'kora.checkout.tracking.v1';
@@ -40,7 +41,7 @@ export class CheckoutSession {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly pending = signal<Credential | null>(null);
   private readonly tracking = signal<Credential | null>(null);
-  private original: CodOrderRequest | null = null;
+  private original: GuestOrderRequest | null = null;
   private definitive: StoreError | null = null;
   readonly busy = signal(false);
   readonly coolingDown = signal(false);
@@ -108,7 +109,7 @@ export class CheckoutSession {
     this.issue.set(null);
     if (consume) this.analytics.purchase(value);
   }
-  async submit(body: CodOrderRequest, challenge: string): Promise<void> {
+  async submit(body: GuestOrderRequest, challenge: string): Promise<void> {
     if (this.busy() || this.coolingDown() || this.pending()) return;
     this.busy.set(true);
     this.issue.set(null);
@@ -188,6 +189,23 @@ export class CheckoutSession {
       this.busy.set(false);
     }
   }
+  async startPayment() {
+    const current=this.tracking(), order=this.snapshot();
+    if(!this.browser || !this.storageAvailable() || !current || !live(current) || this.busy() ||
+      this.coolingDown() || this.pending() || !order?.paymentStartAvailable ||
+      order.paymentMethod!=='prepaid' || order.paymentStatus!=='pending' || order.status!=='awaiting_payment') return;
+    this.busy.set(true); this.issue.set(null);
+    // A lost response may have created the intention. Require a fresh status lookup before another click.
+    this.snapshot.set({...order,paymentStartAvailable:false});
+    try {
+      const result=await firstValueFrom(this.api.startPayment(current.token).pipe(timeout(20000)));
+      const url=paymobCheckoutUrl(result.checkoutUrl);
+      if(!url) throw Error('Invalid payment URL');
+      // Never put tracking credentials or payment URLs in persistence, logs, analytics or our URLs.
+      this.doc.defaultView!.location.assign(url);
+    } catch(e) {this.report(storeError(e));}
+    finally {this.busy.set(false);}
+  }
   async refreshTracking() {
     if (this.busy() || this.coolingDown()) return;
     if (this.pending()) {
@@ -209,6 +227,7 @@ export class CheckoutSession {
       const value = await firstValueFrom(this.api.track(current.token).pipe(timeout(15000)));
       if (!validTracking(value)) throw new Error('Invalid tracking response');
       this.snapshot.set(value);
+      if(value.paymentMethod==='prepaid' && value.paymentStatus==='paid') this.analytics.purchase(value);
     } catch (e) {
       this.report(storeError(e));
     } finally {

@@ -5,10 +5,7 @@
       <h1>{{ lang.pick('Checkout', 'إتمام الطلب') }}</h1>
       <p>
         {{
-          lang.pick(
-            'Delivery within Egypt · Cash on delivery',
-            'التوصيل داخل مصر · الدفع عند الاستلام'
-          )
+          lang.pick('Delivery within Egypt', 'التوصيل داخل مصر')
         }}
       </p>
       <p class="privacy">
@@ -119,9 +116,10 @@
               }
             </label>
             <label class="wide"
-              >{{ lang.pick('Email (optional)', 'البريد الإلكتروني (اختياري)')
+              >{{ paymentMethod()==='prepaid' ? lang.pick('Email (required for online payment)', 'البريد الإلكتروني (مطلوب للدفع الإلكتروني)') : lang.pick('Email (optional)', 'البريد الإلكتروني (اختياري)')
               }}<input
                 name="email"
+                [required]="paymentMethod()==='prepaid'"
                 type="email"
                 dir="ltr"
                 autocomplete="email"
@@ -178,9 +176,15 @@
             </label>
           </div>
         </fieldset>
-        <div class="panel payment">
+        <fieldset class="panel payment" [disabled]="busy()">
           <h2>{{ lang.pick('Payment', 'الدفع') }}</h2>
-          <strong>{{ lang.pick('Cash on delivery', 'الدفع نقداً عند الاستلام') }}</strong>
+          @if(prepaidAvailable()){
+            <label class="accept"><input type="radio" name="payment" value="cod" [ngModel]="paymentMethod()" (ngModelChange)="selectPayment($event)"/>{{lang.pick('Cash on delivery','الدفع عند الاستلام')}}</label>
+            <label class="accept"><input type="radio" name="payment" value="prepaid" [ngModel]="paymentMethod()" (ngModelChange)="selectPayment($event)"/>{{lang.pick('Paymob test payment (sandbox only)','دفع تجريبي عبر باي موب')}}</label>
+          } @else {<strong>{{ lang.pick('Cash on delivery', 'الدفع نقداً عند الاستلام') }}</strong>}
+          @if(paymentMethod()==='prepaid'){
+            <p class="notice">{{lang.pick('Test only: use synthetic details and Paymob test cards. You will pay on the hosted checkout after reserving the order.','اختبار فقط: استخدم بيانات وبطاقات تجريبية. يتم الدفع في صفحة باي موب بعد حجز الطلب.')}}</p>
+          } @else {
           <p>
             {{
               lang.pick(
@@ -188,8 +192,8 @@
                 'ادفع إجمالي الطلب للمندوب عند الاستلام. لن يتم خصم أي مبلغ عبر الإنترنت.'
               )
             }}
-          </p>
-        </div>
+          </p>}
+        </fieldset>
         <p class="privacy">
           {{
             lang.pick(
@@ -266,7 +270,7 @@
               [ngModel]="accepted()"
               (ngModelChange)="accepted.set($event)"
             />{{
-              lang.pick(
+              paymentMethod()==='prepaid' ? lang.pick('I accept this total and will continue to test payment.', 'أوافق على الإجمالي وأتابع الدفع التجريبي.') : lang.pick(
                 'I accept this total and will pay on delivery.',
                 'أوافق على هذا الإجمالي وسأدفع عند الاستلام.'
               )
@@ -279,7 +283,7 @@
             {{
               busy()
                 ? lang.pick('Placing order…', 'جارٍ تسجيل الطلب…')
-                : lang.pick('Place COD order', 'تأكيد الطلب بالدفع عند الاستلام')
+                : paymentMethod()==='prepaid' ? lang.pick('Reserve order and continue','حجز الطلب والمتابعة') : lang.pick('Place COD order', 'تأكيد الطلب بالدفع عند الاستلام')
             }}
           </button>
           @if (!canPlace() && !busy()) {

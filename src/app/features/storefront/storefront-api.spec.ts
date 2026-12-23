@@ -169,6 +169,7 @@ describe('live catalog-only preview', () => {
       api.session('test'),
       api.createOrder('test', body),
       api.track('test'),
+      api.startPayment('test'),
     ];
     for (const call of calls) {
       call.subscribe({
@@ -178,7 +179,7 @@ describe('live catalog-only preview', () => {
         },
       });
     }
-    expect(blocked).toBe(5);
+    expect(blocked).toBe(6);
     http.expectNone(() => true);
     api.catalog({ locale: 'ar' }).subscribe();
     http

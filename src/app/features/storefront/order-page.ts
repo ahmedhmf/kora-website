@@ -49,6 +49,24 @@ import { formatEgp } from './storefront-format';
                 }}
               </p>
             }
+            @if(order.paymentMethod==='prepaid'){
+              @if(order.paymentStatus==='paid'){
+                <p role="status">{{lang.pick('Payment verified by KORA World. Your order is confirmed.','تم التحقق من الدفع وتم تأكيد طلبك.')}}</p>
+              } @else if(order.paymentStatus==='refunded'){
+                <p role="status">{{lang.pick('Refund recorded by KORA World.','تم تسجيل رد المبلغ.')}}</p>
+              } @else if(order.paymentAttemptStatus==='review'){
+                <p class="notice" role="alert">{{lang.pick('Payment requires review. Do not pay again. Contact KORA with your order number.','الدفع يحتاج إلى مراجعة. لا تدفع مرة أخرى. تواصل مع كورا برقم الطلب.')}}</p>
+              } @else if(order.status==='expired'||order.status==='cancelled'){
+                <p class="notice">{{lang.pick('This order is no longer payable. If you have paid, contact KORA before placing a new order.','لا يمكن دفع هذا الطلب. إذا دفعت، تواصل مع كورا قبل طلب جديد.')}}</p>
+              } @else if(order.paymentAttemptStatus==='declined'){
+                <p class="notice">{{lang.pick('Payment was declined. Refresh status or contact KORA before trying again.','تم رفض الدفع. حدّث الحالة أو تواصل مع كورا قبل المحاولة مجدداً.')}}</p>
+              } @else if(order.paymentStartAvailable){
+                <p>{{lang.pick('Your order is reserved temporarily. Continue to the hosted test checkout.','تم حجز طلبك مؤقتاً. تابع الدفع التجريبي.')}}</p>
+                <button class="primary" [disabled]="session.busy() || session.coolingDown() || !session.storageAvailable()" (click)="session.startPayment()">{{lang.pick('Continue to Paymob test checkout','المتابعة إلى الدفع التجريبي')}}</button>
+              } @else {
+                <p role="status">{{lang.pick('Waiting for verified payment. Refresh the status. Do not pay again if you are unsure.','بانتظار التحقق من الدفع. حدّث الحالة ولا تدفع مرة أخرى إذا لم تكن متأكداً.')}}</p>
+              }
+            }
             <dl>
               <div>
                 <dt>{{ lang.pick('Payment method', 'طريقة الدفع') }}</dt>

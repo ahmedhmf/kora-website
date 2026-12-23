@@ -134,6 +134,7 @@ export interface TrackingResponse extends MoneyMetadata {
   paymentStatus: string;
   paymentAttemptStatus?: 'creating' | 'checkout_ready' | 'declined' | 'captured' | 'review' | null;
   paymentStartAvailable?: boolean;
+  confirmationEmailStatus?: 'queued'|'sending'|'sent'|'failed'|'review'|'cancelled'|null;
   subtotalMinor: number;
   shippingMinor: number;
   totalMinor: number;

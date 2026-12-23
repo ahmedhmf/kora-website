@@ -17,7 +17,7 @@ git push -q origin main
 sha="$(git rev-parse HEAD)"
 
 mkdir -p "$tmp/web"/{assets,ar,privacy-policy,legal-information}
-for f in index.html index.csr.html .htaccess ar/index.html privacy-policy/index.html legal-information/index.html sitemap.xml robots.txt 404.html contact.php subscribe.php turnstile-sitekey.php checkout-sitekey.php payment-return.php assets/test.txt; do
+for f in index.html index.csr.html .htaccess ar/index.html privacy-policy/index.html legal-information/index.html sitemap.xml robots.txt 404.html contact.php subscribe.php turnstile-sitekey.php checkout-sitekey.php payment-return.php track-order.html track-order.js assets/test.txt; do
   echo test > "$tmp/web/$f"
 done
 package() {

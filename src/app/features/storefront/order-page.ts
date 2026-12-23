@@ -157,6 +157,7 @@ import { formatEgp } from './storefront-format';
               <dt>{{ lang.pick('Subtotal', 'الإجمالي الفرعي') }}</dt>
               <dd>{{ money(order.subtotalMinor) }}</dd>
             </div>
+            @if(order.discountMinor){<div><dt>{{ lang.pick('Discount','الخصم') }}</dt><dd>−{{ money(order.discountMinor) }}</dd></div>}
             <div>
               <dt>{{ lang.pick('Delivery', 'الشحن') }}</dt>
               <dd>{{ money(order.shippingMinor) }}</dd>

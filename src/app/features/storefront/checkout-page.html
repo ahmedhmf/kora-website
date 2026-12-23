@@ -202,6 +202,16 @@
       </div>
       <aside class="panel summary">
         <h2>{{ lang.pick('Order summary', 'ملخص الطلب') }}</h2>
+        <div class="panel">
+          <label for="referral">{{ lang.pick('Referral / discount code', 'رمز الإحالة أو الخصم') }}</label>
+          <input id="referral" name="referral" maxlength="24" [disabled]="busy()" [ngModel]="referralText()" (ngModelChange)="referralText.set($event)" />
+          <button type="button" class="secondary" [disabled]="busy()||quoting()" (click)="applyReferral()">{{ lang.pick('Apply code','تطبيق الرمز') }}</button>
+          @if(affiliate()){<p>{{lang.pick('Selected code:','الرمز المحدد:')}} {{affiliate()}}</p>}
+          @if(affiliate()||referralText()){<button type="button" class="secondary" [disabled]="busy()" (click)="clearReferral()">{{ lang.pick('Remove code','إزالة الرمز') }}</button>}
+          @if(referralText().trim().toUpperCase() !== (affiliate() ?? '')){<p>{{lang.pick('Apply or remove the code before placing the order.','طبّق الرمز أو أزله قبل تسجيل الطلب.')}}</p>}
+          @if(referralError()){<p role="alert">{{lang.pick('Enter a valid code.','أدخل رمزاً صالحاً.')}}</p>}
+          @if(affiliate() && quoteError()){<p>{{lang.pick('If your referral code is unavailable, remove it and try again.','إذا كان الرمز غير متاح، أزله وحاول مرة أخرى.')}}</p>}
+        </div>
         @if (quoting()) {
           <p role="status">
             {{ lang.pick('Calculating prices and delivery…', 'جارٍ حساب الأسعار والشحن…') }}
@@ -222,6 +232,7 @@
               <dt>{{ lang.pick('Subtotal', 'الإجمالي الفرعي') }}</dt>
               <dd>{{ money(q.subtotalMinor) }}</dd>
             </div>
+            @if(q.discountMinor){<div><dt>{{lang.pick('Discount','الخصم')}}</dt><dd>−{{money(q.discountMinor)}}</dd></div>}
             <div>
               <dt>{{ lang.pick('Delivery', 'الشحن') }}</dt>
               <dd>{{ money(q.shippingMinor) }}</dd>

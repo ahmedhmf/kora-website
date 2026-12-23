@@ -82,6 +82,7 @@ export interface GovernoratesResponse {
   governorates: string[];
 }
 export interface QuoteRequest {
+  affiliateCode?: string;
   items: CartLine[];
   governorate: string;
   locale: StoreLocale;
@@ -94,6 +95,8 @@ export interface QuotedLine extends CartLine {
   lineTotalMinor: number;
 }
 export interface QuoteResponse extends MoneyMetadata {
+  affiliateCode?: string|null;
+  discountMinor?: number;
   country: 'EG';
   governorate: string;
   lines: QuotedLine[];
@@ -115,8 +118,10 @@ export interface CodOrderRequest extends Omit<QuoteRequest, 'items'> {
   shippingAddress: string;
   paymentMethod: 'cod';
   expectedShippingMinor: number;
+  expectedDiscountMinor?: number;
 }
 export interface TrackingResponse extends MoneyMetadata {
+  discountMinor?: number;
   orderNumber: string;
   status: string;
   paymentMethod: 'cod' | 'prepaid';

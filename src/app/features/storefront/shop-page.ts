@@ -25,6 +25,7 @@ import {
 import { StorefrontMedia } from './storefront-media';
 import { StorefrontSeo } from './storefront-seo';
 import { AnalyticsService, catalogItem } from '../../core/analytics/analytics.service';
+import { ReferralCode } from './referral-code';
 import { ProductComparison } from './product-comparison';
 
 @Component({
@@ -60,6 +61,8 @@ export class ShopPage {
   private readonly seenCursors = new Set<string>();
 
   constructor() {
+    const referral=inject(ReferralCode);
+    effect(()=>referral.capture(this.params()?.get('ref')??null));
     effect(() => {
       const locale = this.lang.locale();
       const category = this.category();

@@ -1,3 +1,4 @@
+import { ReferralCode } from './referral-code';
 import { AnalyticsService } from '../../core/analytics/analytics.service';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { DestroyRef, Injectable, computed, inject, PLATFORM_ID, signal } from '@angular/core';
@@ -34,6 +35,7 @@ export class CheckoutSession {
   private readonly api = inject(StorefrontApi);
   private readonly analytics = inject(AnalyticsService);
   private readonly cart = inject(StorefrontCart);
+  private readonly referral=inject(ReferralCode);
   private readonly doc = inject(DOCUMENT);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly pending = signal<Credential | null>(null);
@@ -100,7 +102,7 @@ export class CheckoutSession {
     this.tracking.set(credential);
     this.write(TRACKING_KEY, credential);
     // Only the pending submission may consume the cart; manual tracking never does.
-    if (consume) this.cart.consume(value.lines);
+    if (consume) {this.cart.consume(value.lines);this.referral.set(null);}
     this.remember(null);
     this.snapshot.set(value);
     this.issue.set(null);

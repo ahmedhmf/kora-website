@@ -190,13 +190,13 @@ export class AnalyticsService {
     this.send('checkout_issue', {checkout_stage: stage, error_code: reason});
   }
   lead(event: 'generate_lead' | 'newsletter_request'): void { this.send(event); }
-  purchase(order: { orderNumber: string; status: string; paymentMethod: string; paymentStatus: string; subtotalMinor: number; shippingMinor: number; lines: { productId: number; slug?: string; name: string; unitPriceMinor: number; quantity: number }[] }): void {
+  purchase(order: { orderNumber: string; status: string; paymentMethod: string; paymentStatus: string; subtotalMinor: number; discountMinor?: number; shippingMinor: number; lines: { productId: number; slug?: string; name: string; unitPriceMinor: number; quantity: number }[] }): void {
     if (!this.active() || !/^KORA-\d+$/.test(order.orderNumber) || this.purchases.has(order.orderNumber)) return;
     // COD is a placed, confirmed order, not settled revenue. Never count pending/failed prepaid orders.
     if (!['confirmed', 'fulfilled'].includes(order.status) || (order.paymentMethod !== 'cod' && order.paymentStatus !== 'paid')) return;
     this.purchases.add(order.orderNumber);
     this.send('purchase', {
-      transaction_id: order.orderNumber, currency: 'EGP', value: order.subtotalMinor / 100,
+      transaction_id: order.orderNumber, currency: 'EGP', value: (order.subtotalMinor - (order.discountMinor ?? 0)) / 100,
       shipping: order.shippingMinor / 100, payment_type: order.paymentMethod,
       items: order.lines.map(line => commerceItem(line.productId, line.name, line.unitPriceMinor, line.quantity, undefined, line.slug)),
     });

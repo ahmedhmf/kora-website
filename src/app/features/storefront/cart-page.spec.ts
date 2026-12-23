@@ -121,6 +121,30 @@ describe('cart page with public API revalidation', () => {
     http.expectNone(() => true);
   });
 
+  it('offers Egypt and active governorates as dropdowns with Arabic labels and unchanged quote keys', async () => {
+    cart.add(product(), 1, 1);
+    TestBed.inject(StorefrontLanguage).set('ar');
+    const harness = await RouterTestingHarness.create('/checkout');
+    http.expectOne('https://test.invalid/api/storefront/v1/checkout/governorates').flush({
+      country:'EG',governorates:['Cairo','Legacy zone'],regions:[
+        {value:'Cairo',nameEn:'Cairo',nameAr:'القاهرة'},
+        {value:'Giza',nameEn:'Giza',nameAr:'الجيزة'}
+      ],paymentMethods:['cod']
+    });
+    harness.detectChanges();
+    for(const req of http.match('/checkout-sitekey.php'))req.flush({}, {status:503,statusText:'Disabled'});
+    const root=harness.routeNativeElement!;
+    const country=root.querySelector<HTMLSelectElement>('select[name="country"]')!;
+    const regions=root.querySelector<HTMLSelectElement>('select[name="governorate"]')!;
+    expect(country.options[0].value).toBe('EG');
+    expect(country.options[0].textContent).toContain('مصر');
+    expect(Array.from(regions.options).map(o=>o.value).sort()).toEqual(['','Cairo','Legacy zone']);
+    expect(Array.from(regions.options).find(o=>o.value==='Cairo')?.textContent).toContain('القاهرة');
+    expect(Array.from(regions.options).find(o=>o.value==='Legacy zone')?.textContent).toContain('Legacy zone');
+    TestBed.inject(StorefrontLanguage).set('en');harness.detectChanges();
+    expect(Array.from(regions.options).find(o=>o.value==='Cairo')?.textContent).toContain('Cairo');
+  });
+
   it('cancels stale locale requests and renders Arabic with the same SKU and quantity', async () => {
     cart.add(product(), 2, 3);
     const harness = await RouterTestingHarness.create('/cart');

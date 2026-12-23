@@ -18,7 +18,7 @@ import {
   quoteFingerprint,
   quoteValid,
 } from './checkout-policy';
-import { PaymentMethod, QuoteRequest, QuoteResponse } from './storefront.models';
+import { PaymentMethod, QuoteRequest, QuoteResponse, ShippingRegionLabel } from './storefront.models';
 import { ReferralCode,normalizeReferral } from './referral-code';
 import { formatEgp } from './storefront-format';
 
@@ -40,6 +40,15 @@ export class CheckoutPage {
   private shippingMeasured = false;
   private paymentMeasured = false;
   readonly regions = signal<string[] | null>(null);
+  private readonly regionLabels=signal<ShippingRegionLabel[]>([]);
+  readonly regionOptions=computed(()=>{
+    const labels=(this.regions()??[]).map(value=>{
+      const metadata=this.regionLabels().find(r=>r?.value===value);
+      const label=this.lang.locale()==='ar'?metadata?.nameAr:metadata?.nameEn;
+      return {value,label:typeof label==='string'&&label.trim()&&label.length<=100?label:value};
+    });
+    return labels.map(r=>({...r,label:labels.filter(x=>x.label===r.label).length>1?r.label+' ('+r.value+')':r.label})).sort((a,b)=>a.label.localeCompare(b.label,this.lang.locale()));
+  });
   readonly prepaidAvailable=signal(false);
   readonly paymentMethod=signal<PaymentMethod>('cod');
   selectPayment(method:PaymentMethod){
@@ -123,6 +132,7 @@ export class CheckoutPage {
       const count = this.cart.count();
       if (!count || this.session.uncertain() || this.session.coolingDown()) return;
       this.regions.set(null);
+      this.regionLabels.set([]);
       this.regionError.set(null);
       const sub = this.api
         .governorates()
@@ -137,6 +147,7 @@ export class CheckoutPage {
                     (x) => typeof x === 'string' && x.length > 0 && x.length <= 100,
                   )
                 : [];
+            this.regionLabels.set(v.country==='EG'&&Array.isArray(v.regions)?v.regions:[]);
             this.regions.set([...new Set(values)]);
             if (!values.includes(this.governorate())) this.governorate.set('');
           },

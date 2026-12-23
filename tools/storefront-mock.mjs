@@ -197,7 +197,7 @@ createServer(async (req, res) => {
     if (!checkoutEnabled) return json(404, { message: 'Local checkout disabled' });
     try {
       if (url.pathname === checkout + '/governorates' && req.method === 'GET')
-        return json(200, { country: 'EG', governorates });
+        return json(200, { country: 'EG', governorates, regions: [{value:'Cairo',nameEn:'Cairo',nameAr:'القاهرة'},{value:'Giza',nameEn:'Giza',nameAr:'الجيزة'}] });
       if (url.pathname === checkout + '/quote' && req.method === 'POST')
         return json(200, makeQuote(await body(req)));
       if (url.pathname === checkout + '/session' && req.method === 'POST') {

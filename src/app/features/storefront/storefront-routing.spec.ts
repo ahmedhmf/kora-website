@@ -112,8 +112,8 @@ describe('lazy storefront routes', () => {
       http.expectOne(url+'/fixture?locale=en').flush({
         ...item,locale:'en',description:'Fixture',seoTitle:'',seoDescription:'',media:[{...item.image,primary:true}],
         variants:[
-          {productId:1,size:'5',color:'Red',availability:'in_stock',price:{currency:'EGP',minorUnitExponent:2,taxInclusive:true,amountMinor:10000}},
-          {productId:2,size:'5',color:'Blue',availability:'in_stock',price:{currency:'EGP',minorUnitExponent:2,taxInclusive:true,amountMinor:12000}},
+          {productId:1,size:'5',color:'Red',availability: 'in_stock', maxOrderQuantity: 20,price:{currency:'EGP',minorUnitExponent:2,taxInclusive:true,amountMinor:10000}},
+          {productId:2,size:'5',color:'Blue',availability: 'in_stock', maxOrderQuantity: 20,price:{currency:'EGP',minorUnitExponent:2,taxInclusive:true,amountMinor:12000}},
         ]
       } satisfies ProductDetail);
       harness.detectChanges();
@@ -210,7 +210,7 @@ describe('lazy storefront routes', () => {
       slug, market: 'EG', category:'football', featured:false, name: locale === 'en' ? slug : 'منتج ' + slug,
       shortDescription: '', description: '', seoTitle: '', seoDescription: '', locale,
       variants: [
-        {productId: 1, size:'5', color:'Red', availability:'in_stock', price:{currency:'EGP',minorUnitExponent:2,taxInclusive:true,amountMinor:100000}},
+        {productId: 1, size:'5', color:'Red', availability: 'in_stock', maxOrderQuantity: 20, price:{currency:'EGP',minorUnitExponent:2,taxInclusive:true,amountMinor:100000}},
         {productId: 2, size:'4', color:'Blue', availability:'out_of_stock', price:{currency:'EGP',minorUnitExponent:2,taxInclusive:true,amountMinor:120000}},
       ],
       media: [{...item.image, primary:true}],
@@ -273,14 +273,14 @@ describe('lazy storefront routes', () => {
           size: '5',
           color: 'Red',
           price: { amountMinor: 123450, currency: 'EGP', minorUnitExponent: 2, taxInclusive: true },
-          availability: 'in_stock',
+          availability: 'in_stock', maxOrderQuantity: 20,
         },
         {
           productId: 2,
           size: '5',
           color: 'Black',
           price: { amountMinor: 150000, currency: 'EGP', minorUnitExponent: 2, taxInclusive: true },
-          availability: 'in_stock',
+          availability: 'in_stock', maxOrderQuantity: 2,
         },
         {
           productId: 3,
@@ -353,6 +353,7 @@ describe('lazy storefront routes', () => {
     harness.detectChanges();
     expect(root.querySelector('output')?.textContent?.trim()).toBe('2');
     expect(root.querySelector('.subtotal')?.textContent).toContain('3,000.00');
+    expect(root.querySelector<HTMLButtonElement>('button[aria-label="Increase quantity"]')?.disabled).toBe(true);
     expect(root.querySelector('.add-cart')?.textContent).toContain('Add to cart');
     expect(root.querySelector('.crumbs a')?.getAttribute('href')).toBe(
       '/shop?category=football&featured=true',
@@ -381,6 +382,7 @@ describe('lazy storefront routes', () => {
       { slug: 'fixture', productId: 2, quantity: 2 },
     ]);
     expect(root.querySelector('.cart-count')?.textContent?.trim()).toBe('٢');
+    expect(root.querySelector<HTMLButtonElement>('.add-cart')?.disabled).toBe(true);
     await harness.navigateByUrl('/cart');
     http.expectOne(url + '/fixture?locale=ar').flush({ ...product, locale: 'ar', name: 'منتج' });
     harness.detectChanges();
@@ -438,7 +440,7 @@ describe('lazy storefront routes', () => {
     const product: ProductDetail = {
       slug: item.slug, market: 'EG', category: 'football', featured: false, name: 'منتج',
       shortDescription: 'منتج', description: 'تفاصيل', locale: 'ar', seoTitle: '', seoDescription: '',
-      variants: [{ productId: 1, size: null, color: null, price: { amountMinor: 149900, currency: 'EGP', minorUnitExponent: 2, taxInclusive: true }, availability: 'in_stock' }],
+      variants: [{ productId: 1, size: null, color: null, price: { amountMinor: 149900, currency: 'EGP', minorUnitExponent: 2, taxInclusive: true }, availability: 'in_stock', maxOrderQuantity: 20 }],
       media: [{ ...item.image, primary: true }],
     };
     http.expectOne(url + '/fixture?locale=ar').flush(product);
@@ -469,7 +471,7 @@ describe('lazy storefront routes', () => {
       ...item, locale:'en', description:'Product',seoTitle:'',seoDescription:'',
       media:[{...item.image,primary:true}],
       variants:[
-        {productId:1,size:'5',color:null,price:{...price,amountMinor:10000},availability:'in_stock'},
+        {productId:1,size:'5',color:null,price:{...price,amountMinor:10000},availability: 'in_stock', maxOrderQuantity: 20},
         {productId:2,size:'4',color:null,price:{...price,amountMinor:25000},availability:'out_of_stock'}
       ]
     } satisfies ProductDetail);

@@ -31,6 +31,8 @@ export interface ProductVariant {
   color: string | null;
   price: RetailPrice;
   availability: Availability;
+  /** Advisory currently purchasable quantity, capped by the guest order limit. */
+  maxOrderQuantity?: number;
 }
 export interface Listing {
   slug: string;

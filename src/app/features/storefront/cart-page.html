@@ -117,7 +117,7 @@
                   <output aria-live="polite">{{ number(view.line.quantity) }}</output>
                   <button
                     type="button"
-                    [disabled]="view.status !== 'ready' || cart.count() >= maxItems"
+                    [disabled]="!canIncrease(view)"
                     [attr.aria-label]="lang.pick('Increase quantity', 'زيادة الكمية')"
                     (click)="change(view, 1)"
                   >

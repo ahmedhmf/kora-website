@@ -191,14 +191,14 @@
           >
             {{
               available()
-                ? lang.pick('Add to cart', 'أضف إلى السلة')
+                ? (stockCapacity() === 0 ? lang.pick('Stock limit reached', 'تم بلوغ الكمية المتاحة') : lang.pick('Add to cart', 'أضف إلى السلة'))
                 : lang.pick('Out of stock', 'غير متوفر')
             }}
           </button>
           @if (available() && quantity() > capacity()) {
             <p class="cart-hint" role="status">
               {{
-                lang.pick(
+                quantity() > stockCapacity() ? lang.pick('No additional stock available for this quantity. Check your cart or reduce the quantity.', 'لا تتوفر كمية إضافية لهذا الخيار. راجع السلة أو قلّل الكمية.') : lang.pick(
                   'Cart limit reached. Up to 20 items across 10 different variants.',
                   'تم بلوغ الحد المسموح به للسلة: 20 قطعة من 10 خيارات مختلفة.'
                 )

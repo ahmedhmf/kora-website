@@ -1,7 +1,7 @@
 import { AnalyticsService, commerceItem } from '../../core/analytics/analytics.service';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, firstValueFrom, of, switchMap, timer, timeout } from 'rxjs';
 import { StorefrontApi, StoreError, storeError } from './storefront-api';
 import { StorefrontCart } from './storefront-cart';
@@ -19,6 +19,7 @@ import {
   quoteValid,
 } from './checkout-policy';
 import { QuoteRequest, QuoteResponse } from './storefront.models';
+import { ReferralCode,normalizeReferral } from './referral-code';
 import { formatEgp } from './storefront-format';
 
 @Component({
@@ -58,10 +59,23 @@ export class CheckoutPage {
   readonly attempted = signal(false);
   private readonly refreshKey = signal(0);
   private readonly regionReload = signal(0);
+  private readonly referral=inject(ReferralCode);
+  private readonly route=inject(ActivatedRoute);
+  readonly affiliate=signal<string|null>(this.referral.read());
+  readonly referralText=signal(this.affiliate()??'');
+  readonly referralError=signal(false);
+  applyReferral(){
+    const code=normalizeReferral(this.referralText());
+    if(!code){this.referralError.set(true);return;}
+    this.referralError.set(false);this.referral.set(code);this.affiliate.set(code);
+    this.referralText.set(code);this.refresh();
+  }
+  clearReferral(){this.referral.set(null);this.affiliate.set(null);this.referralText.set('');this.referralError.set(false);this.refresh();}
   readonly request = computed<QuoteRequest>(() => ({
     items: this.cart.quoteItems(),
     governorate: this.governorate(),
     locale: this.lang.locale(),
+    ...(this.affiliate()?{affiliateCode:this.affiliate()!}:{}),
   }));
   readonly enabled = computed(() => !!this.regions()?.length);
   readonly busy = computed(() => this.submitting() || this.session.busy());
@@ -73,10 +87,13 @@ export class CheckoutPage {
       !this.quoting() &&
       !!this.quote() &&
       this.accepted() &&
+      this.referralText().trim().toUpperCase() === (this.affiliate()??'') &&
       !!this.challenge() &&
       contactValid(this.contact()),
   );
   constructor() {
+    const incoming=normalizeReferral(this.route.snapshot.queryParamMap.get('ref'));
+    if(incoming){this.referral.capture(incoming);this.affiliate.set(incoming);this.referralText.set(incoming);}
     effect(() => {
       const lines = this.cart.lines();
       if (!this.analytics.active() || this.checkoutMeasured || this.session.uncertain() || !lines.length || lines.some(line => !line.snapshot)) return;
@@ -183,8 +200,8 @@ export class CheckoutPage {
   errorMessage(error: StoreError | null): string {
     if (error === 'conflict')
       return this.lang.pick(
-        'An item, price or shipping rate changed, or an active order already exists for this phone. Review your cart and quote before trying again.',
-        'تغيّر توفر منتج أو سعره أو تكاليف الشحن، أو يوجد طلب نشط لهذا الهاتف. راجع السلة والأسعار قبل المحاولة مجدداً.',
+        'An item, price, referral code or shipping rate changed, or an active order already exists for this phone. Review your cart and quote before trying again.',
+        'تغيّر توفر منتج أو سعره أو رمز الخصم أو تكاليف الشحن، أو يوجد طلب نشط لهذا الهاتف. راجع السلة والأسعار قبل المحاولة مجدداً.',
       );
     if (error === 'rate-limited')
       return this.lang.pick(
@@ -226,7 +243,7 @@ export class CheckoutPage {
       if (
         checkoutKey(request.items) !== checkoutKey(this.request().items) ||
         request.governorate !== this.governorate() ||
-        request.locale !== this.lang.locale()
+        request.locale !== this.lang.locale() || request.affiliateCode !== this.request().affiliateCode
       ) {
         this.accepted.set(false);
         this.refresh();

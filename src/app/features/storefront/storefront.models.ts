@@ -77,9 +77,11 @@ export interface CartLine {
   productId: number;
   quantity: number;
 }
+export interface ShippingRegionLabel { value:string; nameEn:string; nameAr:string; }
 export interface GovernoratesResponse {
   country: 'EG';
   governorates: string[];
+  regions?: ShippingRegionLabel[];
   paymentMethods?: PaymentMethod[];
 }
 export interface QuoteRequest {

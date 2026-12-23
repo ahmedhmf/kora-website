@@ -134,19 +134,21 @@
           <div class="fields">
             <label
               >{{ lang.pick('Country', 'الدولة')
-              }}<input disabled [value]="lang.pick('Egypt', 'مصر')"
-            /></label>
+              }}<select name="country" autocomplete="country" required>
+                <option value="EG">{{ lang.pick('Egypt', 'مصر') }}</option>
+              </select></label>
             <label
               >{{ lang.pick('Governorate', 'المحافظة')
               }}<select
                 name="governorate"
+                autocomplete="address-level1"
                 required
                 [ngModel]="governorate()"
                 (ngModelChange)="governorate.set($event)"
               >
                 <option value="">{{ lang.pick('Select governorate', 'اختر المحافظة') }}</option>
-                @for (region of regions(); track region) {
-                  <option [value]="region">{{ region }}</option>
+                @for (region of regionOptions(); track region.value) {
+                  <option [value]="region.value">{{ region.label }}</option>
                 }
               </select></label
             >

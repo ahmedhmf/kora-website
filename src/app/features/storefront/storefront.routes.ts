@@ -33,6 +33,10 @@ export const storefrontRoutes: Routes = [
         loadComponent: () => import('./checkout-page').then((m) => m.CheckoutPage),
       },
       {
+        path: 'recover-cart',
+        loadComponent: () => import('./cart-recovery-page').then(m=>m.CartRecoveryPage),
+      },
+      {
         path: 'order',
         loadComponent: () => import('./order-page').then((m) => m.OrderPage),
       },

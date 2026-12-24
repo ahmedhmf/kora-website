@@ -22,7 +22,7 @@ trap cleanup EXIT
 mkdir -p "$source_dir"
 unzip -q "$archive" -d "$source_dir"
 
-for path in index.html index.csr.html .htaccess ar/index.html privacy-policy/index.html legal-information/index.html sitemap.xml robots.txt 404.html contact.php subscribe.php turnstile-sitekey.php checkout-sitekey.php payment-return.php track-order.html track-order.js; do
+for path in index.html index.csr.html .htaccess ar/index.html privacy-policy/index.html legal-information/index.html sitemap.xml robots.txt 404.html contact.php subscribe.php turnstile-sitekey.php checkout-sitekey.php payment-return.php track-order.html track-order.js recover-cart.html recover-cart.js; do
   test -f "$source_dir/$path"
 done
 test -d "$source_dir/assets"

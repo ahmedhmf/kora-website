@@ -356,5 +356,8 @@
         }
       </aside>
     </form>
+    @if (cartRecoveryAvailable() && !busy() && !session.uncertain()) {
+      <app-cart-reminder-panel [initialEmail]="contact().customerEmail || ''" />
+    }
   }
 </section>

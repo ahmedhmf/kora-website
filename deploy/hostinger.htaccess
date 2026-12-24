@@ -35,10 +35,10 @@ RewriteRule ^((?:ar/)?shop(?:/[a-z0-9]+(?:-[a-z0-9]+)*(?:/variant/[1-9][0-9]{0,9
 RewriteRule ^(?:ar/)?shop/[a-z0-9]+(?:-[a-z0-9]+)*(?:/variant/[1-9][0-9]{0,9})?$ storefront-fallback.php [L]
 
 # Preserve the non-indexable client-rendered transaction routes.
-RewriteRule ^(cart|checkout|order)/?$ - [E=KORA_PRIVATE:1]
+RewriteRule ^(cart|checkout|order|recover-cart)/?$ - [E=KORA_PRIVATE:1]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^(cart|checkout|order)/?$ index.csr.html [L]
+RewriteRule ^(cart|checkout|order|recover-cart)/?$ index.csr.html [L]
 
 # Missing pages and assets must not return the prerendered homepage.
 RewriteCond %{REQUEST_FILENAME} !-f
@@ -60,11 +60,11 @@ RewriteRule ^ - [R=404,L]
   <FilesMatch "\.html$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
-  <Files "track-order.html">
+  <FilesMatch "^(track-order|recover-cart)\.html$">
     Header always set Cache-Control "no-store"
     Header always set X-Robots-Tag "noindex, nofollow"
     Header always set Referrer-Policy "no-referrer"
-  </Files>
+  </FilesMatch>
 </IfModule>
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/xml text/xml image/svg+xml

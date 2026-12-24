@@ -30,6 +30,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'cart', renderMode: RenderMode.Client },
   { path: 'checkout', renderMode: RenderMode.Client },
   { path: 'order', renderMode: RenderMode.Client },
+  { path: 'recover-cart', renderMode: RenderMode.Client },
   // Node SSR environments return a real 404 for unmatched application routes.
   // Static Hostinger hosting handles these via its ErrorDocument instead.
   { path: '**', renderMode: RenderMode.Server, status: 404 },

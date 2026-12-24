@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
 import {
+  CartLine,
   CatalogPage,
   CatalogQuery,
   ProductDetail,
@@ -99,6 +100,19 @@ export class StorefrontApi {
   governorates(): Observable<GovernoratesResponse> {
     if (this.catalogOnly) return this.checkoutDisabled();
     return this.http.get<GovernoratesResponse>(this.checkoutUrl + '/governorates', this.options);
+  }
+
+  saveCartReminder(request: {items: CartLine[]; email: string; locale: StoreLocale; consent: true; turnstileToken: string}) {
+    if (this.catalogOnly) return this.checkoutDisabled();
+    return this.http.post<{accepted: boolean; manageToken: string}>(this.checkoutUrl + '/cart-reminder', request, this.options);
+  }
+  recoverCart(token: string) {
+    if (this.catalogOnly) return this.checkoutDisabled();
+    return this.http.get<{items: CartLine[]; locale: StoreLocale}>(this.checkoutUrl + '/cart-reminder', {...this.options, headers:{Authorization:'Bearer '+token}});
+  }
+  stopCartReminder(token: string) {
+    if (this.catalogOnly) return this.checkoutDisabled();
+    return this.http.post<{accepted: boolean}>(this.checkoutUrl + '/cart-reminder/stop', {}, {...this.options, headers:{Authorization:'Bearer '+token}});
   }
 
   quote(request: QuoteRequest): Observable<QuoteResponse> {

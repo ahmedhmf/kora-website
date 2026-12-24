@@ -1,3 +1,4 @@
+import {deliveryEstimate} from './delivery-estimate';
 import { Component, effect, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CheckoutSession } from './checkout-session';
@@ -110,6 +111,13 @@ import { formatEgp } from './storefront-format';
                   }}
                 </dd>
               </div>
+              @if (deliveryEstimate(order.estimatedDelivery); as eta) {
+                <div>
+                  <dt>{{ lang.pick('Estimated delivery', 'موعد التوصيل المتوقع') }}</dt>
+                  <dd>{{ eta }}</dd>
+                  <small>{{ lang.pick('Estimate, not a guarantee', 'موعد تقديري غير مضمون') }}</small>
+                </div>
+              }
               @if (order.courier) {
                 <div>
                   <dt>{{ lang.pick('Courier', 'شركة الشحن') }}</dt>
@@ -248,6 +256,8 @@ import { formatEgp } from './storefront-format';
   </section>`,
 })
 export class OrderPage {
+  deliveryEstimate(value?:string|null):string|null {return deliveryEstimate(value,this.lang.locale());}
+
   readonly session = inject(CheckoutSession);
   readonly lang = inject(StorefrontLanguage);
   private readonly seo = inject(StorefrontSeo);

@@ -62,7 +62,13 @@ export function quoteValid(q: QuoteResponse, request: QuoteRequest): boolean {
     q.subtotalMinor === q.lines.reduce((sum, l) => sum + l.lineTotalMinor, 0) &&
     amount(q.discountMinor ?? 0) && (q.discountMinor ?? 0) < q.subtotalMinor &&
     (q.affiliateCode ?? null) === (request.affiliateCode ?? null) &&
-    (!request.affiliateCode ? (q.discountMinor ?? 0) === 0 : q.discountMinor !== undefined) &&
+    (request.promotionMode
+      ? (!request.affiliateCode && (q.promotion === null
+        ? !request.promotionCode && (q.discountMinor??0)===0
+        : !!q.promotion && /^\d{1,10}:\d{1,10}$/.test(q.promotion.key) &&
+          q.promotion.code===(request.promotionCode??null) && amount(q.promotion.shippingDiscountMinor) &&
+          ((q.discountMinor??0)>0 || q.promotion.shippingDiscountMinor>0)))
+      : !q.promotion && (!request.affiliateCode ? (q.discountMinor ?? 0) === 0 : q.discountMinor !== undefined)) &&
     q.totalMinor === q.subtotalMinor - (q.discountMinor ?? 0) + q.shippingMinor
   );
 }
@@ -71,6 +77,7 @@ export function quoteFingerprint(q: QuoteResponse): string {
     q.governorate,
     q.shippingMinor,
     q.affiliateCode ?? null,
+    q.promotion ?? null,
     q.discountMinor ?? 0,
     q.totalMinor,
     [...q.lines]
@@ -90,7 +97,8 @@ export function orderBody(q: QuoteResponse, request: QuoteRequest, c: Contact, m
     locale: request.locale,
     paymentMethod: method,
     expectedShippingMinor: q.shippingMinor,
-    ...(request.affiliateCode ? {affiliateCode: request.affiliateCode, expectedDiscountMinor:q.discountMinor ?? 0} : {}),
+    ...(request.affiliateCode ? {affiliateCode: request.affiliateCode, expectedDiscountMinor:q.discountMinor ?? 0} :
+    request.promotionMode ? {promotionMode:true as const,...(request.promotionCode?{promotionCode:request.promotionCode}:{}),expectedPromotionKey:q.promotion?.key??null,expectedDiscountMinor:q.discountMinor??0} : {}),
     customerName: c.customerName.trim(),
     customerPhone: '+20' + normalPhone(c.customerPhone).slice(1),
     ...(c.customerEmail.trim() ? { customerEmail: c.customerEmail.trim() } : {}),

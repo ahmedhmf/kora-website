@@ -3,12 +3,13 @@ import { RouterLink } from '@angular/router';
 import { CheckoutSession } from './checkout-session';
 import { StorefrontLanguage } from './storefront-language';
 import { StorefrontSeo } from './storefront-seo';
+import { orderTimeline } from './order-timeline';
 import { formatEgp } from './storefront-format';
 
 @Component({
   selector: 'app-order-page',
   imports: [RouterLink],
-  styleUrl: './checkout-page.scss',
+  styleUrls: ['./checkout-page.scss','./order-page.scss'],
   template: ` <section class="checkout">
     <header class="heading">
       <h1>{{ lang.pick('Order tracking', 'تتبع الطلب') }}</h1>
@@ -34,7 +35,7 @@ import { formatEgp } from './storefront-format';
           <div class="panel">
             <p>{{ lang.pick('Order number', 'رقم الطلب') }}</p>
             <h2 dir="ltr">{{ order.orderNumber }}</h2>
-            <h2>{{ status(order.status) }}</h2>
+            <h2>{{ status(order.shipmentStatus && order.shipmentStatus !== 'cancelled' ? order.shipmentStatus : order.status) }}</h2>
             @if (
               order.status === 'confirmed' &&
               order.paymentMethod === 'cod' &&
@@ -66,6 +67,23 @@ import { formatEgp } from './storefront-format';
               } @else {
                 <p role="status">{{lang.pick('Waiting for verified payment. Refresh the status. Do not pay again if you are unsure.','بانتظار التحقق من الدفع. حدّث الحالة ولا تدفع مرة أخرى إذا لم تكن متأكداً.')}}</p>
               }
+            }
+            @if(timeline(order); as steps){
+              <section class="tracking-progress" aria-labelledby="tracking-progress-title">
+                <h3 id="tracking-progress-title">{{lang.pick('Delivery progress','مراحل التوصيل')}}</h3>
+                <ol class="timeline">
+                  @for(step of steps;track step.key){
+                    <li [class.done]="step.state==='complete'" [class.current]="step.state==='current'" [class.exception]="step.state==='exception'" [attr.aria-current]="step.state==='current'||step.state==='exception'?'step':null">
+                      <span class="timeline-marker" aria-hidden="true">{{step.state==='complete'?'✓':step.state==='exception'?'!':'●'}}</span>
+                      <div><strong>{{status(step.key)}}</strong>
+                        @if(step.date){<time [attr.datetime]="step.date">{{date(step.date)}}</time>}
+                        @if(step.state==='current'){<small>{{lang.pick('Current status','الحالة الحالية')}}</small>}
+                        @if(step.state==='pending'){<small>{{lang.pick('Pending','قيد الانتظار')}}</small>}
+                      </div>
+                    </li>
+                  }
+                </ol>
+              </section>
             }
             <dl>
               <div>
@@ -233,6 +251,7 @@ export class OrderPage {
   readonly session = inject(CheckoutSession);
   readonly lang = inject(StorefrontLanguage);
   private readonly seo = inject(StorefrontSeo);
+  readonly timeline = orderTimeline;
   confirmForget = false;
   constructor() {
     effect(() =>
@@ -263,7 +282,8 @@ export class OrderPage {
       paid: ['Paid', 'تم الدفع'],
       refunded: ['Refunded', 'تم رد المبلغ'],
       packed: ['Packed', 'تم التجهيز'],
-      dispatched: ['Dispatched', 'تم الشحن'],
+      dispatched: ['Shipped', 'تم الشحن'],
+      out_for_delivery: ['Out for delivery', 'الطلب في طريقه إليك'],
       delivered: ['Delivered', 'تم التسليم'],
       failed: ['Delivery failed', 'تعذر التسليم'],
       returned: ['Returned', 'تم الإرجاع'],

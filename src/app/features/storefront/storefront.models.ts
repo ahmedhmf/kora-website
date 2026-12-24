@@ -147,6 +147,7 @@ export interface TrackingResponse extends MoneyMetadata {
   reservationExpiresAt: string | null;
   trackingExpiresAt: string;
   shipmentStatus: string | null;
+  estimatedDelivery?: string | null;
   shipmentMilestones?: {packedAt:string|null;dispatchedAt:string|null;outForDeliveryAt:string|null;deliveredAt:string|null;returnedAt:string|null};
   courier: string | null;
   trackingNumber: string | null;

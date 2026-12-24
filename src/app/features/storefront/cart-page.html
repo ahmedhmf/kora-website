@@ -233,6 +233,9 @@
             )
           }}
         </p>
+        @if (checkoutReady() && eligible() && cartRecoveryAvailable() && !checkout.uncertain()) {
+          <app-cart-reminder-panel />
+        }
         @if (checkout.uncertain()) {
           <a class="primary" routerLink="/checkout">{{
             lang.pick('Recover previous order', 'استعادة الطلب السابق')

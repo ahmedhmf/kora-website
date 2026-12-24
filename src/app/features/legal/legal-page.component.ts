@@ -24,7 +24,7 @@ const privacySections: LegalSection[] = [
   {
     heading: 'Why we use your information',
     paragraphs: [
-      'We use contact details to answer enquiries and communicate about requests you send us. We use email addresses for marketing only when you actively opt in to the newsletter.',
+      'We use contact details to answer enquiries and communicate about requests you send us. We use email addresses for marketing only when you actively opt in to the newsletter or explicitly request a cart reminder.',
       'We use security-related technical information to keep the site available, prevent abuse, and verify that form submissions are legitimate. We do not use the contact form as an automatic newsletter signup.',
     ],
   },
@@ -36,16 +36,23 @@ const privacySections: LegalSection[] = [
     ],
   },
   {
+    heading: 'Optional saved-cart reminders',
+    paragraphs: [
+      'If you explicitly request a reminder, we process your email address, cart item identifiers, language, consent time and delivery status to send one requested email through Brevo approximately two hours later. We do not add you to the newsletter or reserve stock. The private link expires after seven days.',
+      'We cancel pending reminders when a matching order is placed or you opt out. You can stop future reminders from your cart or the link in the email. We remove the stored email address and cart contents when no longer needed, at the latest after seven days, keep consent and delivery records for up to 90 days, and keep a keyed, pseudonymous email identifier to honour opt-outs.',
+    ],
+  },
+  {
     heading: 'Service providers and international processing',
     paragraphs: [
-      'Website hosting is provided through Hostinger. Cloudflare Turnstile helps detect automated submissions. Brevo processes newsletter subscription details and related email-delivery information. The Chakra Petch font is served directly from our website.',
+      'Website hosting is provided through Hostinger. Cloudflare Turnstile helps detect automated submissions. Brevo processes newsletter subscription details, requested cart reminders and related email-delivery information. The Chakra Petch font is served directly from our website.',
       'These providers may handle data in countries outside Egypt. Their applicable processing terms, safeguards, and locations should be considered as part of KORA’s privacy compliance review.',
     ],
   },
   {
     heading: 'Cookies and similar technologies',
     paragraphs: [
-      'Essential storage supports security, shopping cart and order tracking. Where optional Google Analytics 4 is enabled, it is loaded only after you choose Allow analytics. We use it to measure page visits, product interactions, checkout, confirmed orders and successful contact or newsletter requests. Analytics may use cookies, device and browser information, approximate location and a pseudonymous identifier. We do not intentionally send contact details, payment details, order-access tokens or form contents to analytics.',
+      'Essential storage supports security, shopping cart, saved-cart reminder credentials and order tracking. Where optional Google Analytics 4 is enabled, it is loaded only after you choose Allow analytics. We use it to measure page visits, product interactions, checkout, confirmed orders and successful contact or newsletter requests. Analytics may use cookies, device and browser information, approximate location and a pseudonymous identifier. We do not intentionally send contact details, payment details, order-access tokens or form contents to analytics.',
       'Analytics is optional and is not required for shopping or contacting us. You can decline or change your choice with the Analytics settings control. Google processes analytics information; see https://policies.google.com/privacy. Advertising signals and personalization are disabled in our website integration. International processing and retention settings should be reviewed before activation.',
     ],
   },

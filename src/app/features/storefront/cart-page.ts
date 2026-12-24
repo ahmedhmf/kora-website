@@ -22,11 +22,12 @@ import { formatEgp } from './storefront-format';
 import { StorefrontLanguage } from './storefront-language';
 import { StorefrontMedia } from './storefront-media';
 import { CheckoutSession } from './checkout-session';
+import { CartReminderPanel } from './cart-reminder';
 import { StorefrontSeo } from './storefront-seo';
 
 @Component({
   selector: 'app-cart-page',
-  imports: [RouterLink, StorefrontMedia],
+  imports: [RouterLink, StorefrontMedia, CartReminderPanel],
   templateUrl: './cart-page.html',
   styleUrl: './cart-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,6 +68,7 @@ export class CartPage {
 
   protected readonly checkout = inject(CheckoutSession);
   protected readonly checkoutReady = signal(false);
+  protected readonly cartRecoveryAvailable = signal(false);
   protected readonly eligible = computed(
     () =>
       this.cart.count() > 0 && !this.needsAttention() && !this.changed() && !this.exceedsAmount(),
@@ -80,6 +82,7 @@ export class CartPage {
     });
     effect((onCleanup) => {
       this.reload();
+      this.cartRecoveryAvailable.set(false);
       if (!this.eligible() || this.checkout.uncertain()) {
         this.checkoutReady.set(false);
         return;
@@ -89,10 +92,12 @@ export class CartPage {
         .governorates()
         .pipe(timeout(12000))
         .subscribe({
-          next: (v) =>
+          next: (v) => {
+            this.cartRecoveryAvailable.set(v.cartRecoveryAvailable === true);
             this.checkoutReady.set(
               v.country === 'EG' && Array.isArray(v.governorates) && v.governorates.length > 0,
-            ),
+            );
+          },
           error: () => this.checkoutReady.set(false),
         });
       onCleanup(() => sub.unsubscribe());

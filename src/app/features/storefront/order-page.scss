@@ -1,0 +1,22 @@
+.tracking-progress {
+  border-block: 1px solid #e4e9ed;
+  padding-block: 20px;
+  margin-block: 20px;
+}
+.tracking-progress h3 { font-size: 1.05rem; font-weight: 700; margin: 0 0 18px; }
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { display: grid; grid-template-columns: 30px minmax(0,1fr); gap: 12px; position: relative; min-height: 60px; padding-block-end: 14px; color: #486075; }
+.timeline li:last-child { min-height: 0; padding-block-end: 0; }
+.timeline li:not(:last-child)::after { content: ''; position: absolute; inset-inline-start: 14px; inset-block-start: 30px; inset-block-end: 0; border-inline-start: 2px solid #dce4e9; }
+.timeline li.done::after { border-color: #102334; }
+.timeline-marker { display: grid; place-items: center; width: 30px; height: 30px; box-sizing: border-box; border: 2px solid #c0cdd6; color: #607789; font-size: .75rem; background: white; border-radius: 50%; }
+.timeline .done .timeline-marker { color: white; border-color: #102334; background: #102334; font-size: 1rem; }
+.timeline .current .timeline-marker { color: #d90006; border-color: #d90006; box-shadow: inset 0 0 0 3px white; }
+.timeline .current, .timeline .done { color: #102334; }
+.timeline .exception { color: #8b161b; }
+.timeline .exception .timeline-marker { border-color: #a32129; color: #a32129; font-size: 1rem; }
+.timeline strong, .timeline small, .timeline time { display: block; overflow-wrap: anywhere; }
+.timeline strong { font-size: .95rem; line-height: 1.5; }
+.timeline time, .timeline small { font-size: .8rem; color: #486075; }
+.timeline .current small { color: #a80a10; font-weight: 600; }
+dd { white-space: normal; overflow-wrap: anywhere; text-align: end; }

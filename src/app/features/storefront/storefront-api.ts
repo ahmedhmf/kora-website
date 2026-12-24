@@ -12,6 +12,7 @@ import {
   SessionResponse,
   GuestOrderRequest,
   TrackingResponse,
+  ReturnRequest, ReturnStatus,
 } from './storefront.models';
 import { STOREFRONT_PRERENDER, snapshotPage, snapshotProduct } from './storefront-prerender';
 import { storefrontConfig } from './storefront.config';
@@ -138,6 +139,9 @@ export class StorefrontApi {
     });
   }
 
+  returns(token:string){if(this.catalogOnly)return this.checkoutDisabled();return this.http.get<ReturnStatus>(this.checkoutUrl+'/returns',{...this.options,headers:{Authorization:'Bearer '+token}});}
+  requestReturn(token:string,body:ReturnRequest){if(this.catalogOnly)return this.checkoutDisabled();return this.http.post<{id:string}>(this.checkoutUrl+'/returns',body,{...this.options,headers:{Authorization:'Bearer '+token}});}
+  returnPhoto(token:string,id:string,file:File){if(this.catalogOnly)return this.checkoutDisabled();const body=new FormData();body.append('file',file);return this.http.post<{id:string}>(this.checkoutUrl+'/returns/'+encodeURIComponent(id)+'/photos',body,{...this.options,headers:{Authorization:'Bearer '+token}});}
   private checkoutDisabled(): Observable<never> {
     return throwError(
       () =>

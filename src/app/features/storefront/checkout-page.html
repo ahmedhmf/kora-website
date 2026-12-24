@@ -209,7 +209,7 @@
       <aside class="panel summary">
         <h2>{{ lang.pick('Order summary', 'ملخص الطلب') }}</h2>
         <div class="panel">
-          <label for="referral">{{ lang.pick('Referral / discount code', 'رمز الإحالة أو الخصم') }}</label>
+          <label for="referral">{{ lang.pick('Influencer referral code', 'رمز إحالة المؤثر') }}</label>
           <input id="referral" name="referral" maxlength="24" [disabled]="busy()" [ngModel]="referralText()" (ngModelChange)="referralText.set($event)" />
           <button type="button" class="secondary" [disabled]="busy()||quoting()" (click)="applyReferral()">{{ lang.pick('Apply code','تطبيق الرمز') }}</button>
           @if(affiliate()){<p>{{lang.pick('Selected code:','الرمز المحدد:')}} {{affiliate()}}</p>}
@@ -218,6 +218,17 @@
           @if(referralError()){<p role="alert">{{lang.pick('Enter a valid code.','أدخل رمزاً صالحاً.')}}</p>}
           @if(affiliate() && quoteError()){<p>{{lang.pick('If your referral code is unavailable, remove it and try again.','إذا كان الرمز غير متاح، أزله وحاول مرة أخرى.')}}</p>}
         </div>
+        @if(promotionsAvailable()){
+          <div class="panel">
+            <label for="promotion">{{lang.pick('Promotion code','رمز العرض')}}</label>
+            <input id="promotion" name="promotion" maxlength="24" [disabled]="busy()" [ngModel]="promotionText()" (ngModelChange)="promotionText.set($event)" />
+            <button type="button" class="secondary" [disabled]="busy()||quoting()" (click)="applyPromotion()">{{lang.pick('Apply code','تطبيق الرمز')}}</button>
+            @if(promotion()||promotionText()){<button type="button" class="secondary" [disabled]="busy()" (click)="clearPromotion()">{{lang.pick('Remove code','إزالة الرمز')}}</button>}
+            @if(promotionError()){<p role="alert">{{lang.pick('Enter a valid code.','أدخل رمزاً صالحاً.')}}</p>}
+            @if(promotion()&&quoteError()){<p>{{lang.pick('This code may be unavailable. Remove it or review your order.','قد يكون الرمز غير متاح. أزله أو راجع الطلب.')}}</p>}
+            <small>{{lang.pick('One code per order. Eligible automatic offers appear at checkout when no code is selected.','رمز واحد لكل طلب. تظهر العروض التلقائية المؤهلة عند عدم اختيار رمز.')}}</small>
+          </div>
+        }
         @if (quoting()) {
           <p role="status">
             {{ lang.pick('Calculating prices and delivery…', 'جارٍ حساب الأسعار والشحن…') }}
@@ -233,6 +244,7 @@
               <b>{{ money(line.lineTotalMinor) }}</b>
             </div>
           }
+          @if(q.promotion){<p role="status" class="promotion-applied">{{q.promotion.code ? lang.pick('Promotion applied:','تم تطبيق العرض:')+' '+q.promotion.code : lang.pick('Automatic offer applied','تم تطبيق عرض تلقائي')}}@if(q.promotion.shippingDiscountMinor){ · {{lang.pick('Free shipping','شحن مجاني')}}}</p>}
           <dl>
             <div>
               <dt>{{ lang.pick('Subtotal', 'الإجمالي الفرعي') }}</dt>

@@ -80,10 +80,21 @@ export class CheckoutPage {
   readonly affiliate=signal<string|null>(this.referral.read());
   readonly referralText=signal(this.affiliate()??'');
   readonly referralError=signal(false);
+  readonly promotionsAvailable=signal(false);
+  readonly promotion=signal<string|null>(null);
+  readonly promotionText=signal('');
+  readonly promotionError=signal(false);
+  applyPromotion(){
+    const code=normalizeReferral(this.promotionText());
+    if(!code){this.promotionError.set(true);return;}
+    this.clearReferral();this.promotionError.set(false);this.promotion.set(code);this.promotionText.set(code);this.refresh();
+  }
+  clearPromotion(){this.promotion.set(null);this.promotionText.set('');this.promotionError.set(false);this.refresh();}
+
   applyReferral(){
     const code=normalizeReferral(this.referralText());
     if(!code){this.referralError.set(true);return;}
-    this.referralError.set(false);this.referral.set(code);this.affiliate.set(code);
+    this.clearPromotion();this.referralError.set(false);this.referral.set(code);this.affiliate.set(code);
     this.referralText.set(code);this.refresh();
   }
   clearReferral(){this.referral.set(null);this.affiliate.set(null);this.referralText.set('');this.referralError.set(false);this.refresh();}
@@ -91,7 +102,7 @@ export class CheckoutPage {
     items: this.cart.quoteItems(),
     governorate: this.governorate(),
     locale: this.lang.locale(),
-    ...(this.affiliate()?{affiliateCode:this.affiliate()!}:{}),
+    ...(this.affiliate()?{affiliateCode:this.affiliate()!}:this.promotionsAvailable()?{promotionMode:true as const,...(this.promotion()?{promotionCode:this.promotion()!}:{})}:{}),
   }));
   readonly enabled = computed(() => !!this.regions()?.length);
   readonly busy = computed(() => this.submitting() || this.session.busy());
@@ -104,6 +115,7 @@ export class CheckoutPage {
       !!this.quote() &&
       this.accepted() &&
       this.referralText().trim().toUpperCase() === (this.affiliate()??'') &&
+      this.promotionText().trim().toUpperCase() === (this.promotion()??'') &&
       !!this.challenge() &&
       contactValid(this.contact(),this.paymentMethod()) &&
       (this.paymentMethod()==='cod' || (this.prepaidAvailable() && this.session.storageAvailable())),
@@ -139,6 +151,8 @@ export class CheckoutPage {
         .pipe(timeout(12000))
         .subscribe({
           next: (v) => {
+            this.promotionsAvailable.set(v.promotionsAvailable===true);
+            if(!this.promotionsAvailable())this.clearPromotion();
             this.prepaidAvailable.set(v.paymentMethods?.includes('prepaid') === true);
             if(!this.prepaidAvailable() && this.paymentMethod()==='prepaid') this.selectPayment('cod');
             const values =
@@ -222,7 +236,7 @@ export class CheckoutPage {
   errorMessage(error: StoreError | null): string {
     if (error === 'conflict')
       return this.lang.pick(
-        'An item, price, referral code or shipping rate changed, or an active order already exists for this phone. Review your cart and quote before trying again.',
+        'An item, price, discount code or shipping rate changed, or an active order already exists for this phone. Review your cart and quote before trying again.',
         'تغيّر توفر منتج أو سعره أو رمز الخصم أو تكاليف الشحن، أو يوجد طلب نشط لهذا الهاتف. راجع السلة والأسعار قبل المحاولة مجدداً.',
       );
     if (error === 'rate-limited')
@@ -265,7 +279,7 @@ export class CheckoutPage {
       if (
         checkoutKey(request.items) !== checkoutKey(this.request().items) ||
         request.governorate !== this.governorate() ||
-        request.locale !== this.lang.locale() || request.affiliateCode !== this.request().affiliateCode ||
+        request.locale !== this.lang.locale() || request.affiliateCode !== this.request().affiliateCode || request.promotionMode !== this.request().promotionMode || request.promotionCode !== this.request().promotionCode ||
         method!==this.paymentMethod() || (method==='prepaid' && !this.prepaidAvailable())
       ) {
         this.accepted.set(false);

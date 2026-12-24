@@ -85,9 +85,12 @@ export interface GovernoratesResponse {
   governorates: string[];
   regions?: ShippingRegionLabel[];
   paymentMethods?: PaymentMethod[];
+  promotionsAvailable?: boolean;
 }
 export interface QuoteRequest {
   affiliateCode?: string;
+  promotionMode?: true;
+  promotionCode?: string;
   items: CartLine[];
   governorate: string;
   locale: StoreLocale;
@@ -101,6 +104,7 @@ export interface QuotedLine extends CartLine {
 }
 export interface QuoteResponse extends MoneyMetadata {
   affiliateCode?: string|null;
+  promotion?: {key:string;code:string|null;shippingDiscountMinor:number}|null;
   discountMinor?: number;
   country: 'EG';
   governorate: string;
@@ -125,6 +129,7 @@ export interface GuestOrderRequest extends Omit<QuoteRequest, 'items'> {
   paymentMethod: PaymentMethod;
   expectedShippingMinor: number;
   expectedDiscountMinor?: number;
+  expectedPromotionKey?: string|null;
 }
 export interface TrackingResponse extends MoneyMetadata {
   discountMinor?: number;

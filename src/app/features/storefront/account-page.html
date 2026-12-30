@@ -1,4 +1,5 @@
 <div class="account">
+ <p><a routerLink="/support">{{t('Customer support & my requests','دعم العملاء وطلباتي')}}</a></p>
  <header class="heading"><div><p class="eyebrow">KORA / {{t('ACCOUNT','الحساب')}}</p><h1>{{t('My account','حسابي')}}</h1></div><a [routerLink]="lang.shopPath()">{{t('Continue shopping','متابعة التسوق')}} →</a></header>
  @if(error()){<p role="alert" class="notice error">{{error()}}</p>}
  @if(message()){<p role="status" class="notice">{{message()}}</p>}
@@ -30,6 +31,7 @@
  @for(line of d.order.lines;track line.productId){<div class="item"><span>{{line.name}} · {{line.size||''}} × {{line.quantity}}</span><strong>{{money(line.lineTotalMinor)}}</strong></div>}
  <div class="item"><span>{{t('Shipping','الشحن')}}</span>{{money(d.order.shippingMinor)}}</div><div class="item"><strong>{{t('Total','الإجمالي')}}</strong><strong>{{money(d.order.totalMinor)}}</strong></div>
  @if(d.order.refundedMinor){<p>{{t('Refunded','المبلغ المسترد')}}: {{money(d.order.refundedMinor)}}</p>}
+ <a routerLink="/support" [queryParams]="{orderId:d.id}">{{t('Get help with this order','احصل على مساعدة بشأن هذا الطلب')}}</a>
  <app-return-request-panel [order]="d.order" [accountOrderId]="d.id"/>
  </section>}
  </div><aside class="main">

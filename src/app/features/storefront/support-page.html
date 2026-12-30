@@ -1,0 +1,38 @@
+<div class="support">
+ <header><div><p class="eyebrow">KORA / {{t('SUPPORT','الدعم')}}</p><h1>{{t('How can we help?','كيف يمكننا مساعدتك؟')}}</h1><p>{{t('Questions about your order, delivery, products or warranty? Our team is here to help.','هل لديك أسئلة حول طلبك أو التوصيل أو المنتجات أو الضمان؟ فريقنا هنا للمساعدة.')}}</p></div><a [routerLink]="lang.shopPath()">{{t('Continue shopping','متابعة التسوق')}} →</a></header>
+ @if(error()){<p role="alert" class="notice error">{{error()}}</p>}
+ @if(!ready()){<p role="status">{{t('Loading support…','جارٍ تحميل الدعم…')}}</p>}
+ @else if(!enabled()){<section class="panel"><h2>{{t('Contact KORA','تواصل مع كورا')}}</h2><p>{{t('Online support is currently unavailable. Email our team.','الدعم عبر الإنترنت غير متاح حالياً. راسل فريقنا.')}}</p><a href="mailto:shop@korafc.com">shop@korafc.com</a></section>}
+ @else if(guestMode()&&needsConfirm()){<section class="panel"><h2>{{t('Confirm your support request','أكد طلب الدعم')}}</h2><p>{{t('Confirm that you control this email address to view and reply to your request.','أكد ملكية بريدك الإلكتروني لعرض طلب الدعم والرد عليه.')}}</p><button class="primary" (click)="confirmGuest()" [disabled]="busy()">{{t('Confirm and open ticket','تأكيد وفتح الطلب')}}</button><button (click)="close()">{{t('Cancel','إلغاء')}}</button></section>}
+ @else{
+ <div class="columns">
+ @if(!guestMode()){
+ <section class="panel"><h2>{{t('New support request','طلب دعم جديد')}}</h2>
+ @if(reference()){<p role="status" class="notice">{{t('Request received: ','تم استلام الطلب: ')}}<strong dir="ltr">{{reference()}}</strong>. @if(!account.profile()){ {{t('Check your email and confirm the request using the private link.','تحقق من بريدك وأكد الطلب باستخدام الرابط الخاص.')}} }</p>}
+ @if(account.profile()||guestAvailable()){
+ <form #f="ngForm" (ngSubmit)="submit()">
+ @if(account.profile();as p){<p>{{t('Submitting as','إرسال باسم')}} <strong>{{p.name}}</strong> · <span dir="ltr">{{p.email}}</span></p>}
+ @else{<p>{{t('Already registered?','لديك حساب؟')}} <a routerLink="/account">{{t('Sign in','تسجيل الدخول')}}</a></p><label>{{t('Full name','الاسم الكامل')}}<input name="name" [(ngModel)]="name" required maxlength="160" autocomplete="name"></label><label>{{t('Email','البريد الإلكتروني')}}<input type="email" name="email" [(ngModel)]="email" required email maxlength="254" autocomplete="email"></label><label>{{t('Egyptian mobile (optional)','هاتف مصري (اختياري)')}}<input name="phone" type="tel" [(ngModel)]="phone" maxlength="40" autocomplete="tel"></label>}
+ <label>{{t('Topic','الموضوع')}}<select name="category" [(ngModel)]="category">@for(c of categories;track c){<option [value]="c">{{label(c)}}</option>}</select></label>
+ @if(account.profile()){<label>{{t('Related order (optional)','الطلب المرتبط (اختياري)')}}<select name="order" [ngModel]="orderId" (ngModelChange)="chooseOrder($event)"><option [ngValue]="null">{{t('No order','بدون طلب')}}</option>@for(o of orders();track o.id){<option [ngValue]="o.id">{{o.orderNumber}}</option>}</select></label>@if(orderNext()!==null){<button type="button" class="link" (click)="moreOrders()" [disabled]="busy()">{{t('Load older orders','عرض الطلبات الأقدم')}}</button>}@if(returns().length){<label>{{t('Related return (optional)','طلب إرجاع مرتبط (اختياري)')}}<select name="return" [(ngModel)]="returnId"><option [ngValue]="null">{{t('No return','بدون إرجاع')}}</option>@for(r of returns();track r.id){<option [ngValue]="r.id">{{r.kind}} · {{r.status}} · {{r.createdAt|date:'mediumDate'}}</option>}</select></label>}}
+ @else if(trackAvailable()){<label class="check"><input type="checkbox" name="link" [(ngModel)]="linkGuest">{{t('Link the current tracked order (matching order email required)','ربط الطلب الحالي (يجب استخدام نفس البريد الإلكتروني للطلب)')}}</label>}
+ <label>{{t('Subject','عنوان الطلب')}}<input name="subject" [(ngModel)]="subject" required maxlength="160"></label>
+ <label>{{t('Describe your request','صف طلبك')}}<textarea name="body" [(ngModel)]="body" required maxlength="4000" rows="6"></textarea></label>
+ @if(category==='warranty'){<p class="hint">{{t('Include the product, purchase date, defect and any proof of purchase you have. A request does not automatically approve a warranty claim.','اذكر المنتج وتاريخ الشراء والعيب وأي إثبات شراء لديك. تقديم الطلب لا يعني قبول الضمان تلقائياً.')}}</p>}
+ <p class="hint">{{t('Do not enter payment card, password or other sensitive information.','لا تكتب بيانات بطاقات الدفع أو كلمات المرور أو معلومات حساسة أخرى.')}}</p>
+ @if(!account.profile()){<app-checkout-challenge (token)="challenge.set($event)"/>}
+ <button class="primary" type="submit" [disabled]="busy()||f.invalid||(!account.profile()&&!challenge())">{{t('Send request','إرسال الطلب')}}</button>
+ </form>}@else{<p>{{t('Guest email verification is temporarily unavailable. Sign in or email us.','التحقق بالبريد غير متاح مؤقتاً. سجل الدخول أو راسلنا.')}}</p><a routerLink="/account">{{t('Sign in','تسجيل الدخول')}}</a><a href="mailto:shop@korafc.com">shop@korafc.com</a>}
+ </section>
+ }
+ <div class="right">
+ @if(account.profile()&&!guestMode()){<section class="panel"><h2>{{t('My requests','طلباتي')}}</h2>@for(r of list();track r.id){<button class="ticket" (click)="open(r.id)" [disabled]="busy()"><span><strong dir="ltr">{{r.reference}}</strong><span>{{r.subject}}</span></span><small>{{label(r.status)}}</small></button>}@empty{<p>{{t('No support requests yet.','لا توجد طلبات دعم حتى الآن.')}}</p>}@if(next()!==null){<button (click)="moreTickets()" [disabled]="busy()">{{t('More requests','المزيد')}}</button>}</section>}
+ @if(ticket();as d){<section class="panel"><div class="head"><div><p class="eyebrow" dir="ltr">{{d.reference}}</p><h2>{{d.subject}}</h2><p>{{label(d.status)}} · {{label(d.category)}}</p></div><button (click)="refresh()" [disabled]="busy()">{{t('Refresh','تحديث')}}</button><button (click)="close()" [disabled]="busy()">{{t('Close view','إغلاق العرض')}}</button></div>
+ @for(m of d.messages;track m.id){<article class="message" [class.staff]="m.kind==='staff'"><strong>{{m.kind==='staff'?t('KORA Support','دعم كورا'):t('You','أنت')}}</strong><small>{{m.createdAt|date:'medium'}}</small><p>{{m.body}}</p></article>}
+ @if(d.status!=='closed'){<form #replyForm="ngForm" (ngSubmit)="reply()"><label>{{t('Your reply','ردك')}}<textarea name="reply" [(ngModel)]="replyBody" required maxlength="4000" rows="4"></textarea></label><button class="primary" [disabled]="busy()||replyForm.invalid">{{t('Send reply','إرسال الرد')}}</button></form>}
+ </section>}
+ <section class="panel"><h2>{{t('Other ways to get help','طرق أخرى للمساعدة')}}</h2><a href="mailto:shop@korafc.com">shop@korafc.com</a><a routerLink="/order">{{t('Track an order','تتبع طلب')}}</a><a [routerLink]="t('/return-policy','/ar/return-policy')">{{t('Returns & warranty policy','سياسة الاسترجاع والضمان')}}</a><a [routerLink]="t('/shipping-policy','/ar/shipping-policy')">{{t('Shipping & delivery policy','سياسة الشحن والتوصيل')}}</a></section>
+ </div>
+ </div>
+ }
+</div>

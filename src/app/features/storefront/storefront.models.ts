@@ -86,6 +86,7 @@ export interface GovernoratesResponse {
   regions?: ShippingRegionLabel[];
   paymentMethods?: PaymentMethod[];
   promotionsAvailable?: boolean;
+  cartRecoveryAvailable?: boolean;
 }
 export interface QuoteRequest {
   affiliateCode?: string;
@@ -124,6 +125,7 @@ export interface GuestOrderRequest extends Omit<QuoteRequest, 'items'> {
   customerName: string;
   customerPhone: string;
   customerEmail?: string;
+  cartReminderToken?: string;
   shippingCity: string;
   shippingAddress: string;
   paymentMethod: PaymentMethod;

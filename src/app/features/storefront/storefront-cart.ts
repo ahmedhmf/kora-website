@@ -278,6 +278,13 @@ export class StorefrontCart {
     );
   }
 
+  restoreSaved(items: CartLine[]): boolean {
+    if (!Array.isArray(items) || !items.length || items.length > CART_MAX_LINES) return false;
+    const clean = restoreCart(JSON.stringify({version:1,lines:items.map(({slug,productId,quantity})=>({slug,productId,quantity}))}));
+    if (clean.length !== items.length || clean.some((line,i)=>line.quantity!==items[i].quantity || line.productId!==items[i].productId || line.slug!==items[i].slug)) return false;
+    this.commit(clean);
+    return true;
+  }
   private commit(lines: StoredCartLine[]): void {
     if (JSON.stringify(lines) === JSON.stringify(this.lines())) return;
     this.current.set(lines);

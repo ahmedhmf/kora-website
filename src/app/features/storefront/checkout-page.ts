@@ -7,6 +7,7 @@ import { StorefrontApi, StoreError, storeError } from './storefront-api';
 import { StorefrontCart } from './storefront-cart';
 import { StorefrontLanguage } from './storefront-language';
 import { StorefrontSeo } from './storefront-seo';
+import { CartReminderPanel, CartReminderCredential } from './cart-reminder';
 import { CheckoutChallenge } from './checkout-challenge';
 import { CheckoutSession } from './checkout-session';
 import {
@@ -24,7 +25,7 @@ import { formatEgp } from './storefront-format';
 
 @Component({
   selector: 'app-checkout-page',
-  imports: [FormsModule, RouterLink, CheckoutChallenge],
+  imports: [FormsModule, RouterLink, CheckoutChallenge, CartReminderPanel],
   templateUrl: './checkout-page.html',
   styleUrl: './checkout-page.scss',
 })
@@ -81,6 +82,8 @@ export class CheckoutPage {
   readonly referralText=signal(this.affiliate()??'');
   readonly referralError=signal(false);
   readonly promotionsAvailable=signal(false);
+  readonly cartRecoveryAvailable=signal(false);
+  private readonly reminder=inject(CartReminderCredential);
   readonly promotion=signal<string|null>(null);
   readonly promotionText=signal('');
   readonly promotionError=signal(false);
@@ -143,6 +146,7 @@ export class CheckoutPage {
       this.regionReload();
       const count = this.cart.count();
       if (!count || this.session.uncertain() || this.session.coolingDown()) return;
+      this.cartRecoveryAvailable.set(false);
       this.regions.set(null);
       this.regionLabels.set([]);
       this.regionError.set(null);
@@ -151,6 +155,7 @@ export class CheckoutPage {
         .pipe(timeout(12000))
         .subscribe({
           next: (v) => {
+            this.cartRecoveryAvailable.set(v.cartRecoveryAvailable === true);
             this.promotionsAvailable.set(v.promotionsAvailable===true);
             if(!this.promotionsAvailable())this.clearPromotion();
             this.prepaidAvailable.set(v.paymentMethods?.includes('prepaid') === true);
@@ -297,7 +302,8 @@ export class CheckoutPage {
         this.paymentMeasured = true;
         this.analytics.ecommerce('add_payment_info',this.quoteItems(fresh),{payment_type:method});
       }
-      await this.session.submit(orderBody(fresh, request, contact, method), token);
+      const reminder = this.reminder.token();
+      await this.session.submit({...orderBody(fresh, request, contact, method), ...(reminder?{cartReminderToken:reminder}:{})}, token);
       if (this.session.snapshot()) {
         void this.router.navigate(['/order']);
         return;

@@ -48,4 +48,28 @@
     <image:image><image:loc>https://world.korafc.com/api/storefront/v1/products/kora-derby/media/64ccdc08-a66b-42ba-8c98-dcbbca7b0caa</image:loc></image:image>
     <image:image><image:loc>https://world.korafc.com/api/storefront/v1/products/kora-derby/media/bceed938-0a6f-4101-81e1-8d1a14d73e4c</image:loc></image:image>
   </url>
+  <url>
+    <loc>https://korafc.com/shop/kora-drill</loc>
+    <image:image><image:loc>https://world.korafc.com/api/storefront/v1/products/kora-drill/media/56feed77-9931-4848-b144-6a4519b1b70a</image:loc></image:image>
+    <image:image><image:loc>https://world.korafc.com/api/storefront/v1/products/kora-drill/media/4b7a5c54-2f85-4b33-8332-d212212418c3</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://korafc.com/ar/shop/kora-drill</loc>
+    <image:image><image:loc>https://world.korafc.com/api/storefront/v1/products/kora-drill/media/56feed77-9931-4848-b144-6a4519b1b70a</image:loc></image:image>
+    <image:image><image:loc>https://world.korafc.com/api/storefront/v1/products/kora-drill/media/4b7a5c54-2f85-4b33-8332-d212212418c3</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://korafc.com/shop/kora-nadi</loc>
+    <image:image><image:loc>https://world.korafc.com/api/storefront/v1/products/kora-nadi/media/a8118671-bc9d-406e-9b3e-891bb741d33b</image:loc></image:image>
+    <image:image><image:loc>https://world.korafc.com/api/storefront/v1/products/kora-nadi/media/e413be73-af89-47fa-9700-a2ebc34521e3</image:loc></image:image>
+    <image:image><image:loc>https://world.korafc.com/api/storefront/v1/products/kora-nadi/media/99bf4c6c-1e94-44b2-a04f-52a54d496b1b</image:loc></image:image>
+    <image:image><image:loc>https://world.korafc.com/api/storefront/v1/products/kora-nadi/media/50f863f9-88ee-48b9-9a7d-bec97735a827</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://korafc.com/ar/shop/kora-nadi</loc>
+    <image:image><image:loc>https://world.korafc.com/api/storefront/v1/products/kora-nadi/media/a8118671-bc9d-406e-9b3e-891bb741d33b</image:loc></image:image>
+    <image:image><image:loc>https://world.korafc.com/api/storefront/v1/products/kora-nadi/media/e413be73-af89-47fa-9700-a2ebc34521e3</image:loc></image:image>
+    <image:image><image:loc>https://world.korafc.com/api/storefront/v1/products/kora-nadi/media/99bf4c6c-1e94-44b2-a04f-52a54d496b1b</image:loc></image:image>
+    <image:image><image:loc>https://world.korafc.com/api/storefront/v1/products/kora-nadi/media/50f863f9-88ee-48b9-9a7d-bec97735a827</image:loc></image:image>
+  </url>
 </urlset>

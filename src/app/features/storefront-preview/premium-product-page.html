@@ -42,7 +42,7 @@
             [eager]="true"
           />
           @if (galleryItem()) {
-            <button type="button" class="view-image" (click)="openViewer()">{{ lang.pick('Enlarge & inspect', 'تكبير واستعراض') }} <span aria-hidden="true">↗</span></button>
+            <button type="button" class="view-image" (click)="openViewer()">{{ lang.pick('Enlarge & inspect', 'تكبير واستعراض') }} <span aria-hidden="true">{{ lang.pick('↗', '↖') }}</span></button>
           }
         </div>
         @if (media().length > 1) {

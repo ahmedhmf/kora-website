@@ -12,6 +12,12 @@
   </div>
 </section>
 <section class="catalog" [attr.aria-busy]="loading()">
+  @if(premiumPilot){
+    <div class="arena-pilot">
+      <div><strong>{{ lang.pick('KORA Arena','كورا أرينا') }}</strong><p>{{ lang.pick('Explore the new shopping experience. Your cart stays with you.','استكشف تجربة التسوق الجديدة. تبقى سلتك معك.') }}</p></div>
+      <a [routerLink]="lang.pick('/shop-preview','/ar/shop-preview')" rel="nofollow">{{ lang.pick('Try KORA Arena','جرّب كورا أرينا') }} <span aria-hidden="true">{{ lang.pick('→','←') }}</span></a>
+    </div>
+  }
   <div class="catalog-head">
     <h2>{{ label(category()) }}</h2>
     <span class="currency">{{

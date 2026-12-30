@@ -17,6 +17,9 @@ export const routes: Routes = [
   { path: 'ar/return-policy', loadComponent: () => import('./features/legal/shop-policy-page.component').then(m => m.ShopPolicyPageComponent), title: AR_RETURN_SEO.title, data: { policy: 'return', language: 'ar', canonicalPath: '/ar/return-policy', seo: AR_RETURN_SEO } },
   { path: 'shipping-policy', loadComponent: () => import('./features/legal/shop-policy-page.component').then(m => m.ShopPolicyPageComponent), title: SHIPPING_SEO.title, data: { policy: 'shipping', language: 'en', seo: SHIPPING_SEO } },
   { path: 'ar/shipping-policy', loadComponent: () => import('./features/legal/shop-policy-page.component').then(m => m.ShopPolicyPageComponent), title: AR_SHIPPING_SEO.title, data: { policy: 'shipping', language: 'ar', seo: AR_SHIPPING_SEO } },
+  // Unlinked, non-indexable arena preview. Classic shop routes stay unchanged.
+  { path: 'shop-preview', pathMatch: 'full', loadComponent: () => import('./features/storefront-preview/arena-page').then(m => m.ArenaPage), title: 'KORA Arena | Preview', data: { language: 'en', seo: { title: 'KORA Arena | Preview', description: 'Preview of the new KORA storefront.', language: 'en', indexable: false } } },
+  { path: 'ar/shop-preview', pathMatch: 'full', loadComponent: () => import('./features/storefront-preview/arena-page').then(m => m.ArenaPage), title: 'كورا أرينا | معاينة', data: { language: 'ar', seo: { title: 'كورا أرينا | معاينة', description: 'معاينة متجر كورا الجديد.', language: 'ar', indexable: false } } },
   {
     path: '',
     loadChildren: () =>

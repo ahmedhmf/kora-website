@@ -7,7 +7,7 @@
       <a class="active" aria-current="page" [routerLink]="t('/shop-preview','/ar/shop-preview')">{{ t('Arena', 'أرينا') }}</a>
       <a [routerLink]="t('/shop','/ar/shop')">{{ t('Classic shop', 'المتجر الحالي') }}</a>
       <a routerLink="/account">{{ t('Account', 'حسابي') }}</a>
-      <a class="cart" routerLink="/cart">{{ t('Cart', 'السلة') }} <span>{{ number(count()) }}</span></a>
+      <button type="button" class="cart cart-trigger" aria-haspopup="dialog" (click)="openDrawer()">{{ t('Cart', 'السلة') }} <span>{{ number(count()) }}</span></button>
     </nav>
     <div class="language" [attr.aria-label]="t('Language','اللغة')">
       <a routerLink="/shop-preview" queryParamsHandling="preserve" lang="en" [attr.aria-current]="locale === 'en' ? 'page' : null">EN</a>
@@ -39,6 +39,7 @@
             <p>{{ item.shortDescription }}</p>
             <strong class="spotlight-price">{{ price(item) }}</strong>
             <a class="primary" [routerLink]="productPath(item)">{{ t('Explore product', 'استكشف المنتج') }} <span aria-hidden="true">{{ t('↗','↖') }}</span></a>
+            <button class="quick-shop" type="button" [disabled]="item.availability !== 'in_stock'" aria-haspopup="dialog" (click)="openDrawer(item)">{{ t('Quick shop','تسوق سريع') }} <span aria-hidden="true">+</span></button>
             <button class="inspect" type="button" (click)="openViewer(item)">{{ t('Inspect ball','استعرض الكرة') }} <span aria-hidden="true">↻</span></button>
             <div class="lineup-select" role="group" [attr.aria-label]="t('Select a product to preview','اختر منتجًا للمعاينة')">
               @for (ball of arena(); track ball.slug) {
@@ -81,6 +82,7 @@
               <div class="product-bottom"><strong>{{ price(item) }}</strong><span class="stock" [class.unavailable]="item.availability !== 'in_stock'">{{ availability(item) }}</span></div>
             </div>
           </a>
+          <button class="quick-shop card-quick" type="button" [disabled]="item.availability !== 'in_stock'" aria-haspopup="dialog" (click)="openDrawer(item)" [attr.aria-label]="t('Quick shop: ','تسوق سريع: ') + item.name">{{ t('Quick shop','تسوق سريع') }} <span aria-hidden="true">+</span></button>
           <button class="inspect card-inspect" type="button" (click)="openViewer(item)" [attr.aria-label]="t('Inspect ','استعرض ') + item.name">{{ t('Inspect product','استعرض المنتج') }} <span aria-hidden="true">↻</span></button>
           </article>
         }
@@ -90,6 +92,7 @@
         <button class="more" type="button" [disabled]="loading()" (click)="more()">{{ t('Load more','عرض المزيد') }}</button>
       }
     </section>
+    @if (drawerOpen()) { <app-shopping-drawer [locale]="locale" [quickItem]="quickItem()" (dismissed)="closeDrawer()" /> }
     @if (viewedItem(); as item) { <app-ball-viewer [item]="item" [locale]="locale" (dismissed)="closeViewer()" /> }
   </main>
   <footer>

@@ -117,13 +117,13 @@ try{
   assert.equal(await viewer.getAttribute('dir'),locale==='ar'?'rtl':'ltr');
   assert.match(await viewer.locator('.position').textContent(),/1 \/ 3/);
   await viewer.locator('.controls button').nth(1).click();
-  assert.match(await viewer.locator('.position').textContent(),/2 \/ 3/);
+  await viewer.locator('.position').filter({hasText:'2 / 3'}).waitFor({state:'visible'});
   await viewer.locator('.stage').focus();
   await page.keyboard.press('ArrowRight');
-  assert.match(await viewer.locator('.position').textContent(),/3 \/ 3/);
+  await viewer.locator('.position').filter({hasText:'3 / 3'}).waitFor({state:'visible'});
   await page.keyboard.press('Escape');
   await viewer.waitFor({state:'detached'});
-  assert.equal(await page.locator('.spotlight-panel .inspect').evaluate(el=>document.activeElement===el),true);
+  await page.waitForFunction(()=>document.activeElement===document.querySelector('.spotlight-panel .inspect'));
   console.log(locale+' '+width+' ball viewer: actual photo navigation, keyboard, dialog and focus return verified');
   await page.locator('.arena-header a[href="'+shop+'"]').click();
   await page.waitForURL(origin+shop);

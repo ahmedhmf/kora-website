@@ -8,6 +8,7 @@ import { StorefrontLanguage } from '../storefront/storefront-language';
 import { ArenaPitch } from './arena-pitch';
 import { BallViewer } from './ball-viewer';
 import { ShoppingDrawer } from './shopping-drawer';
+import { BallAdvisor } from './ball-advisor';
 import { StorefrontMedia } from '../storefront/storefront-media';
 import { ReferralCode } from '../storefront/referral-code';
 import { Category, ProductSummary, StoreLocale } from '../storefront/storefront.models';
@@ -17,9 +18,9 @@ import { errorMessage } from '../storefront/storefront-errors';
 
 @Component({
   selector: 'app-arena-page',
-  imports: [RouterLink, StorefrontMedia, ArenaPitch, BallViewer, ShoppingDrawer],
+  imports: [RouterLink, StorefrontMedia, ArenaPitch, BallViewer, ShoppingDrawer, BallAdvisor],
   templateUrl: './arena-page.html',
-  styleUrls: ['./arena-page.scss','./arena-shopping.scss'],
+  styleUrls: ['./arena-page.scss','./arena-shopping.scss','./arena-advisor.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ArenaPage {
@@ -40,6 +41,10 @@ export class ArenaPage {
   protected readonly viewedItem = signal<ProductSummary | null>(null);
   protected readonly drawerOpen = signal(false);
   protected readonly quickItem = signal<ProductSummary | null>(null);
+  protected readonly preferredVariantId = signal<number | null>(null);
+  protected readonly preferredPriceMinor = signal<number | null>(null);
+  protected readonly advisorOpen = signal(false);
+  private advisorFocus: HTMLElement | null = null;
   private drawerFocus: HTMLElement | null = null;
   private returnFocus: HTMLElement | null = null;
   protected readonly arena = computed(() => this.items().filter(item => item.category !== 'lifestyle').slice(0, 3));
@@ -80,14 +85,37 @@ export class ArenaPage {
   protected openDrawer(item: ProductSummary | null = null): void {
     this.drawerFocus = this.doc.activeElement as HTMLElement | null;
     this.quickItem.set(item);
+    this.preferredVariantId.set(null);
+    this.preferredPriceMinor.set(null);
     this.drawerOpen.set(true);
   }
   protected closeDrawer(): void {
     this.drawerOpen.set(false);
     this.quickItem.set(null);
+    this.preferredVariantId.set(null);
+    this.preferredPriceMinor.set(null);
     const target = this.drawerFocus;
     this.drawerFocus = null;
     queueMicrotask(() => { if (target?.isConnected) target.focus(); });
+  }
+  protected openAdvisor(): void {
+    this.advisorFocus = this.doc.activeElement as HTMLElement | null;
+    this.advisorOpen.set(true);
+  }
+  protected closeAdvisor(): void {
+    this.advisorOpen.set(false);
+    const target = this.advisorFocus;
+    this.advisorFocus = null;
+    queueMicrotask(() => { if (target?.isConnected) target.focus(); });
+  }
+  protected shopRecommendation(event: {item:ProductSummary;variantId:number;priceMinor:number}): void {
+    this.drawerFocus = this.advisorFocus;
+    this.advisorFocus = null;
+    this.advisorOpen.set(false);
+    this.quickItem.set(event.item);
+    this.preferredVariantId.set(event.variantId);
+    this.preferredPriceMinor.set(event.priceMinor);
+    this.drawerOpen.set(true);
   }
   protected openViewer(item: ProductSummary): void {
     this.returnFocus = this.doc.activeElement as HTMLElement | null;

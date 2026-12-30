@@ -1,0 +1,100 @@
+<div class="arena" [attr.lang]="locale" [attr.dir]="locale === 'ar' ? 'rtl' : 'ltr'">
+  <header class="arena-header">
+    <a class="brand" [routerLink]="t('/', '/ar')" [attr.aria-label]="t('KORA homepage', 'الصفحة الرئيسية لكورا')">
+      <img src="/assets/kora/Logo.svg" width="121" height="26" alt="KORA">
+    </a>
+    <nav [attr.aria-label]="t('Store navigation', 'التنقل في المتجر')">
+      <a class="active" aria-current="page" [routerLink]="t('/shop-preview','/ar/shop-preview')">{{ t('Arena', 'أرينا') }}</a>
+      <a [routerLink]="t('/shop','/ar/shop')">{{ t('Classic shop', 'المتجر الحالي') }}</a>
+      <a routerLink="/account">{{ t('Account', 'حسابي') }}</a>
+      <a class="cart" routerLink="/cart">{{ t('Cart', 'السلة') }} <span>{{ number(count()) }}</span></a>
+    </nav>
+    <div class="language" [attr.aria-label]="t('Language','اللغة')">
+      <a routerLink="/shop-preview" queryParamsHandling="preserve" lang="en" [attr.aria-current]="locale === 'en' ? 'page' : null">EN</a>
+      <a routerLink="/ar/shop-preview" queryParamsHandling="preserve" lang="ar" [attr.aria-current]="locale === 'ar' ? 'page' : null">عربي</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="arena-hero" aria-labelledby="arena-title">
+      <div class="arena-intro">
+        <p class="preview">{{ t('Storefront preview', 'معاينة المتجر') }}</p>
+        <h1 id="arena-title">{{ t('KORA ARENA', 'كورا أرينا') }}</h1>
+        <p class="hero-copy">{{ t('Find the ball for your game.', 'اختر الكرة المناسبة لطريقة لعبك.') }}</p>
+        <div class="category-nav" role="group" [attr.aria-label]="t('Product categories', 'فئات المنتجات')">
+          @for (option of categories; track option ?? 'all') {
+            <button type="button" [attr.aria-pressed]="option === category()" (click)="select(option)">{{ label(option) }}</button>
+          }
+        </div>
+      </div>
+      <div class="arena-experience">
+        <app-arena-pitch [locale]="locale" [arena]="arena()" [selectedSlug]="selected()?.slug" [loading]="loading()" [hasItems]="!!items().length" [error]="!!error()" (spotlight)="spotlight($event)" />
+        <aside class="spotlight-panel">
+          @if (selected(); as item) {
+            <div class="spotlight-meta">
+              <span>{{ label(item.category) }}</span>
+              <span class="stock" [class.unavailable]="item.availability !== 'in_stock'">{{ availability(item) }}</span>
+            </div>
+            <h2>{{ item.name }}</h2>
+            <p>{{ item.shortDescription }}</p>
+            <strong class="spotlight-price">{{ price(item) }}</strong>
+            <a class="primary" [routerLink]="productPath(item)">{{ t('Explore product', 'استكشف المنتج') }} <span aria-hidden="true">{{ t('↗','↖') }}</span></a>
+            <div class="lineup-select" role="group" [attr.aria-label]="t('Select a product to preview','اختر منتجًا للمعاينة')">
+              @for (ball of arena(); track ball.slug) {
+                <button type="button" [attr.aria-pressed]="selected()?.slug === ball.slug" (click)="spotlight(ball)" [attr.aria-label]="ball.name">
+                  <app-store-media [path]="ball.image.path" [alt]="''" [width]="ball.image.width" [height]="ball.image.height" sizes="48px" />
+                </button>
+              }
+            </div>
+          } @else {
+            <h2>{{ t('Your next game starts here.', 'مباراتك القادمة تبدأ هنا.') }}</h2>
+            <p>{{ t('Browse the collection below or return to our classic shop.', 'تصفح المجموعة أدناه أو عد إلى متجرنا الحالي.') }}</p>
+            <a class="primary" [routerLink]="t('/shop','/ar/shop')">{{ t('Classic shop', 'المتجر الحالي') }}</a>
+          }
+        </aside>
+      </div>
+    </section>
+
+    <section class="collection" aria-labelledby="collection-title">
+      <div class="collection-heading">
+        <div><h2 id="collection-title">{{ t('The collection','المجموعة') }}</h2><p>{{ t('Prices in EGP · Tax included', 'الأسعار بالجنيه المصري، شاملة الضريبة') }}</p></div>
+        <a [routerLink]="t('/shop','/ar/shop')">{{ t('Classic shop', 'المتجر الحالي') }} <span aria-hidden="true">{{ t('↗','↖') }}</span></a>
+      </div>
+      @if (error(); as failure) {
+        <div class="notice" role="alert">{{ message(failure) }} <button type="button" (click)="retry()">{{ t('Try again','حاول مرة أخرى') }}</button></div>
+      }
+      @if (!items().length && !loading() && !error()) {
+        <p class="notice">{{ t('No products found in this category.', 'لا توجد منتجات في هذه الفئة.') }}</p>
+      }
+      <div class="product-grid">
+        @for (item of items(); track item.slug) {
+          <a class="product-card" [routerLink]="productPath(item)">
+            <div class="product-visual">
+              <app-store-media [path]="item.image.path" [alt]="item.image.alt || item.name" [width]="item.image.width" [height]="item.image.height" sizes="(max-width: 640px) 90vw, 360px" />
+              @if (item.featured) { <span class="featured">{{ t('Featured', 'مميز') }}</span> }
+            </div>
+            <div class="product-info">
+              <span class="category-label">{{ label(item.category) }}</span>
+              <h3>{{ item.name }}</h3>
+              <div class="product-bottom"><strong>{{ price(item) }}</strong><span class="stock" [class.unavailable]="item.availability !== 'in_stock'">{{ availability(item) }}</span></div>
+            </div>
+          </a>
+        }
+      </div>
+      @if (loading()) { <p class="notice" role="status">{{ t('Loading products…','جارٍ تحميل المنتجات…') }}</p> }
+      @if (cursor() !== null && !error()) {
+        <button class="more" type="button" [disabled]="loading()" (click)="more()">{{ t('Load more','عرض المزيد') }}</button>
+      }
+    </section>
+  </main>
+  <footer>
+    <a [routerLink]="t('/', '/ar')"><img src="/assets/kora/Logo.svg" width="110" height="24" alt="KORA"></a>
+    <nav [attr.aria-label]="t('Website information','معلومات الموقع')">
+      <a [routerLink]="t('/return-policy','/ar/return-policy')">{{ t('Returns & warranty','الاسترجاع والضمان') }}</a>
+      <a [routerLink]="t('/shipping-policy','/ar/shipping-policy')">{{ t('Shipping & delivery','الشحن والتوصيل') }}</a>
+      <a routerLink="/support">{{ t('Customer support','دعم العملاء') }}</a>
+      <a routerLink="/privacy-policy">{{ t('Privacy policy','سياسة الخصوصية') }}</a>
+    </nav>
+    <span>© KORA</span>
+  </footer>
+</div>

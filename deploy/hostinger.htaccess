@@ -73,10 +73,13 @@ RewriteRule ^ - [R=404,L]
   <FilesMatch "^(?:(?:main|chunk|polyfills|styles)-[A-Z0-9]{8,}\.(?:js|css)|(?:Home-(?:1280|1920|2560)|(?:4th|6th)-(?:1280|1920))\.webp|(?:ChakraPetch-[A-Za-z]+|NotoSansArabic)\.woff2)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
-  <FilesMatch "\.html$">
+  # The private SPA routes all rewrite to index.csr.html. Apply the same
+  # policy as token bridges by filename, so the public HTML rule cannot
+  # overwrite no-store if a rewrite environment variable changes.
+  <FilesMatch "^(?!(?:index\.csr|track-order|recover-cart|account-link|support-link)\.html$).*\.html$">
     Header set Cache-Control "no-cache" env=!REDIRECT_KORA_PRIVATE
   </FilesMatch>
-  <FilesMatch "^(track-order|recover-cart|account-link|support-link)\.html$">
+  <FilesMatch "^(?:index\.csr|track-order|recover-cart|account-link|support-link)\.html$">
     Header unset Cache-Control
     Header always set Cache-Control "no-store"
     Header always set X-Robots-Tag "noindex, nofollow"

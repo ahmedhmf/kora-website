@@ -1,0 +1,51 @@
+@if (entries().length) {
+  <section class="technology-section" aria-labelledby="ball-technology-heading" [attr.lang]="locale()" [attr.dir]="locale() === 'ar' ? 'rtl' : 'ltr'">
+    <h2 id="ball-technology-heading">{{ pick('Inside the ball', 'داخل الكرة') }}</h2>
+    <div class="technology-panel">
+      <figure class="technology-visual">
+        <div class="technology-stage">
+          @if (selected() === 'construction') {
+            @if (image(); as photo) {
+              <div class="construction-photo">
+                <app-store-media [path]="photo.path" [alt]="photo.alt || productName()" [width]="photo.width" [height]="photo.height" sizes="(max-width: 760px) 65vw, 350px" />
+              </div>
+            } @else {
+              <p class="construction-name" dir="auto">{{ productName() }}</p>
+            }
+          } @else {
+            <div class="layer-stack" aria-hidden="true">
+              @for (layer of layers(); track layer.key) {
+                <div class="layer" [class.active]="selected() === layer.key" [attr.data-layer]="layer.key">
+                  <div class="layer-shape"></div>
+                  <span class="layer-label">{{ layer.label }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+        <figcaption>
+          @if (selected() === 'construction') {
+            {{ pick('Construction method · See the published specification.', 'طريقة التصنيع · راجع المواصفة المنشورة.') }}
+          } @else {
+            {{ pick('Conceptual illustration · Not to scale or an exact product cross-section.', 'رسم توضيحي تخطيطي · لا يعكس المقياس أو المقطع الفعلي للمنتج.') }}
+          }
+        </figcaption>
+      </figure>
+      <div class="technology-copy">
+        <p class="technology-intro">{{ pick('Explore the technology of this ball.', 'استكشف تقنيات هذه الكرة.') }}</p>
+        <div class="technology-controls" role="group" [attr.aria-label]="pick('Explore published ball technology', 'استكشف تقنيات الكرة المنشورة')">
+          @for (spec of entries(); track spec.key) {
+            <button type="button" class="technology-control" [attr.data-technology]="spec.key"
+              [attr.aria-pressed]="selected() === spec.key" (click)="selected.set(spec.key)">
+              <span class="technology-control-text">
+                <span class="technology-label">{{ spec.label }}</span>
+                <span class="technology-value" dir="auto">{{ spec.value }}</span>
+              </span>
+              <span class="technology-indicator" aria-hidden="true"></span>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+}

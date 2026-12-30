@@ -29,6 +29,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Validate SEO sitemap source
         run: npm run seo:test && npm run seo:check
 
@@ -51,7 +54,8 @@ jobs:
       - name: Test catalog snapshot and PHP fallback syntax
         run: |
           node --test tools/storefront-snapshot.test.mjs tools/merchant-feed.test.mjs tools/track-order.test.mjs tools/recover-cart.test.mjs
-          if command -v php >/dev/null; then php -l public/storefront-fallback.php; else echo 'PHP unavailable for lint; validate on Hostinger'; fi
+          if ! command -v php >/dev/null; then sudo apt-get update && sudo apt-get install -y php-cli; fi
+          bash tools/php-public-policy.test.sh
 
       - name: Build prerendered website
         env:
@@ -59,6 +63,12 @@ jobs:
         run: |
           node tools/analytics-config.mjs
           npm run build
+
+      - name: Install Chromium for local fixture browser checks
+        run: npx playwright install --with-deps chromium --only-shell
+
+      - name: Exercise responsive storefront and simulated COD checkout
+        run: npm run test:browser
 
       - name: Prepare Hostinger public_html package
         env:

@@ -13,7 +13,8 @@
     "prebuild": "npm run seo:sitemap",
     "seo:sitemap": "node tools/sitemap.mjs --write",
     "seo:check": "node tools/sitemap.mjs --check",
-    "seo:test": "node --test tools/sitemap.test.mjs"
+    "seo:test": "node --test tools/sitemap.test.mjs",
+    "test:browser": "node tools/storefront-browser-smoke.mjs"
   },
   "private": true,
   "packageManager": "npm@11.13.0",
@@ -39,6 +40,7 @@
     "@types/express": "^5.0.1",
     "@types/node": "^20.17.19",
     "jsdom": "^28.0.0",
+    "playwright": "1.62.1",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
     "vitest": "^4.0.8"

@@ -1,9 +1,15 @@
 Options -Indexes
+# Defense in depth: configuration/backup files must never be web-accessible.
+<FilesMatch "^(?:\.env(?:\..*)?|\.git.*|(?:brevo|turnstile)-keys(?:\.example)?\.php|.*\.(?:sql|bak|dump|tgz))$">
+  Require all denied
+</FilesMatch>
 DirectoryIndex index.html
 ErrorDocument 404 /404.html
 
 <IfModule mod_rewrite.c>
 RewriteEngine On
+# Never route private repository/configuration files through the public SPA.
+RewriteRule ^(?:\.git|\.env(?:\..*)?)(?:/|$) - [F,L,NC]
 
 # Consolidate alternate hosts and HTTP. 308 preserves request methods (PHP forms).
 RewriteCond %{HTTP_HOST} !^korafc\.com$ [NC,OR]
@@ -48,7 +54,15 @@ RewriteRule ^ - [R=404,L]
 
 # Static performance policies; no blanket caching of dynamic PHP/API responses.
 <IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  Header always set Referrer-Policy "no-referrer" env=KORA_PRIVATE
+  Header always set Referrer-Policy "no-referrer" env=REDIRECT_KORA_PRIVATE
   # The initial CSR shell cannot express per-transaction robots metadata.
+  Header unset Cache-Control env=KORA_PRIVATE
+  Header unset Cache-Control env=REDIRECT_KORA_PRIVATE
   Header always set Cache-Control "no-store" env=KORA_PRIVATE
   Header always set Cache-Control "no-store" env=REDIRECT_KORA_PRIVATE
   Header always set X-Robots-Tag "noindex, follow" env=KORA_PRIVATE
@@ -60,9 +74,10 @@ RewriteRule ^ - [R=404,L]
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
   <FilesMatch "\.html$">
-    Header set Cache-Control "no-cache"
+    Header set Cache-Control "no-cache" env=!REDIRECT_KORA_PRIVATE
   </FilesMatch>
   <FilesMatch "^(track-order|recover-cart|account-link|support-link)\.html$">
+    Header unset Cache-Control
     Header always set Cache-Control "no-store"
     Header always set X-Robots-Tag "noindex, nofollow"
     Header always set Referrer-Policy "no-referrer"

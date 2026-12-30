@@ -1,0 +1,110 @@
+// Local-only browser test against the built SPA and synthetic API. No real network calls or orders.
+import {createServer} from 'node:http';
+import {spawn} from 'node:child_process';
+import {readFile,stat} from 'node:fs/promises';
+import {resolve,extname,sep} from 'node:path';
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const root=resolve('dist/kora-web-site/browser'),origin='http://127.0.0.1:4200';
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
+const server=createServer(async(req,res)=>{
+ try{
+  const path=new URL(req.url,origin).pathname;
+  if(path==='/checkout-sitekey.php') {res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({siteKey:'fixture-site-key'}));}
+  let file=resolve(root,'.'+path);
+  if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403);return res.end();}
+  const info=await stat(file).catch(()=>null);
+  if(!info?.isFile())file=resolve(root,'index.csr.html');
+  if(extname(file)==='.php'){res.writeHead(404);return res.end();}
+  res.writeHead(200,{'Content-Type':types[extname(file)]??'application/octet-stream','Cache-Control':'no-store'});
+  res.end(await readFile(file));
+ }catch{res.writeHead(500);res.end();}
+});
+const mock=spawn(process.execPath,['tools/storefront-mock.mjs'],{env:{...process.env,KORA_MOCK_CHECKOUT:'1',KORA_MOCK_BUNDLES:'1'},stdio:['ignore','pipe','inherit']});
+let browser;
+const waitReady=new Promise((resolve,reject)=>{
+ const timer=setTimeout(()=>reject(Error('Fixture API did not start')),10000);
+ mock.stdout.on('data',data=>{if(String(data).includes('Local KORA fixture API')){clearTimeout(timer);resolve();}});
+ mock.once('exit',code=>{clearTimeout(timer);reject(Error('Fixture API exited: '+code));});
+});
+try{
+ await waitReady;await new Promise((ok,fail)=>{server.once('error',fail);server.listen(4200,'127.0.0.1',ok);});
+ browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox']});
+ const assertLayout=async(page,label)=>{
+  await page.waitForTimeout(100);
+  const metrics=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,dir:document.querySelector('.store')?.dir}));
+  assert.ok(metrics.scroll<=metrics.viewport+2,label+' horizontal overflow: '+metrics.scroll+' > '+metrics.viewport);
+  assert.equal(metrics.dir,label.startsWith('ar ')?'rtl':'ltr',label+' language direction');
+  console.log(label+': '+metrics.viewport+'px, direction '+metrics.dir);
+ };
+ for(const [width,locale] of [[320,'en'],[390,'ar'],[1440,'en']]){
+  const context=await browser.newContext({viewport:{width,height:900},locale:locale==='ar'?'ar-EG':'en-US'});
+  const page=await context.newPage();const errors=[];page.on('pageerror',err=>errors.push(err.message));
+  // Disable all real external traffic, including analytics and live Turnstile/API.
+  await context.route('**/*',async route=>{
+   const url=new URL(route.request().url());
+   if(url.origin===origin)return route.continue();
+   if(url.hostname==='challenges.cloudflare.com')return route.fulfill({contentType:'text/javascript',body:"window.turnstile={render:(el,o)=>{el.textContent='Synthetic verification';queueMicrotask(()=>o.callback('fixture-proof'));return 'fixture'},remove:()=>{}};"});
+   if(url.origin==='https://world.korafc.com'&&url.pathname.startsWith('/api/storefront/v1/')){
+    const target=url.pathname.replace(/^\/api/,'')+url.search;
+    const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization'};
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+    // Exercise live client with synthetic bundle, account and support configuration.
+    if(target.startsWith('/storefront/v1/account/session'))return route.fulfill({json:{enabled:true,emailAvailable:true,profile:null},headers});
+    if(target.startsWith('/storefront/v1/support/config'))return route.fulfill({json:{enabled:true,guestAvailable:true},headers});
+    if(target.startsWith('/storefront/v1/merchandising')){
+     const lang=url.searchParams.get('locale')==='ar'?'ar':'en';
+     const item=async(slug)=>{const d=await (await fetch('http://localhost:3000/storefront/v1/products/'+slug+'?locale='+lang)).json(),v=d.variants[0],i=d.media[0];return {slug,productId:v.productId,quantity:1,name:d.name,size:v.size,color:v.color,unitPriceMinor:v.price.amountMinor,maxOrderQuantity:v.maxOrderQuantity,image:{path:i.path,alt:i.alt}};};
+     const first=await item('fixture-1'),second=await item('fixture-3'),retailMinor=first.unitPriceMinor+second.unitPriceMinor;
+     return route.fulfill({json:{enabled:true,bundles:[{id:1,name:lang==='ar'?'مجموعة تجريبية':'Fixture bundle',description:'',retailMinor,priceMinor:retailMinor-1000,discountMinor:1000,maxSets:5,components:[first,second]}],related:[{slug:second.slug,name:second.name,image:second.image,priceMinor:second.unitPriceMinor,variantCount:1,quickAdd:second}]},headers});
+    }
+    const response=await route.fetch({url:'http://localhost:3000'+target,headers:{...route.request().headers(),origin},maxRedirects:0});
+    return route.fulfill({response,headers:{...response.headers(),...headers}});
+   }
+   return route.abort();
+  });
+  const shop=locale==='ar'?'/ar/shop':'/shop';
+  await page.goto(origin+shop);
+  await page.locator('a[href="'+shop+'/fixture-1"]').first().waitFor({state:'visible'});
+  await page.locator('app-merchandising .offer').first().waitFor({state:'visible'});
+  await assertLayout(page,locale+' '+width+' shop');
+  await page.locator('a[href="'+shop+'/fixture-1"]').first().click();
+  await page.locator('app-product-page .detail-grid').waitFor({state:'visible'});
+  await page.locator('app-merchandising .offer').first().waitFor({state:'visible'});
+  await assertLayout(page,locale+' '+width+' product');
+  await page.getByRole('button',{name:locale==='ar'?'أضف المجموعة للسلة':'Add bundle to cart',exact:true}).click();
+  await page.locator('a.cart-link').click();
+  await page.locator('.cart-item').first().waitFor({state:'visible'});
+  assert.equal(await page.locator('.cart-item').count(),2,'atomic bundle components');
+  await page.locator('a[href="/checkout"]').first().waitFor({state:'visible'});
+  await assertLayout(page,locale+' '+width+' cart');
+  await page.locator('a[href="/checkout"]').first().click();
+  await page.locator('select[name="governorate"]').waitFor({state:'visible'});
+  await page.locator('input[name="name"]').fill('Synthetic fixture');
+  await page.locator('input[name="phone"]').fill('0100000000'+(width===320?'1':width===390?'2':'3'));
+  await page.locator('select[name="governorate"]').selectOption('Cairo');
+  await page.locator('input[name="city"]').fill('Cairo');
+  await page.locator('textarea[name="address"]').fill('Synthetic fixture street 12');
+  await page.getByText(locale==='ar'?'مجموعة تجريبية × 1':'Fixture bundle × 1',{exact:false}).first().waitFor({state:'visible'});
+  await page.locator('input[name="accepted"]').check();
+  await assertLayout(page,locale+' '+width+' checkout');
+  // A complete mock COD submission tests the client and recovery flow. No live order is created.
+  const submit=page.locator('button[type="submit"].primary');
+  await submit.waitFor({state:'visible'});
+  await page.waitForFunction(()=>!document.querySelector('button[type="submit"].primary')?.disabled);
+  await submit.click();
+  await page.waitForURL('**/order');
+  await page.getByText(/KORA-\d+/).first().waitFor({state:'visible'});
+  await assertLayout(page,locale+' '+width+' tracking');
+  for(const path of ['/account','/support']){
+   await page.goto(origin+path);await page.locator('.store').waitFor({state:'visible'});await page.waitForTimeout(350);
+   await assertLayout(page,locale+' '+width+' '+path.slice(1));
+  }
+  assert.deepEqual(errors,[],'unexpected browser errors');
+  await context.close();
+ }
+ console.log('Mobile and desktop browser smoke passed: 3 viewport/locale combinations, synthetic COD checkout, tracking, account, support.');
+}finally{
+ await browser?.close();await new Promise(ok=>server.close(ok));mock.kill();
+}

@@ -13,7 +13,7 @@ type Merchandising={enabled:boolean;bundles:Bundle[];related:Related[]};
 @Injectable({providedIn:'root'})
 export class MerchandisingApi{
  private http=inject(HttpClient);private base=inject(STOREFRONT_API_BASE).replace(/\/+$/,'');
- load(locale:string,slugs:string){return this.http.get<Merchandising>(this.base+'/storefront/v1/merchandising',{params:{locale,slugs},credentials:'omit',withCredentials:false,transferCache:false});}
+ load(locale:string,slugs:string){return this.http.get<Merchandising>(this.base+'/storefront/v1/merchandising',{params:{locale,slugs},credentials:'omit',withCredentials:false,cache:'no-store',transferCache:false,timeout:12000});}
 }
 @Component({
  selector:'app-merchandising',imports:[RouterLink],

@@ -1,0 +1,4 @@
+.advisor-intro {display:flex;align-items:center;justify-content:space-between;gap:.8rem 1rem;flex-wrap:wrap;}
+.advisor-trigger {display:flex;align-items:center;justify-content:space-between;gap:1.2rem;min-height:44px;padding:.65rem 1.05rem;border:1px solid #718580;border-radius:3px;background:#e8eee8;color:#101c1d;font-weight:700;}
+.advisor-trigger:hover {background:#fff;border-color:#fff;}
+@media(max-width:640px){.advisor-trigger {width:100%;}}

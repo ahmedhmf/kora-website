@@ -278,4 +278,5 @@
     </div>
     <p class="state" role="status">{{ lang.pick('Loading product…', 'جارٍ تحميل المنتج…') }}</p>
   }
+@if(detail();as d){<app-merchandising [slugs]="[d.slug]" />}
 </section>

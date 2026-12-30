@@ -212,6 +212,7 @@ import { formatEgp } from './storefront-format';
               <dd>{{ money(order.subtotalMinor) }}</dd>
             </div>
             @if(order.refundedMinor){<div><dt>{{lang.pick('Recorded refunds','المبالغ المستردة المسجلة')}}</dt><dd>{{money(order.refundedMinor)}}</dd></div>}
+            @if(order.bundle;as b){<div><dt>{{lang.pick(b.nameEn,b.nameAr)}}</dt><dd>× {{b.sets}}</dd></div>}
             @if(order.discountMinor){<div><dt>{{ lang.pick('Discount','الخصم') }}</dt><dd>−{{ money(order.discountMinor) }}</dd></div>}
             <div>
               <dt>{{ lang.pick('Delivery', 'الشحن') }}</dt>

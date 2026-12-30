@@ -65,7 +65,7 @@ export function quoteValid(q: QuoteResponse, request: QuoteRequest): boolean {
     (request.promotionMode
       ? (!request.affiliateCode && (q.promotion === null
         ? !request.promotionCode && (q.discountMinor??0)===0
-        : !!q.promotion && /^\d{1,10}:\d{1,10}$/.test(q.promotion.key) &&
+        : !!q.promotion && (q.promotion.bundle ? /^b:\d{1,10}:\d{1,10}:\d{1,2}$/.test(q.promotion.key) && q.promotion.key.split(':')[1]===String(q.promotion.bundle.id) && q.promotion.key.split(':')[3]===String(q.promotion.bundle.sets) && Number.isInteger(q.promotion.bundle.sets) && q.promotion.bundle.sets>0 && q.promotion.bundle.sets<=20 && typeof q.promotion.bundle.nameEn==='string' && typeof q.promotion.bundle.nameAr==='string' && q.promotion.bundle.discountMinor===q.discountMinor && q.promotion.shippingDiscountMinor===0 && !request.promotionCode : /^\d{1,10}:\d{1,10}$/.test(q.promotion.key)) &&
           q.promotion.code===(request.promotionCode??null) && amount(q.promotion.shippingDiscountMinor) &&
           ((q.discountMinor??0)>0 || q.promotion.shippingDiscountMinor>0)))
       : !q.promotion && (!request.affiliateCode ? (q.discountMinor ?? 0) === 0 : q.discountMinor !== undefined)) &&

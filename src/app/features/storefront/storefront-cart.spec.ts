@@ -1,7 +1,7 @@
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CART_STORAGE_KEY, restoreCart, StorefrontCart } from './storefront-cart';
+import { CART_STORAGE_KEY, restoreCart, StorefrontCart, liveSnapshot } from './storefront-cart';
 import { resolveCartLine } from './storefront-cart-validation';
 
 import { product } from './cart-test-fixture';
@@ -14,6 +14,19 @@ describe('storefront cart state and persistence', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     localStorage.removeItem(CART_STORAGE_KEY);
+  });
+
+  it('adds every bundle component atomically and rejects the whole set when a SKU exceeds stock',()=>{
+    const cart=TestBed.inject(StorefrontCart),detail=product();
+    const [a,b]=detail.variants;
+    const one={slug:detail.slug,productId:a.productId,quantity:1,snapshot:{...liveSnapshot(detail,a)!,maxOrderQuantity:2}};
+    const two={slug:detail.slug,productId:b.productId,quantity:1,snapshot:{...liveSnapshot(detail,b)!,maxOrderQuantity:1}};
+    expect(cart.addComponents([one,two])).toBe('ok');
+    const before=cart.quoteItems();
+    expect(cart.addComponents([one,two])).toBe('stock-limit');
+    expect(cart.quoteItems()).toEqual(before);
+    expect(cart.addComponents([one,one])).toBe('invalid');
+    expect(cart.quoteItems()).toEqual(before);
   });
 
   it('consolidates identical SKUs but keeps actual variant IDs separate', () => {

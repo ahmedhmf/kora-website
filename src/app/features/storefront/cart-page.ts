@@ -1,3 +1,4 @@
+import {MerchandisingPanel} from './merchandising';
 import { AnalyticsService, commerceItem } from '../../core/analytics/analytics.service';
 import {
   ChangeDetectionStrategy,
@@ -27,7 +28,7 @@ import { StorefrontSeo } from './storefront-seo';
 
 @Component({
   selector: 'app-cart-page',
-  imports: [RouterLink, StorefrontMedia, CartReminderPanel],
+  imports: [MerchandisingPanel, RouterLink, StorefrontMedia, CartReminderPanel],
   templateUrl: './cart-page.html',
   styleUrl: './cart-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,6 +36,7 @@ import { StorefrontSeo } from './storefront-seo';
 export class CartPage {
   protected readonly lang = inject(StorefrontLanguage);
   protected readonly cart = inject(StorefrontCart);
+  protected readonly cartSlugs = computed(()=>this.cart.lines().map(l=>l.slug));
   private readonly api = inject(StorefrontApi);
   private readonly seo = inject(StorefrontSeo);
   private readonly analytics = inject(AnalyticsService);

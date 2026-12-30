@@ -115,6 +115,9 @@ try{
   await page.locator('.store a[href="'+shop+'/fixture-1"]').first().waitFor({state:'visible'});
   assert.equal(new URL(page.url()).pathname,shop,'classic shop remains available');
   console.log(locale+' '+width+' arena preview: separate URL, catalog, mobile layout and noindex verified');
+  // The return to the classic shop starts new image/merchandising fixture requests.
+  // Wait for those requests before closing their context.
+  await page.waitForLoadState('networkidle');
   assert.deepEqual(errors,[],'unexpected browser errors');
   await context.close();
  }

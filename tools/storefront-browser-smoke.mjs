@@ -101,6 +101,19 @@ try{
    await page.goto(origin+path);await page.locator('.store').waitFor({state:'visible'});await page.waitForTimeout(350);
    await assertLayout(page,locale+' '+width+' '+path.slice(1));
   }
+  const preview=locale==='ar'?'/ar/shop-preview':'/shop-preview';
+  await page.goto(origin+preview);
+  await page.locator('.pitch-ball').first().waitFor({state:'visible'});
+  await page.locator('.product-card').first().waitFor({state:'visible'});
+  assert.equal(await page.locator('.arena').getAttribute('dir'),locale==='ar'?'rtl':'ltr');
+  assert.match(await page.locator('meta[name="robots"]').getAttribute('content'),/noindex/);
+  const previewLayout=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+  assert.ok(previewLayout.scroll<=previewLayout.viewport+2,'arena horizontal overflow');
+  assert.equal(await page.locator('.pitch-ball').first().getAttribute('href'),shop+'/fixture-1');
+  await page.locator('.arena-header a[href="'+shop+'"]').click();
+  await page.locator('a[href="'+shop+'/fixture-1"]').first().waitFor({state:'visible'});
+  assert.equal(new URL(page.url()).pathname,shop,'classic shop remains available');
+  console.log(locale+' '+width+' arena preview: separate URL, catalog, mobile layout and noindex verified');
   assert.deepEqual(errors,[],'unexpected browser errors');
   await context.close();
  }

@@ -111,7 +111,8 @@ try{
   assert.ok(previewLayout.scroll<=previewLayout.viewport+2,'arena horizontal overflow');
   assert.equal(await page.locator('.pitch-ball').first().getAttribute('href'),shop+'/fixture-1');
   await page.locator('.arena-header a[href="'+shop+'"]').click();
-  await page.locator('a[href="'+shop+'/fixture-1"]').first().waitFor({state:'visible'});
+  await page.waitForURL(origin+shop);
+  await page.locator('.store a[href="'+shop+'/fixture-1"]').first().waitFor({state:'visible'});
   assert.equal(new URL(page.url()).pathname,shop,'classic shop remains available');
   console.log(locale+' '+width+' arena preview: separate URL, catalog, mobile layout and noindex verified');
   assert.deepEqual(errors,[],'unexpected browser errors');

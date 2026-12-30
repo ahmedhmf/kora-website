@@ -59,7 +59,7 @@ describe('parallel premium product page',()=>{
     harness.detectChanges();
     const root=harness.routeNativeElement!;
     expect(root.querySelector('h1')?.textContent).toContain('Test ball');
-    expect(root.querySelector('.technology-card')?.textContent).toContain('Thermally bonded');
+    expect(root.querySelector('.technology-control')?.textContent).toContain('Thermally bonded');
     expect(root.querySelector('.playing-grid')?.textContent).toContain('Natural grass');
     expect(root.querySelector('.technical-grid')?.textContent).toContain('430 g');
     expect(root.textContent).not.toContain('Do not display');

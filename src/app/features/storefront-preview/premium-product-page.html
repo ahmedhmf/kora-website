@@ -266,14 +266,8 @@
       </section>
     }
     @if (technology().length) {
-      <section class="technology-section">
-        <h2>{{ lang.pick('Ball technology', 'تقنيات الكرة') }}</h2>
-        <dl class="technology-grid">
-          @for (spec of technology(); track spec.key) {
-            <div class="technology-card"><dt>{{ spec.label }}</dt><dd dir="auto">{{ spec.value }}</dd></div>
-          }
-        </dl>
-      </section>
+      <app-ball-technology [specs]="technology()" [locale]="lang.locale()" [productName]="item.name"
+        [productSlug]="item.slug" [image]="primaryTechnologyImage()" />
     }
     @if (playing().length) {
       <section class="playing-section">

@@ -71,6 +71,7 @@ try{
   await assertLayout(page,locale+' '+width+' shop');
   await page.locator('a[href="'+shop+'/fixture-1"]').first().click();
   await page.locator('app-product-page .detail-grid').waitFor({state:'visible'});
+  assert.equal(await page.locator('app-ball-technology').count(),0,'classic PDP unchanged');
   await page.locator('app-merchandising .offer').first().waitFor({state:'visible'});
   await assertLayout(page,locale+' '+width+' product');
   await page.getByRole('button',{name:locale==='ar'?'أضف المجموعة للسلة':'Add bundle to cart',exact:true}).click();
@@ -188,6 +189,24 @@ try{
   assert.match(await page.locator('meta[name="robots"]').getAttribute('content'),/noindex/);
   assert.equal(await page.locator('link[rel="canonical"]').count(),0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'premium PDP horizontal overflow');
+  const technology=page.locator('app-ball-technology');
+  await technology.locator('[data-technology="outerMaterial"]').waitFor({state:'visible'});
+  assert.equal(await technology.locator('.layer.active').getAttribute('data-layer'),'outerMaterial');
+  assert.equal(await technology.locator('.layer').count(),3);
+  assert.match(await technology.locator('figcaption').textContent(),locale==='ar'?/رسم توضيحي/:/Not to scale/);
+  const foam=technology.locator('[data-technology="foam"]');
+  await foam.scrollIntoViewIfNeeded();
+  await foam.press('Enter');
+  await technology.locator('[data-technology="foam"][aria-pressed="true"]').waitFor({state:'visible'});
+  await technology.locator('.layer.active[data-layer="foam"]').waitFor({state:'visible'});
+  assert.match(await foam.textContent(),locale==='ar'?/توسيد تجريبي/:/Fixture cushioning/);
+  await technology.locator('[data-technology="construction"]').click();
+  await technology.locator('.construction-photo').waitFor({state:'visible'});
+  assert.equal(await technology.locator('.layer').count(),0);
+  await technology.locator('[data-technology="bladder"]').click();
+  await technology.locator('.layer.active[data-layer="bladder"]').waitFor({state:'visible'});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'technology horizontal overflow');
+  console.log(locale+' '+width+' ball technology: selection, keyboard, published data, conceptual illustration and construction photo verified');
   await page.locator('.premium-product .thumb').nth(1).click();
   await page.locator('.premium-product .view-image').click();
   await viewer.waitFor({state:'visible'});
@@ -225,6 +244,7 @@ try{
   await page.locator('.premium-header a[href="'+shop+'/fixture-1"]').click();
   await page.waitForURL(origin+shop+'/fixture-1');
   await page.locator('app-product-page .detail-grid').waitFor({state:'visible'});
+  assert.equal(await page.locator('app-ball-technology').count(),0,'classic PDP unchanged');
   await page.locator('.store-header a[href="'+shop+'"]').click();
   console.log(locale+' '+width+' premium PDP: gallery, shared cart, merchandising, noindex and classic navigation verified');
 

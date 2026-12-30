@@ -106,8 +106,12 @@ function fixture(locale, index) {
     seoDescription: description,
     locale,
     variants,
-    // Synthetic advisor data only; intentionally distinct uses/surfaces.
+    // Synthetic advisor and technology data; not actual KORA product claims.
     specifications: definition.category === 'football' ? [
+      {key:'construction',label:'Construction',value:locale==='ar'?'تصنيع تجريبي':'Fixture construction'},
+      {key:'outerMaterial',label:'Outer material',value:locale==='ar'?'خامة تجريبية':'Fixture outer material'},
+      {key:'foam',label:'Foam',value:locale==='ar'?'توسيد تجريبي':'Fixture cushioning'},
+      {key:'bladder',label:'Bladder',value:locale==='ar'?'مثانة تجريبية':'Fixture bladder'},
       {key:'intendedUse',label:'Use',value: index===1 ? (locale==='ar'?'تدريب':'Training') : (locale==='ar'?'مباريات':'Match play')},
       {key:'playingSurface',label:'Surface',value: index===1 ? (locale==='ar'?'عشب صناعي':'Artificial turf') : (locale==='ar'?'عشب طبيعي':'Natural grass')},
     ] : definition.category === 'handball' ? [

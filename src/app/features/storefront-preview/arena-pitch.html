@@ -1,0 +1,25 @@
+        <div class="stage" [attr.dir]="locale() === 'ar' ? 'rtl' : 'ltr'">
+          <div class="stadium-glow" aria-hidden="true"></div>
+          <div class="pitch" aria-hidden="true">
+            <div class="pitch-lines">
+              <span class="halfway"></span><span class="centre-circle"></span><span class="centre-dot"></span>
+              <span class="box-line box-near"></span><span class="box-line box-far"></span>
+              <span class="six-line six-near"></span><span class="six-line six-far"></span>
+            </div>
+          </div>
+          @if (loading() && !hasItems()) {
+            <p class="stage-message" role="status">{{ t('Loading the lineup…', 'جارٍ تحميل المجموعة…') }}</p>
+          } @else if (arena().length) {
+            <div class="lineup" [attr.data-count]="arena().length">
+              @for (item of arena(); track item.slug) {
+                <a class="pitch-ball" [class.spotlight]="selectedSlug() === item.slug" [routerLink]="productPath(item)"
+                   (pointerenter)="spotlight.emit(item)" (focus)="spotlight.emit(item)" [attr.aria-label]="item.name + ', ' + price(item) + ', ' + availability(item)">
+                  <span class="ball-media"><app-store-media [path]="item.image.path" [alt]="item.image.alt || item.name" [width]="item.image.width" [height]="item.image.height" [eager]="true" sizes="(max-width: 640px) 140px, 240px" /></span>
+                  <span class="ball-caption"><strong>{{ item.name }}</strong><small>{{ price(item) }}</small></span>
+                </a>
+              }
+            </div>
+          } @else {
+            <p class="stage-message">{{ error() ? t('The lineup is temporarily unavailable.', 'المجموعة غير متاحة مؤقتًا.') : t('Explore available products below.', 'استكشف المنتجات المتاحة أدناه.') }}</p>
+          }
+        </div>

@@ -115,3 +115,18 @@ footer {
     gap: 0.75rem;
   }
 }
+
+/* Only the opt-in transaction routes use Arena chrome. */
+.store.premium-transaction {
+  --store-accent:#c91018; --store-ink:#0c1416; --store-paper:#f0f3ef;
+  font-family:'Chakra Petch','Noto Sans Arabic',sans-serif;
+}
+.premium-transaction .store-header,.premium-transaction footer {
+  background:#0c1416; border-color:#354840; padding-inline:clamp(1rem,4vw,4.5rem);
+}
+.premium-transaction .store-header {border-block-end:1px solid #354840;}
+.premium-transaction .language {border-color:#71867c;}
+.premium-transaction .store-header a:focus-visible,.premium-transaction footer a:focus-visible {outline-color:white;}
+@media(max-width:640px) {
+  .premium-transaction .store-header nav {order:3;flex-basis:100%;gap:.5rem 1rem;font-size:.85rem;justify-content:space-between;}
+}

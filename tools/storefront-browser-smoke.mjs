@@ -149,6 +149,34 @@ try{
   await drawer.locator('.close').click();
   await drawer.waitFor({state:'detached'});
   console.log(locale+' '+width+' quick shop: variant selection, cart increase, remove, empty state and focus return verified');
+  await page.locator('.advisor-trigger').click();
+  const advisor=page.locator('dialog.ball-advisor[open]');
+  await advisor.waitFor({state:'visible'});
+  assert.equal(await advisor.getAttribute('dir'),locale==='ar'?'rtl':'ltr');
+  await advisor.locator('[data-sport="football"]').click();
+  await advisor.locator('input[name="advisor-use"]').nth(1).waitFor({state:'visible'});
+  await advisor.locator('label.choice').filter({hasText:locale==='ar'?'تدريب':'Training'}).click();
+  await advisor.locator('label.choice').filter({hasText:locale==='ar'?'عشب صناعي':'Artificial turf'}).click();
+  await advisor.locator('.next').click();
+  await advisor.locator('label.choice').filter({hasText:/^5$/}).click();
+  await advisor.locator('#advisor-budget').fill('1000');
+  await advisor.locator('.next').click();
+  await advisor.locator('.empty').waitFor({state:'visible'});
+  await advisor.locator('.back').click();
+  await advisor.locator('#advisor-budget').fill('1500');
+  await advisor.locator('.next').click();
+  await advisor.locator('[data-slug="fixture-1"]').waitFor({state:'visible'});
+  assert.equal(await advisor.locator('.match').count(),1,'strict advisor match');
+  assert.ok(await advisor.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'advisor horizontal overflow');
+  await advisor.locator('.match-shop').click();
+  await advisor.waitFor({state:'detached'});
+  await drawer.locator('#quick-variant').waitFor({state:'visible'});
+  assert.equal(await drawer.locator('#quick-variant').inputValue(),'10','recommended SKU revalidated');
+  await drawer.locator('.close').click();
+  await drawer.waitFor({state:'detached'});
+  await page.waitForFunction(()=>document.activeElement?.classList.contains('advisor-trigger'));
+  console.log(locale+' '+width+' ball advisor: published use/surface, size, budget, no match, SKU handoff and focus verified');
+
 
   // Hovering pitch balls updates the spotlight, including when a dialog closes
   // under the desktop pointer. Select a deterministic collection card here.

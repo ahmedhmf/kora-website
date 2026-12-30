@@ -21,6 +21,8 @@ export class ShoppingDrawer {
   readonly locale = input.required<StoreLocale>();
   readonly quickItem = input<ProductSummary | null>(null);
   readonly added = input(false);
+  readonly preferredVariantId = input<number | null>(null);
+  readonly preferredPriceMinor = input<number | null>(null);
   readonly dismissed = output<void>();
   private readonly api = inject(StorefrontApi);
   private readonly analytics = inject(AnalyticsService);
@@ -59,7 +61,7 @@ export class ShoppingDrawer {
       this.success.set(this.added());
     });
     effect(cleanup => {
-      const item = this.quickItem(), locale = this.locale();
+      const item = this.quickItem(), locale = this.locale(), preferred = this.preferredVariantId(), expectedPrice = this.preferredPriceMinor();
       this.reload();
       if (this.mode() !== 'quick' || !item) return;
       this.loading.set(true); this.failure.set(null); this.detail.set(null);
@@ -70,8 +72,17 @@ export class ShoppingDrawer {
             this.failure.set('unexpected');
           } else {
             this.detail.set(detail);
-            // Never silently choose a size/colour if several variants exist.
-            if (detail.variants.length === 1 && (orderableQuantity(detail.variants[0]) ?? 0) > 0) this.chosen.set(detail.variants[0].productId);
+            // A specific advisor result is an explicit choice, but must be
+            // revalidated. Never substitute a different variant automatically.
+            if (preferred !== null) {
+              const exact = detail.variants.find(v => v.productId === preferred && (orderableQuantity(v) ?? 0) > 0);
+              if (exact) {
+                this.chosen.set(exact.productId);
+                if (expectedPrice !== null && exact.price.amountMinor !== expectedPrice)
+                  this.message.set(this.t('The recommended option’s price has changed. Review the current price before adding.', 'تغيّر سعر الخيار المقترح. راجع السعر الحالي قبل الإضافة.'));
+              }
+              else this.message.set(this.t('The recommended option is no longer available. Choose another option.', 'الخيار المقترح لم يعد متاحًا. اختر خيارًا آخر.'));
+            } else if (detail.variants.length === 1 && (orderableQuantity(detail.variants[0]) ?? 0) > 0) this.chosen.set(detail.variants[0].productId);
           }
           this.loading.set(false);
         },

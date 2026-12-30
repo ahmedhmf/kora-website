@@ -354,3 +354,8 @@ button:focus-visible {
 .compare-bar p { font-size: .85rem; color: #526479; }
 .compare-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .compare-open:disabled { cursor: not-allowed; }
+
+.arena-pilot {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;background:#142424;color:#f0f3ef;border-inline-start:4px solid #c91018;padding:1rem 1.25rem;margin-block-end:1.25rem;border-radius:4px;}
+.arena-pilot p {font-size:.9rem;color:#c3d0c8;margin-block-start:.25rem;}
+.arena-pilot a {background:#bd121b;color:white;min-height:44px;padding:.65rem 1rem;display:inline-flex;gap:.7rem;align-items:center;font-weight:600;border-radius:3px;}
+.arena-pilot a:focus-visible {outline:2px solid white;outline-offset:3px;}

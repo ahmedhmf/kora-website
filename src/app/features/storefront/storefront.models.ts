@@ -86,6 +86,7 @@ export interface GovernoratesResponse {
   regions?: ShippingRegionLabel[];
   paymentMethods?: PaymentMethod[];
   promotionsAvailable?: boolean;
+  bundlesAvailable?: boolean;
   cartRecoveryAvailable?: boolean;
 }
 export interface QuoteRequest {
@@ -105,7 +106,7 @@ export interface QuotedLine extends CartLine {
 }
 export interface QuoteResponse extends MoneyMetadata {
   affiliateCode?: string|null;
-  promotion?: {key:string;code:string|null;shippingDiscountMinor:number}|null;
+  promotion?: {key:string;code:string|null;shippingDiscountMinor:number;bundle?:{id:number;nameEn:string;nameAr:string;sets:number;discountMinor:number}}|null;
   discountMinor?: number;
   country: 'EG';
   governorate: string;
@@ -134,6 +135,7 @@ export interface GuestOrderRequest extends Omit<QuoteRequest, 'items'> {
   expectedPromotionKey?: string|null;
 }
 export interface TrackingResponse extends MoneyMetadata {
+  bundle?:{nameEn:string;nameAr:string;sets:number};
   discountMinor?: number;
   orderNumber: string;
   status: string;

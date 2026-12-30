@@ -1,3 +1,4 @@
+import {MerchandisingPanel} from './merchandising';
 import { AnalyticsService, commerceItem } from '../../core/analytics/analytics.service';
 import {
   ChangeDetectionStrategy,
@@ -31,7 +32,7 @@ import {
 
 @Component({
   selector: 'app-product-page',
-  imports: [RouterLink, StorefrontMedia, ProductFaq],
+  imports: [MerchandisingPanel, RouterLink, StorefrontMedia, ProductFaq],
   templateUrl: './product-page.html',
   styleUrl: './product-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

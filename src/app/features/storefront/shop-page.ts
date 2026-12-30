@@ -1,3 +1,4 @@
+import {MerchandisingPanel} from './merchandising';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -30,7 +31,7 @@ import { ProductComparison } from './product-comparison';
 
 @Component({
   selector: 'app-shop-page',
-  imports: [RouterLink, StorefrontMedia, ProductComparison],
+  imports: [MerchandisingPanel, RouterLink, StorefrontMedia, ProductComparison],
   templateUrl: './shop-page.html',
   styleUrl: './shop-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

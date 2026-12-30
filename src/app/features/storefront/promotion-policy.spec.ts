@@ -12,6 +12,15 @@ describe('Promotion checkout policy',()=>{
   expect(body).not.toHaveProperty('affiliateCode');
   expect(quoteFingerprint(quote)).not.toBe(quoteFingerprint({...quote,promotion:{...quote.promotion!,key:'1:3'}}));
  });
+ it('accepts a reviewed automatic bundle and rejects inconsistent identity or a coupon combination',()=>{
+ const r={...request,promotionCode:undefined};
+ const q={...quote,promotion:{key:'b:2:1:1',code:null,shippingDiscountMinor:0,bundle:{id:2,nameEn:'Set',nameAr:'مجموعة',sets:1,discountMinor:10000}}};
+ expect(quoteValid(q,r)).toBe(true);
+ expect(quoteValid(q,request)).toBe(false);
+ expect(quoteValid({...q,promotion:{...q.promotion,key:'b:2:1:2'}},r)).toBe(false);
+ expect(quoteValid({...q,promotion:{...q.promotion,bundle:{...q.promotion.bundle,discountMinor:1}}},r)).toBe(false);
+ expect(orderBody(q,r,{customerName:'Fixture',customerPhone:'01012345678',customerEmail:'',shippingCity:'Cairo',shippingAddress:'Example address'})).toMatchObject({expectedPromotionKey:'b:2:1:1',expectedDiscountMinor:10000});
+ });
  it('supports automatic and free shipping offers without fabricating a merchandise discount',()=>{
   const q={...quote,promotion:{key:'2:1',code:null,shippingDiscountMinor:5000},discountMinor:0,shippingMinor:0,totalMinor:100000};
   expect(quoteValid(q,{...request,promotionCode:undefined})).toBe(true);

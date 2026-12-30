@@ -86,6 +86,7 @@ export class CheckoutPage {
   readonly referralText=signal(this.affiliate()??'');
   readonly referralError=signal(false);
   readonly promotionsAvailable=signal(false);
+  readonly bundlesAvailable=signal(false);
   readonly cartRecoveryAvailable=signal(false);
   private readonly reminder=inject(CartReminderCredential);
   readonly promotion=signal<string|null>(null);
@@ -109,7 +110,7 @@ export class CheckoutPage {
     items: this.cart.quoteItems(),
     governorate: this.governorate(),
     locale: this.lang.locale(),
-    ...(this.affiliate()?{affiliateCode:this.affiliate()!}:this.promotionsAvailable()?{promotionMode:true as const,...(this.promotion()?{promotionCode:this.promotion()!}:{})}:{}),
+    ...(this.affiliate()?{affiliateCode:this.affiliate()!}:(this.promotionsAvailable()||this.bundlesAvailable())?{promotionMode:true as const,...(this.promotion()?{promotionCode:this.promotion()!}:{})}:{}),
   }));
   readonly enabled = computed(() => !!this.regions()?.length);
   readonly busy = computed(() => this.submitting() || this.session.busy());
@@ -162,6 +163,7 @@ export class CheckoutPage {
           next: (v) => {
             this.cartRecoveryAvailable.set(v.cartRecoveryAvailable === true);
             this.promotionsAvailable.set(v.promotionsAvailable===true);
+            this.bundlesAvailable.set(v.bundlesAvailable===true);
             if(!this.promotionsAvailable())this.clearPromotion();
             this.prepaidAvailable.set(v.paymentMethods?.includes('prepaid') === true);
             if(!this.prepaidAvailable() && this.paymentMethod()==='prepaid') this.selectPayment('cod');

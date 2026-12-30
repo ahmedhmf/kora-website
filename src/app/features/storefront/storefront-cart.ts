@@ -228,6 +228,25 @@ export class StorefrontCart {
     return 'ok';
   }
 
+  addComponents(components: {slug:string;productId:number;quantity:number;snapshot:CartSnapshot}[]): CartMutation {
+    if (!components.length || new Set(components.map(c=>c.productId)).size!==components.length) return 'invalid';
+    const next = [...this.lines()];
+    for (const c of components) {
+      if (!validSlug(c.slug)||!validId(c.productId)||!validQuantity(c.quantity)) return 'invalid';
+      const snapshot=normalizeSnapshot(c.snapshot,c.slug);
+      if (!snapshot||snapshot.maxOrderQuantity===undefined) return 'unavailable';
+      const index=next.findIndex(l=>l.productId===c.productId), old=next[index];
+      if (old&&old.slug!==c.slug) return 'invalid';
+      const quantity=(old?.quantity??0)+c.quantity;
+      if(quantity>snapshot.maxOrderQuantity) return 'stock-limit';
+      const line={slug:c.slug,productId:c.productId,quantity,snapshot:{...snapshot,unitPriceMinor:old?.snapshot?.unitPriceMinor??snapshot.unitPriceMinor}};
+      if(index<0)next.push(line);else next[index]=line;
+    }
+    if(next.length>CART_MAX_LINES)return 'variant-limit';
+    if(next.reduce((n,l)=>n+l.quantity,0)>CART_MAX_ITEMS)return 'item-limit';
+    this.commit(next);return 'ok';
+  }
+
   setQuantity(productId: number, quantity: number): CartMutation {
     const line = this.lines().find((l) => l.productId === productId);
     if (!line || !validQuantity(quantity)) return 'invalid';

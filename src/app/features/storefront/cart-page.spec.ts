@@ -1,3 +1,5 @@
+import {MerchandisingApi} from './merchandising';
+import {of} from 'rxjs';
 import {CustomerAccountApi} from './customer-account-api';
 import {signal as accountSignal} from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
@@ -21,6 +23,7 @@ describe('cart page with public API revalidation', () => {
     localStorage.removeItem('kora.store.locale');
     TestBed.configureTestingModule({
       providers: [
+        {provide:MerchandisingApi,useValue:{load:()=>of({enabled:false,bundles:[],related:[]})}},
         {provide:CustomerAccountApi,useValue:{enabled:accountSignal(false),profile:accountSignal(null),ready:accountSignal(true),ensure:async()=>{}}},
         provideRouter(routes),
         provideHttpClient(),

@@ -246,7 +246,7 @@
               <b>{{ money(line.lineTotalMinor) }}</b>
             </div>
           }
-          @if(q.promotion){<p role="status" class="promotion-applied">{{q.promotion.code ? lang.pick('Promotion applied:','تم تطبيق العرض:')+' '+q.promotion.code : lang.pick('Automatic offer applied','تم تطبيق عرض تلقائي')}}@if(q.promotion.shippingDiscountMinor){ · {{lang.pick('Free shipping','شحن مجاني')}}}</p>}
+          @if(q.promotion){<p role="status" class="promotion-applied">{{q.promotion.bundle ? lang.pick(q.promotion.bundle.nameEn,q.promotion.bundle.nameAr)+' × '+q.promotion.bundle.sets : q.promotion.code ? lang.pick('Promotion applied:','تم تطبيق العرض:')+' '+q.promotion.code : lang.pick('Automatic offer applied','تم تطبيق عرض تلقائي')}}@if(q.promotion.shippingDiscountMinor){ · {{lang.pick('Free shipping','شحن مجاني')}}}</p>}
           <dl>
             <div>
               <dt>{{ lang.pick('Subtotal', 'الإجمالي الفرعي') }}</dt>

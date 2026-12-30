@@ -102,3 +102,6 @@ h1:lang(ar) {letter-spacing:normal;line-height:1.25;}
 @media(prefers-reduced-motion:reduce) {
   .premium-product *, .premium-product *::before,.premium-product *::after {animation:none!important;transition:none!important;}
 }
+
+.premium-header .cart-trigger {min-height:44px;display:inline-flex;align-items:center;gap:.45rem;color:var(--arena-muted);font:inherit;font-weight:600;cursor:pointer;}
+.premium-header .cart-trigger:hover {color:white;}

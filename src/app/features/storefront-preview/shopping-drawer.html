@@ -1,0 +1,97 @@
+<dialog #dialog class="shopping-drawer" [attr.lang]="locale()" [attr.dir]="locale() === 'ar' ? 'rtl' : 'ltr'" aria-labelledby="shopping-title"
+  (cancel)="cancel($event)" (click)="backdrop($event)">
+  <div class="drawer-panel">
+    <header>
+      <div>
+        <h2 id="shopping-title">{{ mode() === 'quick' ? t('Quick shop','تسوق سريع') : t('Your cart','سلتك') }}</h2>
+        @if (mode() === 'cart') { <p class="count">{{ number(cart.count()) }} {{ t('items','قطع') }}</p> }
+      </div>
+      <button #closeButton type="button" class="close" autofocus [attr.aria-label]="t('Close shopping drawer','إغلاق نافذة التسوق')" (click)="close()">×</button>
+    </header>
+    @if (mode() === 'quick') {
+      <div class="drawer-body">
+        @if (quickItem(); as item) {
+          <div class="quick-product">
+            <div class="quick-image"><app-store-media [path]="item.image.path" [alt]="item.image.alt || item.name" [width]="item.image.width" [height]="item.image.height" sizes="180px" /></div>
+            <div><h3 dir="auto">{{ detail()?.name || item.name }}</h3><a class="text-link" [routerLink]="productPath(item.slug)" (click)="close()">{{ t('Full product details','تفاصيل المنتج الكاملة') }}</a></div>
+          </div>
+        }
+        @if (loading()) { <p class="notice" role="status">{{ t('Checking available variants…','جارٍ التحقق من الخيارات المتاحة…') }}</p> }
+        @if (failure(); as error) {
+          <p class="notice" role="alert">{{ failureText(error) }}</p>
+          <button type="button" class="secondary" (click)="retry()">{{ t('Try again','حاول مرة أخرى') }}</button>
+        }
+        @if (detail(); as item) {
+          @if (item.variants.length) {
+            <label for="quick-variant">{{ t('Size / colour / price','المقاس / اللون / السعر') }}</label>
+            <select id="quick-variant" [value]="chosen() ?? ''" (change)="choose($any($event.target).value)">
+              <option value="" [selected]="chosen() === null">{{ t('Choose a variant','اختر الخيار') }}</option>
+              @for (v of item.variants; track v.productId) {
+                <option [value]="v.productId" [selected]="chosen() === v.productId" [disabled]="optionDisabled(v)">{{ option(v) }}</option>
+              }
+            </select>
+          } @else { <p class="notice">{{ t('No available variants','لا توجد خيارات متاحة') }}</p> }
+          @if (selected(); as v) {
+            <div class="quick-price"><strong>{{ money(v.price.amountMinor) }}</strong><small>{{ t('Tax included','شامل الضريبة') }}</small></div>
+            <div class="quick-quantity">
+              <span>{{ t('Quantity','الكمية') }}</span>
+              <div class="stepper">
+                <button type="button" [disabled]="quantity() <= 1" [attr.aria-label]="t('Decrease quantity','تقليل الكمية')" (click)="changeQuick(-1)">−</button>
+                <output>{{ number(quantity()) }}</output>
+                <button type="button" [disabled]="quantity() >= capacity()" [attr.aria-label]="t('Increase quantity','زيادة الكمية')" (click)="changeQuick(1)">+</button>
+              </div>
+            </div>
+            @if (capacity() < quantity()) { <p class="notice">{{ t('No additional stock or cart capacity for this selection.','لا توجد كمية إضافية أو مساحة في السلة لهذا الخيار.') }}</p> }
+          }
+        }
+        @if (message()) { <p class="notice" role="alert">{{ message() }}</p> }
+      </div>
+      <footer>
+        @if (selected(); as v) { <div class="total"><span>{{ t('Item subtotal','إجمالي المنتج') }}</span><strong>{{ money(v.price.amountMinor * quantity()) }}</strong></div> }
+        <button class="primary quick-add" type="button" [disabled]="!selected() || quantity() > capacity()" (click)="add()">{{ t('Add to cart','أضف إلى السلة') }}</button>
+        <p class="hint">{{ t('Adding to cart does not reserve stock.','إضافة المنتج إلى السلة لا تعني حجزه.') }}</p>
+      </footer>
+    } @else {
+      <div class="drawer-body">
+        @if (success() && cart.count()) { <p class="confirmation" role="status">{{ t('Added to your cart','تمت الإضافة إلى سلتك') }}</p> }
+        @if (!cart.count()) {
+          <div class="empty"><h3>{{ t('Your cart is empty','سلتك فارغة') }}</h3><p>{{ t('Find the ball for your next game.','اختر الكرة المناسبة لمباراتك القادمة.') }}</p><button class="secondary" type="button" (click)="close()">{{ t('Continue shopping','متابعة التسوق') }}</button></div>
+        }
+        @for (view of views(); track view.line.productId) {
+          <article class="cart-row" [attr.data-product-id]="view.line.productId">
+            <a class="line-image" [routerLink]="productPath(view.line.slug)" (click)="close()"><app-store-media [path]="image(view)" [alt]="name(view)" sizes="96px" /></a>
+            <div class="line-content">
+              <a class="line-name" [routerLink]="productPath(view.line.slug)" (click)="close()" dir="auto">{{ name(view) }}</a>
+              @if (variant(view)) { <small dir="auto">{{ variant(view) }}</small> }
+              <p class="line-status" [class.warning]="view.status !== 'ready' && view.status !== 'checking'">{{ status(view) }}</p>
+              @if (view.current) {
+                <strong>{{ money(view.current.unitPriceMinor * view.line.quantity) }}</strong>
+                @if (view.priceChanged) { <small class="warning">{{ t('Price changed — review cart','تغيّر السعر — راجع السلة') }}</small> }
+              }
+              <div class="line-controls">
+                <div class="stepper">
+                  <button type="button" [disabled]="view.line.quantity <= 1" [attr.aria-label]="t('Decrease quantity: ','تقليل الكمية: ') + name(view)" (click)="change(view,-1)">−</button>
+                  <output>{{ number(view.line.quantity) }}</output>
+                  <button type="button" [disabled]="!canIncrease(view)" [attr.aria-label]="t('Increase quantity: ','زيادة الكمية: ') + name(view)" (click)="change(view,1)">+</button>
+                </div>
+                <button class="remove" type="button" [attr.aria-label]="t('Remove: ','إزالة: ') + name(view)" (click)="remove(view)">{{ t('Remove','إزالة') }}</button>
+              </div>
+            </div>
+          </article>
+        }
+        @if (attention()) { <p class="notice" role="status">{{ t('Some items need attention before checkout.','بعض المنتجات تحتاج إلى مراجعة قبل إتمام الطلب.') }}</p><button class="secondary" type="button" (click)="retry()">{{ t('Refresh availability','تحديث التوفر') }}</button> }
+        @if (changed()) { <p class="notice">{{ t('Review changed prices in your cart before checkout.','راجع الأسعار المتغيرة في سلتك قبل إتمام الطلب.') }}</p> }
+        @if (message()) { <p class="notice" role="alert">{{ message() }}</p> }
+        @if (!cart.persistent()) { <p class="notice">{{ t('Cart could not be saved on this device.','تعذر حفظ السلة على هذا الجهاز.') }}</p> }
+      </div>
+      @if (cart.count()) {
+        <footer>
+          <div class="total"><span>{{ t('Estimated subtotal','الإجمالي التقديري') }}</span><strong data-subtotal>{{ subtotal() === null ? '—' : money(subtotal()!) }}</strong></div>
+          <p class="hint">{{ t('Shipping, offers and final availability are confirmed in the cart and checkout.','يتم تأكيد الشحن والعروض والتوفر النهائي في السلة وعند إتمام الطلب.') }}</p>
+          <a class="primary review-cart" routerLink="/cart" (click)="close()">{{ t('Review cart & checkout','مراجعة السلة وإتمام الطلب') }} <span aria-hidden="true">{{ t('→','←') }}</span></a>
+          <button class="secondary" type="button" (click)="close()">{{ t('Continue shopping','متابعة التسوق') }}</button>
+        </footer>
+      }
+    }
+  </div>
+</dialog>

@@ -1,0 +1,74 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { routes } from '../../app.routes';
+import { CanonicalUrlService } from '../../core/seo/canonical-url.service';
+import { provideLandingTranslations } from '../../core/i18n/landing-i18n';
+import { STOREFRONT_API_BASE } from '../storefront/storefront-api';
+import { ProductSummary } from '../storefront/storefront.models';
+
+const api = 'https://test.invalid/api/storefront/v1/products';
+const item: ProductSummary = {
+  slug:'test-ball', market:'EG', category:'football', featured:true, name:'Test ball',
+  shortDescription:'Match ball', availability:'in_stock',
+  price:{currency:'EGP',minorUnitExponent:2,taxInclusive:true,minAmountMinor:319900,maxAmountMinor:319900},
+  image:{id:'aaaaaaaa-0000-4000-8000-000000000001',alt:'Test ball',path:'/storefront/v1/products/test-ball/media/aaaaaaaa-0000-4000-8000-000000000001',width:1200,height:1200},
+};
+describe('parallel KORA Arena preview', () => {
+  let http: HttpTestingController;
+  beforeEach(() => {
+    TestBed.configureTestingModule({providers:[
+      provideRouter(routes), provideLandingTranslations(), provideHttpClient(), provideHttpClientTesting(),
+      {provide: STOREFRONT_API_BASE,useValue:'https://test.invalid/api'},
+    ]});
+    http = TestBed.inject(HttpTestingController);
+    TestBed.inject(CanonicalUrlService);
+  });
+  afterEach(() => {
+    http.verify();
+    localStorage.removeItem('kora.store.locale');
+  });
+  it('renders actual catalog data, real classic product links, filters and non-indexable preview metadata', async () => {
+    const harness = await RouterTestingHarness.create('/shop-preview');
+    http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[item],nextCursor:'next'});
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    expect(root.querySelector('h1')?.textContent).toContain('KORA ARENA');
+    expect(root.querySelector('.pitch-ball')?.getAttribute('href')).toBe('/shop/test-ball');
+    expect(root.querySelector('.product-card')?.textContent).toContain('3,199');
+    expect(root.querySelector('.arena-header a[href="/shop"]')).not.toBeNull();
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toContain('noindex');
+    expect(document.querySelector('link[rel="canonical"]')).toBeNull();
+    root.querySelector<HTMLButtonElement>('.more')!.click();
+    http.expectOne(api+'?locale=en&limit=12&cursor=next').flush({market:'EG',locale:'en',items:[item,{...item,slug:'second',name:'Second ball'}],nextCursor:null});
+    harness.detectChanges();
+    expect(root.querySelectorAll('.product-card')).toHaveLength(2);
+    [...root.querySelectorAll<HTMLButtonElement>('.category-nav button')].find(b=>b.textContent?.trim()==='Handball')!.click();
+    harness.detectChanges();
+    http.expectOne(api+'?locale=en&category=handball&limit=12').flush({market:'EG',locale:'en',items:[],nextCursor:null});
+    harness.detectChanges();
+    expect(root.querySelector('.collection')?.textContent).toContain('No products found');
+    expect(root.querySelectorAll('.product-card')).toHaveLength(0);
+  });
+  it('cancels a stale locale request and renders Arabic with correct product and classic routes', async () => {
+    const harness = await RouterTestingHarness.create('/shop-preview');
+    const pending = http.expectOne(api+'?locale=en&limit=12');
+    await harness.navigateByUrl('/ar/shop-preview');
+    expect(pending.cancelled).toBe(true);
+    http.expectOne(api+'?locale=ar&limit=12').flush({market:'EG',locale:'ar',items:[{...item,name:'كرة تجريبية',availability:'out_of_stock'}],nextCursor:null});
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    expect(root.querySelector('.arena')?.getAttribute('dir')).toBe('rtl');
+    expect(root.querySelector('.pitch-ball')?.getAttribute('href')).toBe('/ar/shop/test-ball');
+    expect(root.textContent).toContain('غير متوفر');
+    expect(root.querySelector('.arena-header a[href="/ar/shop"]')).not.toBeNull();
+    expect(document.documentElement.lang).toBe('ar');
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toContain('noindex');
+    await harness.navigateByUrl('/');
+    expect(document.documentElement.classList.contains('kora-storefront-active')).toBe(false);
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toContain('index, follow');
+  });
+});

@@ -127,3 +127,9 @@ footer a:hover { color: #fff; }
 @media (prefers-reduced-motion: reduce) {
   .arena *, .arena *::before, .arena *::after { animation: none !important; transition: none !important; }
 }
+
+.inspect { display:flex; align-items:center; justify-content:space-between; gap:.5rem; width:100%; min-height:44px; margin-block-start:.5rem; padding:.55rem .85rem; border:1px solid #718580; border-radius:3px; font-weight:600; }
+.inspect:hover { background:#eef4f1; color:#101c1d; }
+.card-link { display:flex; flex-direction:column; flex:1; }
+.card-inspect { margin:0; border:0; border-top:1px solid #d5ddd7; border-radius:0; color:#152323; }
+.card-inspect:hover { background:#e3eae4; }

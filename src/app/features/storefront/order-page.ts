@@ -1,3 +1,4 @@
+import {ReturnRequestPanel} from './return-request-panel';
 import {deliveryEstimate} from './delivery-estimate';
 import { Component, effect, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -9,7 +10,7 @@ import { formatEgp } from './storefront-format';
 
 @Component({
   selector: 'app-order-page',
-  imports: [RouterLink],
+  imports: [RouterLink,ReturnRequestPanel],
   styleUrls: ['./checkout-page.scss','./order-page.scss'],
   template: ` <section class="checkout">
     <header class="heading">
@@ -191,6 +192,7 @@ import { formatEgp } from './storefront-format';
               }}
             </button>
           </div>
+          @if(order.returnsAvailable){<app-return-request-panel [order]="order" />}
         </div>
         <aside class="panel summary">
           <h2>{{ lang.pick('Order summary', 'ملخص الطلب') }}</h2>
@@ -208,6 +210,7 @@ import { formatEgp } from './storefront-format';
               <dt>{{ lang.pick('Subtotal', 'الإجمالي الفرعي') }}</dt>
               <dd>{{ money(order.subtotalMinor) }}</dd>
             </div>
+            @if(order.refundedMinor){<div><dt>{{lang.pick('Recorded refunds','المبالغ المستردة المسجلة')}}</dt><dd>{{money(order.refundedMinor)}}</dd></div>}
             @if(order.discountMinor){<div><dt>{{ lang.pick('Discount','الخصم') }}</dt><dd>−{{ money(order.discountMinor) }}</dd></div>}
             <div>
               <dt>{{ lang.pick('Delivery', 'الشحن') }}</dt>

@@ -17,6 +17,7 @@ const privacySections: LegalSection[] = [
     heading: 'Information we collect',
     paragraphs: [
       'When you send a contact enquiry, we process the name, email address, and message you submit so we can respond.',
+      'When you request an order return or exchange, we process the order reference, selected item quantities, reason, messages and optional evidence photos to review the request. Please upload only product evidence, not identity documents or unrelated personal information.',
       'When you request the KORA newsletter, we process your email address and your choice to subscribe. Our mailing service may also record subscription confirmations, delivery information, and unsubscribes.',
       'As with most websites, technical service providers may process IP addresses, browser details, request times, security-verification information, and server logs needed to operate and protect the website.',
     ],
@@ -38,7 +39,7 @@ const privacySections: LegalSection[] = [
   {
     heading: 'Service providers and international processing',
     paragraphs: [
-      'Website hosting is provided through Hostinger. Cloudflare Turnstile helps detect automated submissions. Brevo processes newsletter subscription details and related email-delivery information. The Chakra Petch font is served directly from our website.',
+      'Website hosting is provided through Hostinger. Cloudflare Turnstile helps detect automated submissions. Brevo processes newsletter subscription details and transactional order and return email delivery information. The Chakra Petch font is served directly from our website.',
       'These providers may handle data in countries outside Egypt. Their applicable processing terms, safeguards, and locations should be considered as part of KORA’s privacy compliance review.',
     ],
   },

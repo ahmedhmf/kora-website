@@ -147,9 +147,16 @@ export interface TrackingResponse extends MoneyMetadata {
   reservationExpiresAt: string | null;
   trackingExpiresAt: string;
   shipmentStatus: string | null;
+  refundedMinor?:number;
+  returnsAvailable?:boolean;
   estimatedDelivery?: string | null;
   shipmentMilestones?: {packedAt:string|null;dispatchedAt:string|null;outForDeliveryAt:string|null;deliveredAt:string|null;returnedAt:string|null};
   courier: string | null;
   trackingNumber: string | null;
   lines: QuotedLine[];
 }
+
+export type ReturnReason='defective'|'damaged'|'wrong_item'|'size'|'changed_mind'|'other';
+export interface ReturnRequest {requestKey:string;kind:'return'|'exchange';reason:ReturnReason;note:string;locale:StoreLocale;items:{productId:number;quantity:number}[]}
+export interface ReturnCase {id:string;kind:'return'|'exchange';reason:ReturnReason;status:'requested'|'approved'|'rejected'|'inspected'|'completed';message:string|null;photoCount:number;createdAt:string;refundedMinor:number;items:{productId:number;quantity:number}[]}
+export interface ReturnStatus {available:boolean;requestDays:number|null;items:{productId:number;name:string;size:string|null;color:string|null;quantity:number}[];cases:ReturnCase[]}

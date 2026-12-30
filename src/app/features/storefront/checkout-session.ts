@@ -6,7 +6,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import { StorefrontApi, StoreError, storeError } from './storefront-api';
 import { paymobCheckoutUrl } from './checkout-policy';
 import { StorefrontCart } from './storefront-cart';
-import { GuestOrderRequest, SessionResponse, TrackingResponse } from './storefront.models';
+import { GuestOrderRequest, SessionResponse, TrackingResponse, ReturnRequest } from './storefront.models';
 
 export const PENDING_KEY = 'kora.checkout.pending.v1';
 export const TRACKING_KEY = 'kora.checkout.tracking.v1';
@@ -211,6 +211,10 @@ export class CheckoutSession {
     } catch(e) {this.report(storeError(e));}
     finally {this.busy.set(false);}
   }
+  private returnToken(){const current=this.recovery()??this.tracking();if(!current||!live(current)||this.pending())throw Error('Order unavailable');return current.token;}
+  returnStatus(){return firstValueFrom(this.api.returns(this.returnToken()).pipe(timeout(15000)));}
+  requestReturn(body:ReturnRequest){return firstValueFrom(this.api.requestReturn(this.returnToken(),body).pipe(timeout(15000)));}
+  returnPhoto(id:string,file:File){return firstValueFrom(this.api.returnPhoto(this.returnToken(),id,file).pipe(timeout(20000)));}
   async refreshTracking() {
     if (this.busy() || this.coolingDown()) return;
     if (this.pending()) {

@@ -40,6 +40,36 @@ describe('cart page with public API revalidation', () => {
     localStorage.removeItem('kora.store.locale');
   });
 
+  it('keeps the premium cart on the shared validated basket with classic fallback', async () => {
+    cart.add(product(), 1, 3);
+    const harness = await RouterTestingHarness.create('/cart-preview');
+    const detail = product();
+    detail.variants[0].maxOrderQuantity = 2;
+    http.expectOne(url + '/fixture?locale=en').flush(detail);
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    expect(root.querySelector('.premium-transaction')).not.toBeNull();
+    expect(root.querySelector('.premium-cart')).not.toBeNull();
+    expect(root.querySelector('.item-name')?.getAttribute('href')).toBe('/shop-preview/fixture');
+    expect(root.querySelector('a[href="/checkout-preview"]')).toBeNull();
+    expect(root.querySelector('.store-header a[href="/cart"]')).not.toBeNull();
+    root.querySelector<HTMLButtonElement>('button[aria-label="Decrease quantity"]')!.click();
+    harness.detectChanges();
+    http.expectOne('https://test.invalid/api/storefront/v1/checkout/governorates').flush({country:'EG',governorates:['Cairo']});
+    harness.detectChanges();
+    expect(cart.count()).toBe(2);
+    expect(root.querySelector('a[href="/checkout-preview"]')).not.toBeNull();
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toContain('noindex');
+    await harness.navigateByUrl('/cart');
+    http.expectOne(url + '/fixture?locale=en').flush(detail);
+    harness.detectChanges();
+    http.expectOne('https://test.invalid/api/storefront/v1/checkout/governorates').flush({country:'EG',governorates:['Cairo']});
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('.premium-cart')).toBeNull();
+    expect(harness.routeNativeElement?.querySelector('a[href="/checkout"]')).not.toBeNull();
+    expect(cart.count()).toBe(2);
+  });
+
   it('fetches each unique listing once, excludes unavailable lines, detects and accepts new price, and recalculates quantity', async () => {
     cart.add(product(), 1, 2);
     cart.add(product(), 2, 1);

@@ -53,6 +53,46 @@ describe('parallel KORA Arena preview', () => {
     expect(root.querySelector('.collection')?.textContent).toContain('No products found');
     expect(root.querySelectorAll('.product-card')).toHaveLength(0);
   });
+  it('opens the read-only viewer from the arena, browses real photos and returns to classic product details', async () => {
+    // jsdom does not implement native modal methods; Chromium exercises them in the browser suite.
+    const proto = HTMLDialogElement.prototype;
+    const show = Object.getOwnPropertyDescriptor(proto,'showModal');
+    const close = Object.getOwnPropertyDescriptor(proto,'close');
+    Object.defineProperty(proto,'showModal',{configurable:true,value:function(this:HTMLDialogElement){this.setAttribute('open','');}});
+    Object.defineProperty(proto,'close',{configurable:true,value:function(this:HTMLDialogElement){this.removeAttribute('open');}});
+    try {
+      const harness = await RouterTestingHarness.create('/shop-preview');
+      http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[item],nextCursor:null});
+      harness.detectChanges();
+      const root = harness.routeNativeElement!;
+      root.querySelector<HTMLButtonElement>('.spotlight-panel .inspect')!.click();
+      harness.detectChanges();
+      const request = http.expectOne(api+'/test-ball?locale=en');
+      expect(request.request.method).toBe('GET');
+      const second = {...item.image,id:'aaaaaaaa-0000-4000-8000-000000000002',path:'/storefront/v1/products/test-ball/media/aaaaaaaa-0000-4000-8000-000000000002'};
+      request.flush({...item,locale:'en',media:[{...item.image,primary:true},{...second,primary:false}]});
+      harness.detectChanges();
+      const dialog = root.querySelector('dialog')!;
+      expect(dialog.open).toBe(true);
+      expect(dialog.textContent).toContain('A full 360° view is not available');
+      expect(dialog.querySelector('.position')?.textContent?.trim()).toBe('1 / 2');
+      dialog.querySelector<HTMLButtonElement>('[aria-label="Next view"]')!.click();
+      harness.detectChanges();
+      expect(dialog.querySelector('.position')?.textContent?.trim()).toBe('2 / 2');
+      expect(dialog.querySelector('.stage img')?.getAttribute('src')).toContain(second.id);
+      (dialog.querySelector('.stage') as HTMLElement).dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+      harness.detectChanges();
+      expect(dialog.querySelector('.position')?.textContent?.trim()).toBe('1 / 2');
+      expect(dialog.querySelector('footer a')?.getAttribute('href')).toBe('/shop/test-ball');
+      dialog.querySelector<HTMLButtonElement>('.close')!.click();
+      harness.detectChanges();
+      expect(root.querySelector('dialog')).toBeNull();
+    } finally {
+      if (show) Object.defineProperty(proto,'showModal',show); else Reflect.deleteProperty(proto,'showModal');
+      if (close) Object.defineProperty(proto,'close',close); else Reflect.deleteProperty(proto,'close');
+    }
+  });
+
   it('cancels a stale locale request and renders Arabic with correct product and classic routes', async () => {
     const harness = await RouterTestingHarness.create('/shop-preview');
     const pending = http.expectOne(api+'?locale=en&limit=12');

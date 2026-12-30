@@ -39,6 +39,7 @@
             <p>{{ item.shortDescription }}</p>
             <strong class="spotlight-price">{{ price(item) }}</strong>
             <a class="primary" [routerLink]="productPath(item)">{{ t('Explore product', 'استكشف المنتج') }} <span aria-hidden="true">{{ t('↗','↖') }}</span></a>
+            <button class="inspect" type="button" (click)="openViewer(item)">{{ t('Inspect ball','استعرض الكرة') }} <span aria-hidden="true">↻</span></button>
             <div class="lineup-select" role="group" [attr.aria-label]="t('Select a product to preview','اختر منتجًا للمعاينة')">
               @for (ball of arena(); track ball.slug) {
                 <button type="button" [attr.aria-pressed]="selected()?.slug === ball.slug" (click)="spotlight(ball)" [attr.aria-label]="ball.name">
@@ -68,7 +69,8 @@
       }
       <div class="product-grid">
         @for (item of items(); track item.slug) {
-          <a class="product-card" [routerLink]="productPath(item)">
+          <article class="product-card">
+          <a class="card-link" [routerLink]="productPath(item)">
             <div class="product-visual">
               <app-store-media [path]="item.image.path" [alt]="item.image.alt || item.name" [width]="item.image.width" [height]="item.image.height" sizes="(max-width: 640px) 90vw, 360px" />
               @if (item.featured) { <span class="featured">{{ t('Featured', 'مميز') }}</span> }
@@ -79,6 +81,8 @@
               <div class="product-bottom"><strong>{{ price(item) }}</strong><span class="stock" [class.unavailable]="item.availability !== 'in_stock'">{{ availability(item) }}</span></div>
             </div>
           </a>
+          <button class="inspect card-inspect" type="button" (click)="openViewer(item)" [attr.aria-label]="t('Inspect ','استعرض ') + item.name">{{ t('Inspect product','استعرض المنتج') }} <span aria-hidden="true">↻</span></button>
+          </article>
         }
       </div>
       @if (loading()) { <p class="notice" role="status">{{ t('Loading products…','جارٍ تحميل المنتجات…') }}</p> }
@@ -86,6 +90,7 @@
         <button class="more" type="button" [disabled]="loading()" (click)="more()">{{ t('Load more','عرض المزيد') }}</button>
       }
     </section>
+    @if (viewedItem(); as item) { <app-ball-viewer [item]="item" [locale]="locale" (dismissed)="closeViewer()" /> }
   </main>
   <footer>
     <a [routerLink]="t('/', '/ar')"><img src="/assets/kora/Logo.svg" width="110" height="24" alt="KORA"></a>

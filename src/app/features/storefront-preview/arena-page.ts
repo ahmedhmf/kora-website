@@ -6,6 +6,7 @@ import { StorefrontApi, StoreError, storeError } from '../storefront/storefront-
 import { StorefrontCart } from '../storefront/storefront-cart';
 import { StorefrontLanguage } from '../storefront/storefront-language';
 import { ArenaPitch } from './arena-pitch';
+import { BallViewer } from './ball-viewer';
 import { StorefrontMedia } from '../storefront/storefront-media';
 import { ReferralCode } from '../storefront/referral-code';
 import { Category, ProductSummary, StoreLocale } from '../storefront/storefront.models';
@@ -15,7 +16,7 @@ import { errorMessage } from '../storefront/storefront-errors';
 
 @Component({
   selector: 'app-arena-page',
-  imports: [RouterLink, StorefrontMedia, ArenaPitch],
+  imports: [RouterLink, StorefrontMedia, ArenaPitch, BallViewer],
   templateUrl: './arena-page.html',
   styleUrl: './arena-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,6 +36,8 @@ export class ArenaPage {
   protected readonly error = signal<StoreError | null>(null);
   protected readonly cursor = signal<string | null>(null);
   protected readonly selectedSlug = signal<string | null>(null);
+  protected readonly viewedItem = signal<ProductSummary | null>(null);
+  private returnFocus: HTMLElement | null = null;
   protected readonly arena = computed(() => this.items().filter(item => item.category !== 'lifestyle').slice(0, 3));
   protected readonly selected = computed(() => this.arena().find(item => item.slug === this.selectedSlug()) ?? this.arena()[0]);
   protected readonly count = this.cart.count;
@@ -70,6 +73,16 @@ export class ArenaPage {
   protected productPath(item: ProductSummary): string { return this.t('/shop/', '/ar/shop/') + item.slug; }
   protected select(category: Category | undefined): void { this.category.set(category); }
   protected spotlight(item: ProductSummary): void { this.selectedSlug.set(item.slug); }
+  protected openViewer(item: ProductSummary): void {
+    this.returnFocus = this.doc.activeElement as HTMLElement | null;
+    this.viewedItem.set(item);
+  }
+  protected closeViewer(): void {
+    this.viewedItem.set(null);
+    const target = this.returnFocus;
+    this.returnFocus = null;
+    queueMicrotask(() => { if (target?.isConnected) target.focus(); });
+  }
   protected availability(item: ProductSummary): string {
     return item.availability === 'in_stock' ? this.t('In stock', 'متوفر') : this.t('Out of stock', 'غير متوفر');
   }

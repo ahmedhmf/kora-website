@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable, InjectionToken } from '@angular/core';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, throwError, TimeoutError } from 'rxjs';
 import {
   CartLine,
   CatalogPage,
@@ -44,6 +44,7 @@ export type StoreError =
   'invalid' | 'unavailable' | 'conflict' | 'rate-limited' | 'temporary' | 'network' | 'unexpected';
 
 export function storeError(error: unknown): StoreError {
+  if (error instanceof TimeoutError) return 'temporary';
   if (!(error instanceof HttpErrorResponse)) return 'unexpected';
   switch (error.status) {
     case 0:
@@ -84,7 +85,7 @@ export class StorefrontApi {
     if (query.featured !== undefined) params = params.set('featured', query.featured);
     if (query.limit !== undefined) params = params.set('limit', query.limit);
     if (query.cursor !== undefined) params = params.set('cursor', query.cursor);
-    return this.http.get<CatalogPage>(this.productsUrl, { ...this.options, params });
+    return this.http.get<CatalogPage>(this.productsUrl, { ...this.options, params, timeout:15000 });
   }
 
   product(slug: string, locale: StoreLocale): Observable<ProductDetail> {
@@ -95,12 +96,13 @@ export class StorefrontApi {
     return this.http.get<ProductDetail>(this.productsUrl + '/' + encodeURIComponent(slug), {
       ...this.options,
       params: new HttpParams().set('locale', locale),
+      timeout:15000,
     });
   }
 
   governorates(): Observable<GovernoratesResponse> {
     if (this.catalogOnly) return this.checkoutDisabled();
-    return this.http.get<GovernoratesResponse>(this.checkoutUrl + '/governorates', this.options);
+    return this.http.get<GovernoratesResponse>(this.checkoutUrl + '/governorates', {...this.options,timeout:15000});
   }
 
   saveCartReminder(request: {items: CartLine[]; email: string; locale: StoreLocale; consent: true; turnstileToken: string}) {
@@ -118,7 +120,7 @@ export class StorefrontApi {
 
   quote(request: QuoteRequest): Observable<QuoteResponse> {
     if (this.catalogOnly) return this.checkoutDisabled();
-    return this.http.post<QuoteResponse>(this.checkoutUrl + '/quote', request, this.options);
+    return this.http.post<QuoteResponse>(this.checkoutUrl + '/quote', request, {...this.options,timeout:15000});
   }
 
   session(turnstileToken: string): Observable<SessionResponse> {

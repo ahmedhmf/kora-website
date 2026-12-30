@@ -112,6 +112,7 @@ function fixture(locale, index) {
 }
 
 const checkoutEnabled = process.env.KORA_MOCK_CHECKOUT === '1';
+const bundlesEnabled = process.env.KORA_MOCK_BUNDLES === '1';
 const sessions = new Map();
 const checkout = '/storefront/v1/checkout';
 const governorates = ['Cairo', 'Giza'];
@@ -164,14 +165,18 @@ function makeQuote(value) {
   if (lines.reduce((sum, l) => sum + l.quantity, 0) > 20) throw Error('Cart limit');
   const subtotalMinor = lines.reduce((sum, l) => sum + l.lineTotalMinor, 0);
   const shippingMinor = value.governorate === 'Cairo' ? 5000 : 6500;
+  const sets = bundlesEnabled && value.promotionMode && !value.promotionCode
+    ? Math.min(lines.find(l=>l.productId===10)?.quantity??0,lines.find(l=>l.productId===30)?.quantity??0) : 0;
+  const discountMinor=sets*1000;
   return {
     country: 'EG',
     ...money,
     governorate: value.governorate,
     lines,
     subtotalMinor,
+    ...(value.promotionMode?{discountMinor,promotion:sets?{key:'b:1:1:'+sets,code:null,shippingDiscountMinor:0,bundle:{id:1,nameEn:'Fixture bundle',nameAr:'مجموعة تجريبية',sets,discountMinor}}:null}:{}),
     shippingMinor,
-    totalMinor: subtotalMinor + shippingMinor,
+    totalMinor: subtotalMinor + shippingMinor - discountMinor,
   };
 }
 createServer(async (req, res) => {
@@ -197,7 +202,7 @@ createServer(async (req, res) => {
     if (!checkoutEnabled) return json(404, { message: 'Local checkout disabled' });
     try {
       if (url.pathname === checkout + '/governorates' && req.method === 'GET')
-        return json(200, { country: 'EG', governorates, regions: [{value:'Cairo',nameEn:'Cairo',nameAr:'القاهرة'},{value:'Giza',nameEn:'Giza',nameAr:'الجيزة'}] });
+        return json(200, { country: 'EG', governorates, bundlesAvailable:bundlesEnabled, regions: [{value:'Cairo',nameEn:'Cairo',nameAr:'القاهرة'},{value:'Giza',nameEn:'Giza',nameAr:'الجيزة'}] });
       if (url.pathname === checkout + '/quote' && req.method === 'POST')
         return json(200, makeQuote(await body(req)));
       if (url.pathname === checkout + '/session' && req.method === 'POST') {
@@ -226,6 +231,7 @@ createServer(async (req, res) => {
           if (
             value.paymentMethod !== 'cod' ||
             q.shippingMinor !== value.expectedShippingMinor ||
+            (value.promotionMode && (q.discountMinor!==value.expectedDiscountMinor||(q.promotion?.key??null)!==value.expectedPromotionKey)) ||
             q.lines.some(
               (l) =>
                 value.items.find((i) => i.productId === l.productId)?.expectedUnitPriceMinor !==

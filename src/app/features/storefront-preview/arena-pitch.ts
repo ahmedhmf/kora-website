@@ -21,7 +21,7 @@ export class ArenaPitch {
   readonly spotlight = output<ProductSummary>();
   protected t(en: string, ar: string): string { return this.locale() === 'ar' ? ar : en; }
   protected price(item: ProductSummary): string { return formatRange(item.price,this.locale()); }
-  protected productPath(item: ProductSummary): string { return this.t('/shop/', '/ar/shop/') + item.slug; }
+  protected productPath(item: ProductSummary): string { return this.t('/shop-preview/', '/ar/shop-preview/') + item.slug; }
   protected availability(item: ProductSummary): string {
     return item.availability === 'in_stock' ? this.t('In stock', 'متوفر') : this.t('Out of stock', 'غير متوفر');
   }

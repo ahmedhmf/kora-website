@@ -33,6 +33,8 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'ar/shop-preview/:slug', renderMode: RenderMode.Client },
   { path: 'support', renderMode: RenderMode.Client },
   { path: 'account', renderMode: RenderMode.Client },
+  { path: 'cart-preview', renderMode: RenderMode.Client },
+  { path: 'checkout-preview', renderMode: RenderMode.Client },
   { path: 'cart', renderMode: RenderMode.Client },
   { path: 'checkout', renderMode: RenderMode.Client },
   { path: 'order', renderMode: RenderMode.Client },

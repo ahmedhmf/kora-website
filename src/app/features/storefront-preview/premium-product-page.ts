@@ -9,10 +9,11 @@ import { MerchandisingPanel } from '../storefront/merchandising';
 import { ProductSummary } from '../storefront/storefront.models';
 import { ReferralCode } from '../storefront/referral-code';
 import { BallViewer } from './ball-viewer';
+import { ShoppingDrawer } from './shopping-drawer';
 
 @Component({
   selector: 'app-premium-product-page',
-  imports: [RouterLink, StorefrontMedia, ProductFaq, MerchandisingPanel, BallViewer],
+  imports: [RouterLink, StorefrontMedia, ProductFaq, MerchandisingPanel, BallViewer, ShoppingDrawer],
   providers: [StorefrontSeo],
   templateUrl: './premium-product-page.html',
   styleUrls: ['../storefront/product-page.scss', './premium-product-page.scss'],
@@ -25,6 +26,9 @@ export class PremiumProductPage extends ProductPage {
   private readonly purchaseButton = viewChild<ElementRef<HTMLButtonElement>>('purchaseButton');
   protected readonly viewer = signal<ProductSummary | null>(null);
   protected readonly showSticky = signal(false);
+  protected readonly drawerOpen = signal(false);
+  protected readonly drawerAdded = signal(false);
+  private drawerFocus: HTMLElement | null = null;
   private returnFocus: HTMLElement | null = null;
   protected readonly technology = computed(() => this.specifications().filter(s => ['construction','outerMaterial','foam','bladder'].includes(s.key)));
   protected readonly playing = computed(() => this.specifications().filter(s => ['playingSurface','intendedUse','resinCompatibility'].includes(s.key)));
@@ -46,6 +50,7 @@ export class PremiumProductPage extends ProductPage {
       // Reset the modal and scroll when navigating between products on this route.
       this.detail()?.slug;
       this.viewer.set(null);
+      this.drawerOpen.set(false);
       this.doc.scrollingElement?.scrollTo?.({top:0, behavior:'instant'});
     });
     effect(cleanup => {
@@ -67,6 +72,24 @@ export class PremiumProductPage extends ProductPage {
     return (locale === 'ar' ? '/ar/shop-preview/' : '/shop-preview/') + (this.previewRoute.snapshot.paramMap.get('slug') ?? '');
   }
   protected classicPath(): string { return this.lang.productPath(this.previewRoute.snapshot.paramMap.get('slug') ?? ''); }
+  protected override addToCart(): void {
+    super.addToCart();
+    if (this.addResult() === 'ok') this.openDrawer(true);
+  }
+  protected openDrawer(added = false): void {
+    this.drawerFocus = this.doc.activeElement as HTMLElement | null;
+    this.drawerAdded.set(added);
+    this.drawerOpen.set(true);
+  }
+  protected closeDrawer(): void {
+    this.drawerOpen.set(false);
+    const target = this.drawerFocus;
+    this.drawerFocus = null;
+    queueMicrotask(() => {
+      if (target?.isConnected) target.focus();
+      else this.doc.querySelector<HTMLElement>('.premium-header .cart-trigger')?.focus();
+    });
+  }
   protected openViewer(): void {
     this.returnFocus = this.doc.activeElement as HTMLElement | null;
     this.viewer.set(this.galleryItem());

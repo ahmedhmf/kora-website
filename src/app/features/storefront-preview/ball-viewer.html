@@ -1,0 +1,62 @@
+<dialog #dialog class="viewer" [attr.lang]="locale()" [attr.dir]="locale() === 'ar' ? 'rtl' : 'ltr'" aria-labelledby="viewer-title"
+  (cancel)="cancel($event)" (click)="backdrop($event)">
+  <div class="viewer-content">
+    <header>
+      <div>
+        <p>{{ t('Product viewer','عارض المنتج') }}</p>
+        <h2 id="viewer-title">{{ item().name }}</h2>
+      </div>
+      <button class="close" type="button" autofocus (click)="close()" [attr.aria-label]="t('Close viewer','أغلق العارض')">×</button>
+    </header>
+    @if (spin()) {
+      <div class="modes" role="group" [attr.aria-label]="t('Viewer mode','وضع العرض')">
+        <button type="button" [attr.aria-pressed]="mode() === 'spin'" [disabled]="preparing()" (click)="switchMode('spin')">{{ t('360° view','عرض ٣٦٠°') }}</button>
+        <button type="button" [attr.aria-pressed]="mode() === 'photos'" (click)="switchMode('photos')">{{ t('Photos','الصور') }}</button>
+      </div>
+    }
+    <div class="stage" [class.zoomed]="zoomed()" [class.draggable]="frames().length > 1"
+      role="group" tabindex="0" [attr.aria-label]="t('Product image. Use left and right arrow keys to browse.','صورة المنتج. استخدم مفاتيح الأسهم للتصفح.')"
+      (keydown)="key($event)" (pointerdown)="startDrag($event)" (pointermove)="drag($event)" (pointerup)="endDrag($event)"
+      (pointercancel)="endDrag($event)" (lostpointercapture)="endDrag($event)">
+      <span class="media">
+        @if (spinUrl(); as url) { <img class="spin-frame" [src]="url" [alt]="item().name" crossorigin="anonymous" referrerpolicy="no-referrer" (error)="onSpinError()"> } @else {
+        <app-store-media [path]="frame().path" [alt]="frame().alt || item().name" [width]="frame().width" [height]="frame().height"
+          [eager]="true" sizes="(max-width: 640px) 90vw, 600px" />
+        }
+      </span>
+      @if (loading()) { <p class="loading" role="status">{{ t('Loading product images…','جارٍ تحميل صور المنتج…') }}</p> }
+    </div>
+    @if (preparing()) { <p class="notice" role="status">{{ t('Preparing the 360° sequence…','جارٍ تجهيز عرض ٣٦٠°…') }}</p> }
+    @if (spinIssue()) { <p class="notice" role="status">{{ t('The full rotation could not be loaded. Product photos remain available.','تعذر تحميل الدوران الكامل. صور المنتج متاحة.') }}</p> }
+    @if (failed()) {
+      <p class="notice" role="status">{{ t('Additional images could not be loaded.','تعذر تحميل الصور الإضافية.') }} <button type="button" (click)="retry()">{{ t('Try again','حاول مرة أخرى') }}</button></p>
+    }
+    <div class="controls" role="group" [attr.aria-label]="t('Image controls','أدوات عرض الصور')">
+      <button type="button" [disabled]="frames().length < 2" (click)="step(-1)" [attr.aria-label]="t('Previous view','العرض السابق')">{{ t('←','→') }}</button>
+      <span class="position" [attr.aria-live]="playing() ? 'off' : 'polite'">{{ index()+1 }} / {{ frames().length }}</span>
+      <button type="button" [disabled]="frames().length < 2" (click)="step(1)" [attr.aria-label]="t('Next view','العرض التالي')">{{ t('→','←') }}</button>
+      <button type="button" (click)="toggleZoom()" [attr.aria-pressed]="zoomed()">{{ zoomed() ? t('Zoom out','تصغير') : t('Zoom in','تكبير') }}</button>
+      <button type="button" (click)="reset()">{{ t('Reset','إعادة ضبط') }}</button>
+      @if (mode() === 'spin' && !reducedMotion()) {
+        <button type="button" (click)="togglePlay()" [attr.aria-pressed]="playing()">{{ playing() ? t('Pause','إيقاف مؤقت') : t('Rotate','تدوير') }}</button>
+      }
+    </div>
+    @if (mode() === 'spin') {
+      <input class="scrub" type="range" min="0" [max]="frames().length-1" [value]="index()" [attr.aria-label]="t('Rotation position','موضع الدوران')"
+        (input)="select(+$any($event.target).value)">
+      <p class="hint">{{ variantLabel() }} · {{ t('Drag to rotate.','اسحب للتدوير.') }}</p>
+    } @else {
+      @if (frames().length > 1) {
+        <div class="thumbs" role="group" [attr.aria-label]="t('Product photographs','صور المنتج')">
+          @for (image of frames(); track image.id; let i = $index) {
+            <button type="button" (click)="select(i)" [attr.aria-pressed]="i === index()" [attr.aria-label]="t('Photo ','صورة ') + (i+1)">
+              <app-store-media [path]="image.path" [alt]="''" [width]="image.width" [height]="image.height" sizes="56px" />
+            </button>
+          }
+        </div>
+      }
+      @if (!loading()) { <p class="hint">{{ spin() ? t('Approved product photographs. Select 360° view for the full rotation.','صور المنتج المعتمدة. اختر عرض ٣٦٠° للدوران الكامل.') : t('Product photographs. A full 360° view is not available for this product yet.','صور المنتج. عرض ٣٦٠° الكامل غير متاح لهذا المنتج بعد.') }}</p> }
+    }
+    <footer><strong>{{ price() }}</strong><a [routerLink]="classicPath()" (click)="stopPlayback()">{{ t('Product details','تفاصيل المنتج') }}</a></footer>
+  </div>
+</dialog>

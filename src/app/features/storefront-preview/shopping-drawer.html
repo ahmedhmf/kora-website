@@ -88,7 +88,7 @@
         <footer>
           <div class="total"><span>{{ t('Estimated subtotal','الإجمالي التقديري') }}</span><strong data-subtotal>{{ subtotal() === null ? '—' : money(subtotal()!) }}</strong></div>
           <p class="hint">{{ t('Shipping, offers and final availability are confirmed in the cart and checkout.','يتم تأكيد الشحن والعروض والتوفر النهائي في السلة وعند إتمام الطلب.') }}</p>
-          <a class="primary review-cart" routerLink="/cart" (click)="close()">{{ t('Review cart & checkout','مراجعة السلة وإتمام الطلب') }} <span aria-hidden="true">{{ t('→','←') }}</span></a>
+          <a class="primary review-cart" routerLink="/cart-preview" (click)="close()">{{ t('Review cart & checkout','مراجعة السلة وإتمام الطلب') }} <span aria-hidden="true">{{ t('→','←') }}</span></a>
           <button class="secondary" type="button" (click)="close()">{{ t('Continue shopping','متابعة التسوق') }}</button>
         </footer>
       }

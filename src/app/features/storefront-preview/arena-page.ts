@@ -7,6 +7,7 @@ import { StorefrontCart } from '../storefront/storefront-cart';
 import { StorefrontLanguage } from '../storefront/storefront-language';
 import { ArenaPitch } from './arena-pitch';
 import { BallViewer } from './ball-viewer';
+import { ShoppingDrawer } from './shopping-drawer';
 import { StorefrontMedia } from '../storefront/storefront-media';
 import { ReferralCode } from '../storefront/referral-code';
 import { Category, ProductSummary, StoreLocale } from '../storefront/storefront.models';
@@ -16,9 +17,9 @@ import { errorMessage } from '../storefront/storefront-errors';
 
 @Component({
   selector: 'app-arena-page',
-  imports: [RouterLink, StorefrontMedia, ArenaPitch, BallViewer],
+  imports: [RouterLink, StorefrontMedia, ArenaPitch, BallViewer, ShoppingDrawer],
   templateUrl: './arena-page.html',
-  styleUrl: './arena-page.scss',
+  styleUrls: ['./arena-page.scss','./arena-shopping.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ArenaPage {
@@ -37,6 +38,9 @@ export class ArenaPage {
   protected readonly cursor = signal<string | null>(null);
   protected readonly selectedSlug = signal<string | null>(null);
   protected readonly viewedItem = signal<ProductSummary | null>(null);
+  protected readonly drawerOpen = signal(false);
+  protected readonly quickItem = signal<ProductSummary | null>(null);
+  private drawerFocus: HTMLElement | null = null;
   private returnFocus: HTMLElement | null = null;
   protected readonly arena = computed(() => this.items().filter(item => item.category !== 'lifestyle').slice(0, 3));
   protected readonly selected = computed(() => this.arena().find(item => item.slug === this.selectedSlug()) ?? this.arena()[0]);
@@ -73,6 +77,18 @@ export class ArenaPage {
   protected productPath(item: ProductSummary): string { return this.t('/shop-preview/', '/ar/shop-preview/') + item.slug; }
   protected select(category: Category | undefined): void { this.category.set(category); }
   protected spotlight(item: ProductSummary): void { this.selectedSlug.set(item.slug); }
+  protected openDrawer(item: ProductSummary | null = null): void {
+    this.drawerFocus = this.doc.activeElement as HTMLElement | null;
+    this.quickItem.set(item);
+    this.drawerOpen.set(true);
+  }
+  protected closeDrawer(): void {
+    this.drawerOpen.set(false);
+    this.quickItem.set(null);
+    const target = this.drawerFocus;
+    this.drawerFocus = null;
+    queueMicrotask(() => { if (target?.isConnected) target.focus(); });
+  }
   protected openViewer(item: ProductSummary): void {
     this.returnFocus = this.doc.activeElement as HTMLElement | null;
     this.viewedItem.set(item);

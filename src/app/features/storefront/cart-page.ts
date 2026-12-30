@@ -9,7 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, from, map, mergeMap, of, timeout } from 'rxjs';
 import { StorefrontApi, storeError } from './storefront-api';
 import {
@@ -25,16 +25,21 @@ import { StorefrontMedia } from './storefront-media';
 import { CheckoutSession } from './checkout-session';
 import { CartReminderPanel } from './cart-reminder';
 import { StorefrontSeo } from './storefront-seo';
+import { TransactionProgress } from './transaction-progress';
 
 @Component({
   selector: 'app-cart-page',
-  imports: [MerchandisingPanel, RouterLink, StorefrontMedia, CartReminderPanel],
+  imports: [MerchandisingPanel, RouterLink, StorefrontMedia, CartReminderPanel, TransactionProgress],
   templateUrl: './cart-page.html',
-  styleUrl: './cart-page.scss',
+  styleUrls: ['./cart-page.scss','./premium-cart.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CartPage {
   protected readonly lang = inject(StorefrontLanguage);
+  protected readonly premium = inject(ActivatedRoute).snapshot.data['premiumTransaction'] === true;
+  protected shopPath(): string { return this.premium ? this.lang.pick('/shop-preview','/ar/shop-preview') : this.lang.shopPath(); }
+  protected productPath(slug:string): string { return this.premium ? this.shopPath()+'/'+slug : this.lang.productPath(slug); }
+  protected checkoutPath(): string { return this.premium ? '/checkout-preview' : '/checkout'; }
   protected readonly cart = inject(StorefrontCart);
   protected readonly cartSlugs = computed(()=>this.cart.lines().map(l=>l.slug));
   private readonly api = inject(StorefrontApi);

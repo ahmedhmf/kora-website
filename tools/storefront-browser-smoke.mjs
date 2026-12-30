@@ -109,7 +109,7 @@ try{
   assert.match(await page.locator('meta[name="robots"]').getAttribute('content'),/noindex/);
   const previewLayout=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
   assert.ok(previewLayout.scroll<=previewLayout.viewport+2,'arena horizontal overflow');
-  assert.equal(await page.locator('.pitch-ball').first().getAttribute('href'),shop+'/fixture-1');
+  assert.equal(await page.locator('.pitch-ball').first().getAttribute('href'),preview+'/fixture-1');
   await page.locator('.spotlight-panel .inspect').click();
   const viewer=page.locator('dialog.viewer[open]');
   await viewer.waitFor({state:'visible'});
@@ -125,7 +125,39 @@ try{
   await viewer.waitFor({state:'detached'});
   await page.waitForFunction(()=>document.activeElement===document.querySelector('.spotlight-panel .inspect'));
   console.log(locale+' '+width+' ball viewer: actual photo navigation, keyboard, dialog and focus return verified');
-  await page.locator('.arena-header a[href="'+shop+'"]').click();
+  await page.locator('.spotlight-panel .primary').click();
+  await page.waitForURL(origin+preview+'/fixture-1');
+  await page.locator('.premium-product .detail-grid').waitFor({state:'visible'});
+  await page.locator('.premium-product .add-cart').waitFor({state:'visible'});
+  assert.equal(await page.locator('.premium-product').getAttribute('dir'),locale==='ar'?'rtl':'ltr');
+  assert.match(await page.locator('meta[name="robots"]').getAttribute('content'),/noindex/);
+  assert.equal(await page.locator('link[rel="canonical"]').count(),0);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'premium PDP horizontal overflow');
+  await page.locator('.premium-product .thumb').nth(1).click();
+  await page.locator('.premium-product .view-image').click();
+  await viewer.waitFor({state:'visible'});
+  await viewer.locator('.position').filter({hasText:'2 / 3'}).waitFor({state:'visible'});
+  await page.keyboard.press('Escape');
+  await viewer.waitFor({state:'detached'});
+  await page.waitForFunction(()=>document.activeElement===document.querySelector('.view-image'));
+  await page.locator('.premium-product .add-cart').scrollIntoViewIfNeeded();
+  const add=page.locator('.premium-product .add-cart');
+  await add.click();
+  await page.locator('.premium-product .add-feedback').waitFor({state:'visible'});
+  if(width<=900){
+   await page.locator('.premium-footer').scrollIntoViewIfNeeded();
+   const sticky=page.locator('.sticky-purchase button');
+   await sticky.waitFor({state:'visible'});
+   await sticky.click();
+   await page.locator('.sticky-purchase a[href="/cart"]').waitFor({state:'visible'});
+  }
+  await page.locator('.premium-product app-merchandising a[href="'+preview+'/fixture-3"]').first().waitFor({state:'visible'});
+  await page.locator('.premium-header a[href="'+shop+'/fixture-1"]').click();
+  await page.waitForURL(origin+shop+'/fixture-1');
+  await page.locator('app-product-page .detail-grid').waitFor({state:'visible'});
+  await page.locator('.store-header a[href="'+shop+'"]').click();
+  console.log(locale+' '+width+' premium PDP: gallery, shared cart, merchandising, noindex and classic navigation verified');
+
   await page.waitForURL(origin+shop);
   await page.locator('.store a[href="'+shop+'/fixture-1"]').first().waitFor({state:'visible'});
   assert.equal(new URL(page.url()).pathname,shop,'classic shop remains available');

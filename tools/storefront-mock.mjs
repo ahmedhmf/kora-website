@@ -106,6 +106,14 @@ function fixture(locale, index) {
     seoDescription: description,
     locale,
     variants,
+    // Synthetic advisor data only; intentionally distinct uses/surfaces.
+    specifications: definition.category === 'football' ? [
+      {key:'intendedUse',label:'Use',value: index===1 ? (locale==='ar'?'تدريب':'Training') : (locale==='ar'?'مباريات':'Match play')},
+      {key:'playingSurface',label:'Surface',value: index===1 ? (locale==='ar'?'عشب صناعي':'Artificial turf') : (locale==='ar'?'عشب طبيعي':'Natural grass')},
+    ] : definition.category === 'handball' ? [
+      {key:'intendedUse',label:'Use',value:locale==='ar'?'تدريب':'Training'},
+      {key:'playingSurface',label:'Surface',value:locale==='ar'?'ملعب داخلي':'Indoor court'},
+    ] : [],
     media: media.map(({ art, ...item }) => item),
   };
   return { summary, detail, media };

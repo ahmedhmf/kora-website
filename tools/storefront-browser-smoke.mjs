@@ -125,6 +125,31 @@ try{
   await viewer.waitFor({state:'detached'});
   await page.waitForFunction(()=>document.activeElement===document.querySelector('.spotlight-panel .inspect'));
   console.log(locale+' '+width+' ball viewer: actual photo navigation, keyboard, dialog and focus return verified');
+  const quick=page.locator('.product-card').filter({has:page.locator('a[href="'+preview+'/fixture-1"]')}).locator('.card-quick');
+  await quick.click();
+  const drawer=page.locator('dialog.shopping-drawer[open]');
+  await drawer.waitFor({state:'visible'});
+  assert.equal(await drawer.getAttribute('dir'),locale==='ar'?'rtl':'ltr');
+  await drawer.locator('#quick-variant').waitFor({state:'visible'});
+  assert.equal(await drawer.locator('.quick-add').isDisabled(),true,'explicit variant selection required');
+  await drawer.locator('#quick-variant').selectOption('11');
+  await drawer.locator('.quick-add').click();
+  const quickRow=drawer.locator('[data-product-id="11"]');
+  await quickRow.locator('.stepper button').last().waitFor({state:'visible'});
+  await page.waitForFunction(()=>!document.querySelector('[data-product-id="11"] .stepper button:last-child')?.disabled);
+  await quickRow.locator('.stepper button').last().click();
+  await quickRow.locator('output').filter({hasText:locale==='ar'?'٢':'2'}).waitFor({state:'visible'});
+  await quickRow.locator('.remove').click();
+  await drawer.locator('.empty').waitFor({state:'visible'});
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({state:'detached'});
+  await page.waitForFunction(()=>document.activeElement?.classList.contains('card-quick'));
+  await page.locator('.arena-header .cart-trigger').click();
+  await drawer.locator('.empty').waitFor({state:'visible'});
+  await drawer.locator('.close').click();
+  await drawer.waitFor({state:'detached'});
+  console.log(locale+' '+width+' quick shop: variant selection, cart increase, remove, empty state and focus return verified');
+
   // Hovering pitch balls updates the spotlight, including when a dialog closes
   // under the desktop pointer. Select a deterministic collection card here.
   await page.locator('.card-link[href="'+preview+'/fixture-1"]').click();
@@ -145,15 +170,30 @@ try{
   await page.locator('.premium-product .add-cart').scrollIntoViewIfNeeded();
   const add=page.locator('.premium-product .add-cart');
   await add.click();
+  await drawer.locator('[data-product-id="10"]').waitFor({state:'visible'});
+  await drawer.locator('.close').click();
+  await drawer.waitFor({state:'detached'});
   await page.locator('.premium-product .add-feedback').waitFor({state:'visible'});
   if(width<=900){
    await page.locator('.premium-footer').scrollIntoViewIfNeeded();
    const sticky=page.locator('.sticky-purchase button');
    await sticky.waitFor({state:'visible'});
    await sticky.click();
+   await drawer.locator('[data-product-id="10"] output').filter({hasText:locale==='ar'?'٢':'2'}).waitFor({state:'visible'});
+   await drawer.locator('.close').click();
+   await drawer.waitFor({state:'detached'});
    await page.locator('.sticky-purchase a[href="/cart"]').waitFor({state:'visible'});
   }
   await page.locator('.premium-product app-merchandising a[href="'+preview+'/fixture-3"]').first().waitFor({state:'visible'});
+  await page.locator('.premium-header .cart-trigger').click();
+  await drawer.locator('.review-cart').click();
+  await page.waitForURL(origin+'/cart');
+  await page.locator('.cart-item').first().waitFor({state:'visible'});
+  assert.equal(await page.locator('.cart-item').count(),1,'shared cart retains the purchased variant');
+  await page.waitForLoadState('networkidle');
+  await page.goto(origin+preview+'/fixture-1');
+  await page.locator('.premium-product .add-cart').waitFor({state:'visible'});
+
   await page.locator('.premium-header a[href="'+shop+'/fixture-1"]').click();
   await page.waitForURL(origin+shop+'/fixture-1');
   await page.locator('app-product-page .detail-grid').waitFor({state:'visible'});

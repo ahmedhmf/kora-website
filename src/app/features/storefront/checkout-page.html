@@ -81,6 +81,8 @@
       <div class="details">
         <fieldset class="panel" [disabled]="busy()">
           <legend>{{ lang.pick('Contact details', 'بيانات الاتصال') }}</legend>
+          @if(account.profile()){<div class="fields"><button type="button" class="secondary" (click)="useAccount()">{{lang.pick('Use my account details','استخدام بيانات حسابي')}}</button>@if(savedAddresses().length){<label>{{lang.pick('Use saved address','استخدم عنواناً محفوظاً')}}<select name="savedAddress" (change)="useAddress($any($event.target).value)"><option value="">{{lang.pick('Choose an address','اختر عنواناً')}}</option>@for(a of savedAddresses();track a.id){<option [value]="a.id" [disabled]="!regions()?.includes(a.governorate)">{{a.label}} — {{a.city}}</option>}</select></label>}</div>}@else if(account.enabled()){<p><a routerLink="/account">{{lang.pick('Sign in to use saved details','سجل الدخول لاستخدام بياناتك المحفوظة')}}</a></p>}
+
           <div class="fields">
             <label
               >{{ lang.pick('Full name', 'الاسم الكامل')

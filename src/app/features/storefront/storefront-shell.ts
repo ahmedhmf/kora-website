@@ -1,11 +1,12 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, effect, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { StorefrontLanguage } from './storefront-language';
 import { StorefrontSeo } from './storefront-seo';
 import { CheckoutSession } from './checkout-session';
+import {CustomerAccountApi} from './customer-account-api';
 import { StorefrontCart } from './storefront-cart';
 
 @Component({
@@ -27,6 +28,7 @@ import { StorefrontCart } from './storefront-cart';
         </a>
         <nav [attr.aria-label]="lang.pick('Store navigation', 'التنقل في المتجر')">
           <a [routerLink]="lang.shopPath()" routerLinkActive="active">{{ lang.pick('Shop', 'المتجر') }}</a>
+          @if (account.enabled()) {<a routerLink="/account" routerLinkActive="active">{{lang.pick('Account','حسابي')}}</a>}
           <a
             routerLink="/cart"
             routerLinkActive="active"
@@ -83,6 +85,7 @@ import { StorefrontCart } from './storefront-cart';
 })
 export class StorefrontShell {
   protected readonly lang = inject(StorefrontLanguage);
+  protected readonly account = inject(CustomerAccountApi);
   protected readonly cart = inject(StorefrontCart);
   protected readonly checkout = inject(CheckoutSession);
   protected cartCount(): string {
@@ -102,6 +105,7 @@ export class StorefrontShell {
     }
   }
   constructor() {
+    afterNextRender(()=>void this.account.ensure());
     const root = this.doc.documentElement;
     const originalLang = root.getAttribute('lang');
     const originalDir = root.getAttribute('dir');

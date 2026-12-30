@@ -1,3 +1,5 @@
+import {CustomerAccountApi} from './customer-account-api';
+import {signal as accountSignal} from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -51,6 +53,7 @@ describe('lazy storefront routes', () => {
     localStorage.removeItem(CART_STORAGE_KEY);
     TestBed.configureTestingModule({
       providers: [
+        {provide:CustomerAccountApi,useValue:{enabled:accountSignal(false),profile:accountSignal(null),ready:accountSignal(true),ensure:async()=>{}}},
         provideRouter(routes),
         provideLandingTranslations(),
         provideHttpClient(),

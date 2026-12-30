@@ -1,5 +1,5 @@
 import { AnalyticsService, commerceItem } from '../../core/analytics/analytics.service';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { afterNextRender, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, firstValueFrom, of, switchMap, timer, timeout } from 'rxjs';
@@ -9,6 +9,7 @@ import { StorefrontLanguage } from './storefront-language';
 import { StorefrontSeo } from './storefront-seo';
 import { CartReminderPanel, CartReminderCredential } from './cart-reminder';
 import { CheckoutChallenge } from './checkout-challenge';
+import {CustomerAccountApi,CustomerAddress} from './customer-account-api';
 import { CheckoutSession } from './checkout-session';
 import {
   Contact,
@@ -33,6 +34,9 @@ export class CheckoutPage {
   readonly lang = inject(StorefrontLanguage);
   readonly cart = inject(StorefrontCart);
   readonly session = inject(CheckoutSession);
+  readonly account=inject(CustomerAccountApi);readonly savedAddresses=signal<CustomerAddress[]>([]);
+  useAccount(){const p=this.account.profile();if(p){this.contact.update(c=>({...c,customerName:p.name,customerPhone:p.phone??'',customerEmail:p.email}));this.accepted.set(false);}}
+  useAddress(id:string){const a=this.savedAddresses().find(x=>x.id===id);if(!a||!this.regions()?.includes(a.governorate))return;this.useAccount();this.contact.update(c=>({...c,customerName:a.recipientName,customerPhone:a.phone,shippingCity:a.city,shippingAddress:a.address}));this.governorate.set(a.governorate);this.accepted.set(false);}
   private readonly api = inject(StorefrontApi);
   private readonly router = inject(Router);
   private readonly seo = inject(StorefrontSeo);
@@ -124,6 +128,7 @@ export class CheckoutPage {
       (this.paymentMethod()==='cod' || (this.prepaidAvailable() && this.session.storageAvailable())),
   );
   constructor() {
+    afterNextRender(async()=>{await this.account.ensure();if(this.account.profile())try{this.savedAddresses.set((await this.account.addresses()).items);}catch{}});
     const incoming=normalizeReferral(this.route.snapshot.queryParamMap.get('ref'));
     if(incoming){this.referral.capture(incoming);this.affiliate.set(incoming);this.referralText.set(incoming);}
     effect(() => {
@@ -305,6 +310,7 @@ export class CheckoutPage {
       const reminder = this.reminder.token();
       await this.session.submit({...orderBody(fresh, request, contact, method), ...(reminder?{cartReminderToken:reminder}:{})}, token);
       if (this.session.snapshot()) {
+        const credential=this.session.claimToken();if(credential&&this.account.profile()?.email===contact.customerEmail.trim().toLowerCase())void this.account.claim(credential).catch(()=>{});
         void this.router.navigate(['/order']);
         return;
       }

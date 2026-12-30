@@ -1,0 +1,51 @@
+:host {font-family:'Chakra Petch','Noto Sans Arabic',sans-serif;color:#f0f3ef;}
+.ball-advisor {position:fixed;inset:0;margin:auto;padding:0;width:min(94vw,740px);max-width:100%;max-height:92dvh;background:#101c1d;color:#eef4f1;border:1px solid #718580;border-radius:6px;box-shadow:0 24px 80px #000b;overflow:hidden;color-scheme:dark;}
+.ball-advisor::backdrop {background:#040909c9;}
+.advisor-panel {display:flex;flex-direction:column;max-height:92dvh;}
+header,footer {padding:.85rem clamp(.85rem,3vw,1.5rem);display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-shrink:0;}
+header {border-bottom:1px solid #3b514b;}
+h2 {font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.2;}
+.step-label,.hint {font-size:.85rem;color:#b5c5bd;line-height:1.5;}
+.progress {display:flex;gap:.35rem;padding:.65rem clamp(.85rem,3vw,1.5rem);flex-shrink:0;}
+.progress span {height:4px;flex:1;background:#3b514b;border-radius:2px;}
+.progress .complete {background:#ed1c24;}
+.advisor-body {min-height:0;overflow:auto;overscroll-behavior:contain;padding:.5rem clamp(.85rem,3vw,1.5rem) 1rem;display:grid;gap:1rem;}
+.question {font-size:clamp(1.2rem,4vw,1.75rem);line-height:1.3;}
+.question:focus {outline:0;}
+button,input,a {font:inherit;}
+button {cursor:pointer;color:inherit;}
+button:disabled {opacity:.45;cursor:default;}
+:is(a,button,input,label):focus-visible {outline:2px solid #fff;outline-offset:3px;}
+.close {min-width:44px;min-height:44px;font-size:1.8rem;border:1px solid #718580;border-radius:4px;}
+.sport-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;}
+.sport-choice {min-height:124px;padding:1rem;display:flex;align-items:end;justify-content:space-between;gap:.5rem;text-align:start;border:1px solid #718580;border-radius:4px;background:linear-gradient(145deg,#345449,#162726);font-size:1.4rem;}
+.sport-choice.handball {background:linear-gradient(145deg,#514238,#211f1c);}
+.sport-choice:hover {border-color:white;background:#2e4840;}
+fieldset {border:0;min-width:0;display:grid;gap:.45rem;}
+legend {font-weight:700;margin-block-end:.5rem;}
+.choice {min-height:44px;display:flex;align-items:center;gap:.65rem;background:#1a2c2a;border:1px solid #52675e;border-radius:3px;padding:.6rem .75rem;cursor:pointer;overflow-wrap:anywhere;line-height:1.45;}
+.choice:has(input:checked) {background:#e8eee8;color:#101c1d;border-color:#e8eee8;font-weight:600;}
+.choice input {accent-color:#bd121b;width:18px;height:18px;flex-shrink:0;}
+.size-options {display:flex;flex-wrap:wrap;gap:.45rem;}
+.budget {display:grid;gap:.5rem;}
+.budget input {min-height:48px;width:100%;max-width:300px;padding:.6rem .8rem;border:1px solid #718580;background:#223632;color:#fff;border-radius:4px;}
+footer {border-top:1px solid #3b514b;background:#172627;}
+.primary,.secondary {display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.55rem .85rem;border-radius:3px;font-weight:700;text-align:center;}
+.primary {background:#bd121b;color:#fff;border:1px solid #bd121b;}
+.primary:not(:disabled):hover {background:#a70e16;}
+.secondary {border:1px solid #718580;color:#f0f3ef;}
+.secondary:hover {background:#314740;}
+.notice {padding:.6rem;border-inline-start:2px solid #ea8c72;background:#263331;color:#f0d0c3;font-size:.9rem;}
+.empty {display:grid;padding:1.25rem 0;gap:.65rem;color:#c5d2cd;}
+.empty strong {font-size:1.2rem;color:#fff;}
+.match-grid {display:grid;gap:.8rem;}
+.match {display:grid;grid-template-columns:minmax(0,145px) minmax(0,1fr);align-items:start;gap:.9rem;padding:.65rem;background:#172627;border:1px solid #3b514b;border-radius:4px;}
+.match-image {background:#e8eee8;border-radius:3px;aspect-ratio:1;padding:.35rem;}
+.match-info {min-width:0;display:grid;gap:.3rem;overflow-wrap:anywhere;}
+.match-info h4 {font-size:1.15rem;line-height:1.3;}
+.match-info p {font-size:.85rem;line-height:1.45;color:#c4d2cc;}
+.match-info p span {font-weight:600;}
+.match-info small {color:#b5c5bd;}
+.match-actions {display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin-block-start:.35rem;}
+.match-actions a {display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:3px;font-size:.9rem;color:#d4ded8;}
+@media(max-width:480px){.ball-advisor{width:100%;height:100dvh;max-height:100dvh;border-radius:0;}.advisor-panel{height:100%;max-height:100dvh;}.advisor-body{flex:1;}.sport-options{grid-template-columns:1fr;}.sport-choice{min-height:96px;}.match{grid-template-columns:82px minmax(0,1fr);gap:.6rem;}.match-actions{display:grid;}.match-actions .primary{width:100%;}}

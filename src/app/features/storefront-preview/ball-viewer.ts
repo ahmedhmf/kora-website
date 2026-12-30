@@ -19,6 +19,8 @@ export class BallViewer {
   readonly item = input.required<ProductSummary>();
   readonly locale = input.required<StoreLocale>();
   readonly dismissed = output<void>();
+  readonly initialMediaId = input<string | null>(null);
+  readonly showDetailsLink = input(true);
   private readonly api = inject(StorefrontApi);
   private readonly doc = inject(DOCUMENT);
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
@@ -82,7 +84,7 @@ export class BallViewer {
     if (event.target === this.dialog()?.nativeElement) this.close();
   }
   protected retry(): void { this.load(this.item(), this.locale()); }
-  protected classicPath(): string { return this.t('/shop/', '/ar/shop/') + this.item().slug; }
+  protected productPath(): string { return this.t('/shop-preview/', '/ar/shop-preview/') + this.item().slug; }
 
   private load(item: ProductSummary, locale: StoreLocale): void {
     this.request?.unsubscribe();
@@ -103,6 +105,8 @@ export class BallViewer {
           catch { return false; }
         });
         this.photos.set(media.length ? Array.from(new Map(media.map(image => [image.id, image])).values()) : [item.image]);
+        const initial = this.photos().findIndex(image => image.id === this.initialMediaId());
+        this.index.set(Math.max(0, initial));
         const resolved = resolveTurntable(media, this.catalog[item.slug]);
         this.spin.set(resolved);
         // Keep photos visible until the shopper explicitly activates the complete rotation.

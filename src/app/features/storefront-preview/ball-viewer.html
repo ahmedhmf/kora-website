@@ -57,6 +57,6 @@
       }
       @if (!loading()) { <p class="hint">{{ spin() ? t('Approved product photographs. Select 360° view for the full rotation.','صور المنتج المعتمدة. اختر عرض ٣٦٠° للدوران الكامل.') : t('Product photographs. A full 360° view is not available for this product yet.','صور المنتج. عرض ٣٦٠° الكامل غير متاح لهذا المنتج بعد.') }}</p> }
     }
-    <footer><strong>{{ price() }}</strong><a [routerLink]="classicPath()" (click)="stopPlayback()">{{ t('Product details','تفاصيل المنتج') }}</a></footer>
+    <footer><strong>{{ price() }}</strong>@if (showDetailsLink()) { <a [routerLink]="productPath()" (click)="stopPlayback(); close()">{{ t('Product details','تفاصيل المنتج') }}</a> }</footer>
   </div>
 </dialog>

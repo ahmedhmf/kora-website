@@ -33,7 +33,12 @@ const product: ProductDetail = {
 };
 describe('parallel premium product page',()=>{
   let http:HttpTestingController;
+  const proto = HTMLDialogElement.prototype;
+  const show = Object.getOwnPropertyDescriptor(proto,'showModal');
+  const close = Object.getOwnPropertyDescriptor(proto,'close');
   beforeEach(()=>{
+    Object.defineProperty(proto,'showModal',{configurable:true,value:function(this:HTMLDialogElement){this.setAttribute('open','');}});
+    Object.defineProperty(proto,'close',{configurable:true,value:function(this:HTMLDialogElement){this.removeAttribute('open');}});
     localStorage.removeItem(CART_STORAGE_KEY);
     localStorage.removeItem('kora.store.locale');
     TestBed.configureTestingModule({providers:[
@@ -44,7 +49,10 @@ describe('parallel premium product page',()=>{
     http=TestBed.inject(HttpTestingController);
     TestBed.inject(CanonicalUrlService);
   });
-  afterEach(()=>{http.verify();localStorage.removeItem(CART_STORAGE_KEY);localStorage.removeItem('kora.store.locale');});
+  afterEach(()=>{
+    if (show) Object.defineProperty(proto,'showModal',show); else Reflect.deleteProperty(proto,'showModal');
+    if (close) Object.defineProperty(proto,'close',close); else Reflect.deleteProperty(proto,'close');
+    http.verify();localStorage.removeItem(CART_STORAGE_KEY);localStorage.removeItem('kora.store.locale');});
   it('uses live gallery, public specs and stock-aware shared cart without indexing preview',async()=>{
     const harness=await RouterTestingHarness.create('/shop-preview/test-ball');
     http.expectOne(api+'/test-ball?locale=en').flush(product);
@@ -68,6 +76,9 @@ describe('parallel premium product page',()=>{
     add.click();harness.detectChanges();
     expect(TestBed.inject(StorefrontCart).lines()[0].quantity).toBe(2);
     expect(add.disabled).toBe(true);
+    http.expectOne(api+'/test-ball?locale=en').flush(product); harness.detectChanges();
+    expect(root.querySelector('.shopping-drawer .cart-row')?.textContent).toContain('Test ball');
+    root.querySelector<HTMLButtonElement>('.shopping-drawer .close')!.click(); harness.detectChanges();
     const blue=[...root.querySelectorAll<HTMLButtonElement>('.variant')].find(x=>x.textContent?.includes('Blue'))!;
     blue.click();harness.detectChanges();
     expect(add.disabled).toBe(false);
@@ -75,6 +86,9 @@ describe('parallel premium product page',()=>{
     add.click();harness.detectChanges();
     expect(TestBed.inject(StorefrontCart).lines().map(l=>[l.productId,l.quantity])).toEqual([[1,2],[2,1]]);
     expect(add.disabled).toBe(true);
+    http.expectOne(api+'/test-ball?locale=en').flush(product); harness.detectChanges();
+    expect(root.querySelectorAll('.shopping-drawer .cart-row')).toHaveLength(2);
+    root.querySelector<HTMLButtonElement>('.shopping-drawer .close')!.click(); harness.detectChanges();
   });
   it('uses Arabic detail, preserves same product on language link, and handles failure/retry',async()=>{
     const harness=await RouterTestingHarness.create('/ar/shop-preview/test-ball');

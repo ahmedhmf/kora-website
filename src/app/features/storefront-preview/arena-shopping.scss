@@ -1,0 +1,8 @@
+.arena-header .cart-trigger {display:inline-flex;align-items:center;min-height:44px;border-bottom:2px solid transparent;color:#c3cfca;font-weight:500;gap:.5rem;}
+.arena-header .cart-trigger:hover {color:#fff;border-color:#ed1c24;}
+.quick-shop {display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:44px;width:100%;margin-block-start:.5rem;padding:.55rem .85rem;color:#eef4f1;background:#29413b;border:1px solid #718580;border-radius:3px;font-weight:700;}
+.quick-shop:not(:disabled):hover {background:#eef4f1;color:#101c1d;}
+.card-quick {margin:0;border:0;border-radius:0;background:#172627;color:#fff;}
+.card-quick:disabled {background:#e8eee8;color:#52655c;}
+@media(max-width:640px){.cart-trigger {font-size:.85rem!important;}}
+@media(max-width:355px){.cart-trigger {font-size:.78rem!important;}}

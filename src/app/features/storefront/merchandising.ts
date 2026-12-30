@@ -1,4 +1,4 @@
-import {Component,Injectable,afterNextRender,computed,effect,inject,input,signal} from '@angular/core';
+import {Component,Injectable,afterNextRender,computed,effect,inject,input,output,signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {RouterLink} from '@angular/router';
 import {StorefrontLanguage} from './storefront-language';
@@ -44,6 +44,7 @@ export class MerchandisingApi{
 export class MerchandisingPanel{
  readonly slugs=input<string[]>([]);
  readonly premiumPreview=input(false);
+ readonly itemsAdded=output<void>();
  productPath(slug:string){return this.premiumPreview()?this.lang.pick('/shop-preview/','/ar/shop-preview/')+slug:this.lang.productPath(slug);}
  readonly lang=inject(StorefrontLanguage);private api=inject(MerchandisingApi);private cart=inject(StorefrontCart);
  private base=inject(STOREFRONT_API_BASE).replace(/\/+$/,'');private catalogOnly=inject(STOREFRONT_CATALOG_ONLY);
@@ -56,5 +57,6 @@ export class MerchandisingPanel{
  add(b:Bundle){this.addItems(b.components,true);}
  addRelated(c:ComponentItem){this.addItems([c],false);}
  private addItems(components:ComponentItem[],bundle:boolean){const result=this.cart.addComponents(components.map(c=>({slug:c.slug,productId:c.productId,quantity:c.quantity,snapshot:{locale:this.lang.locale(),name:c.name,size:c.size,color:c.color,unitPriceMinor:c.unitPriceMinor,maxOrderQuantity:c.maxOrderQuantity,imagePath:c.image?.path??null,imageAlt:c.image?.alt??''}})));
+ if(result==='ok')this.itemsAdded.emit();
  this.message.set(result==='ok'?(bundle?this.lang.pick('Bundle added to your cart.','تمت إضافة المجموعة إلى سلتك.'):this.lang.pick('Product added to your cart.','تمت إضافة المنتج إلى سلتك.')):this.lang.pick('Could not add items. Check stock and cart limits.','تعذرت إضافة المنتجات. تحقق من المخزون وحدود السلة.'));}
 }

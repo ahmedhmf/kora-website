@@ -10,10 +10,11 @@ import { ProductSummary } from '../storefront/storefront.models';
 import { ReferralCode } from '../storefront/referral-code';
 import { BallViewer } from './ball-viewer';
 import { ShoppingDrawer } from './shopping-drawer';
+import { BallTechnology } from './ball-technology';
 
 @Component({
   selector: 'app-premium-product-page',
-  imports: [RouterLink, StorefrontMedia, ProductFaq, MerchandisingPanel, BallViewer, ShoppingDrawer],
+  imports: [RouterLink, StorefrontMedia, ProductFaq, MerchandisingPanel, BallViewer, ShoppingDrawer, BallTechnology],
   providers: [StorefrontSeo],
   templateUrl: './premium-product-page.html',
   styleUrls: ['../storefront/product-page.scss', './premium-product-page.scss'],
@@ -32,6 +33,7 @@ export class PremiumProductPage extends ProductPage {
   private returnFocus: HTMLElement | null = null;
   protected readonly technology = computed(() => this.specifications().filter(s => ['construction','outerMaterial','foam','bladder'].includes(s.key)));
   protected readonly playing = computed(() => this.specifications().filter(s => ['playingSurface','intendedUse','resinCompatibility'].includes(s.key)));
+  protected readonly primaryTechnologyImage = computed(() => this.media().find(image => image.primary) ?? this.media()[0] ?? null);
   protected readonly otherSpecs = computed(() => this.specifications().filter(s => ![...this.technology(),...this.playing()].some(x => x.key === s.key)));
   protected readonly galleryItem = computed<ProductSummary | null>(() => {
     const item = this.detail(), image = this.activeMedia();

@@ -31,13 +31,13 @@ describe('parallel KORA Arena preview', () => {
     http.verify();
     localStorage.removeItem('kora.store.locale');
   });
-  it('renders actual catalog data, real classic product links, filters and non-indexable preview metadata', async () => {
+  it('renders actual catalog data, premium product links, filters and non-indexable preview metadata', async () => {
     const harness = await RouterTestingHarness.create('/shop-preview');
     http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[item],nextCursor:'next'});
     harness.detectChanges();
     const root = harness.routeNativeElement!;
     expect(root.querySelector('h1')?.textContent).toContain('KORA ARENA');
-    expect(root.querySelector('.pitch-ball')?.getAttribute('href')).toBe('/shop/test-ball');
+    expect(root.querySelector('.pitch-ball')?.getAttribute('href')).toBe('/shop-preview/test-ball');
     expect(root.querySelector('.product-card')?.textContent).toContain('3,199');
     expect(root.querySelector('.arena-header a[href="/shop"]')).not.toBeNull();
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toContain('noindex');
@@ -53,7 +53,7 @@ describe('parallel KORA Arena preview', () => {
     expect(root.querySelector('.collection')?.textContent).toContain('No products found');
     expect(root.querySelectorAll('.product-card')).toHaveLength(0);
   });
-  it('opens the read-only viewer from the arena, browses real photos and returns to classic product details', async () => {
+  it('opens the read-only viewer from the arena, browses real photos and links to premium product details', async () => {
     // jsdom does not implement native modal methods; Chromium exercises them in the browser suite.
     const proto = HTMLDialogElement.prototype;
     const show = Object.getOwnPropertyDescriptor(proto,'showModal');
@@ -83,7 +83,7 @@ describe('parallel KORA Arena preview', () => {
       (dialog.querySelector('.stage') as HTMLElement).dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
       harness.detectChanges();
       expect(dialog.querySelector('.position')?.textContent?.trim()).toBe('1 / 2');
-      expect(dialog.querySelector('footer a')?.getAttribute('href')).toBe('/shop/test-ball');
+      expect(dialog.querySelector('footer a')?.getAttribute('href')).toBe('/shop-preview/test-ball');
       dialog.querySelector<HTMLButtonElement>('.close')!.click();
       harness.detectChanges();
       expect(root.querySelector('dialog')).toBeNull();
@@ -102,7 +102,7 @@ describe('parallel KORA Arena preview', () => {
     harness.detectChanges();
     const root = harness.routeNativeElement!;
     expect(root.querySelector('.arena')?.getAttribute('dir')).toBe('rtl');
-    expect(root.querySelector('.pitch-ball')?.getAttribute('href')).toBe('/ar/shop/test-ball');
+    expect(root.querySelector('.pitch-ball')?.getAttribute('href')).toBe('/ar/shop-preview/test-ball');
     expect(root.textContent).toContain('غير متوفر');
     expect(root.querySelector('.arena-header a[href="/ar/shop"]')).not.toBeNull();
     expect(document.documentElement.lang).toBe('ar');

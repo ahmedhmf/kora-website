@@ -25,7 +25,7 @@ export class MerchandisingApi{
  <div class="grid">@for(b of d.bundles;track b.id){
  <article class="offer"><div class="photos">@for(c of b.components;track c.productId){@if(c.image){<img [src]="photo(c.image)" [alt]="c.image.alt" loading="lazy">}}</div>
  <div class="body"><h3>{{b.name}}</h3>@if(b.description){<p>{{b.description}}</p>}
- <ul>@for(c of b.components;track c.productId){<li>{{c.quantity}} × <a [routerLink]="lang.productPath(c.slug)">{{c.name}}</a> @if(c.size||c.color){<small>({{c.size}} {{c.color}})</small>}</li>}</ul>
+ <ul>@for(c of b.components;track c.productId){<li>{{c.quantity}} × <a [routerLink]="productPath(c.slug)">{{c.name}}</a> @if(c.size||c.color){<small>({{c.size}} {{c.color}})</small>}</li>}</ul>
  <div class="prices"><del>{{money(b.retailMinor)}}</del><strong>{{money(b.priceMinor)}}</strong><span>{{lang.pick('Save','وفّر')}} {{money(b.discountMinor)}}</span></div>
  <button type="button" (click)="add(b)">{{lang.pick('Add bundle to cart','أضف المجموعة للسلة')}}</button>
  </div></article>}</div>
@@ -33,7 +33,7 @@ export class MerchandisingApi{
  
  }
  @if(d.related.length){<header><h2>{{lang.pick('Complete your kit','أكمل تجهيزاتك')}}</h2></header><div class="grid related">
- @for(r of d.related;track r.slug){<article class="offer related-card"><a [routerLink]="lang.productPath(r.slug)">@if(r.image){<img [src]="photo(r.image)" [alt]="r.image.alt" loading="lazy">}</a><div class="body"><h3><a [routerLink]="lang.productPath(r.slug)">{{r.name}}</a></h3><span>{{r.variantCount>1?lang.pick('From ','من '):''}}{{money(r.priceMinor)}}</span><a class="view" [routerLink]="lang.productPath(r.slug)">{{lang.pick('View product','عرض المنتج')}} →</a>@if(r.quickAdd){<button type="button" (click)="addRelated(r.quickAdd)">{{lang.pick('Add to cart','أضف للسلة')}}</button>}</div></article>}
+ @for(r of d.related;track r.slug){<article class="offer related-card"><a [routerLink]="productPath(r.slug)">@if(r.image){<img [src]="photo(r.image)" [alt]="r.image.alt" loading="lazy">}</a><div class="body"><h3><a [routerLink]="productPath(r.slug)">{{r.name}}</a></h3><span>{{r.variantCount>1?lang.pick('From ','من '):''}}{{money(r.priceMinor)}}</span><a class="view" [routerLink]="productPath(r.slug)">{{lang.pick('View product','عرض المنتج')}} →</a>@if(r.quickAdd){<button type="button" (click)="addRelated(r.quickAdd)">{{lang.pick('Add to cart','أضف للسلة')}}</button>}</div></article>}
  </div>}
  <p role="status" aria-live="polite">{{message()}}</p></section>}}
  `,
@@ -43,6 +43,8 @@ export class MerchandisingApi{
 })
 export class MerchandisingPanel{
  readonly slugs=input<string[]>([]);
+ readonly premiumPreview=input(false);
+ productPath(slug:string){return this.premiumPreview()?this.lang.pick('/shop-preview/','/ar/shop-preview/')+slug:this.lang.productPath(slug);}
  readonly lang=inject(StorefrontLanguage);private api=inject(MerchandisingApi);private cart=inject(StorefrontCart);
  private base=inject(STOREFRONT_API_BASE).replace(/\/+$/,'');private catalogOnly=inject(STOREFRONT_CATALOG_ONLY);
  private ready=signal(false);readonly data=signal<Merchandising|null>(null);readonly message=signal('');

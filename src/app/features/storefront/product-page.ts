@@ -157,7 +157,9 @@ export class ProductPage {
             failure ? 'Product unavailable | KORA®' : 'Product | KORA®',
             failure ? 'المنتج غير متاح | كورا' : 'المنتج | كورا',
           );
-      if (item) {
+      if (this.route.snapshot.data['premiumPreview']) {
+        this.seo.update(item ? item.name + ' | KORA Preview' : title, item?.shortDescription ?? '', false);
+      } else if (item) {
         const variant = this.params().has('variantId') ? this.selected() : undefined;
         this.seo.product(variant ? { ...item, variants: [variant] } : item);
       }

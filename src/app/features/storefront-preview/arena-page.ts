@@ -70,7 +70,7 @@ export class ArenaPage {
   protected t(en: string, ar: string): string { return this.locale === 'ar' ? ar : en; }
   protected label(category: Category | undefined): string { return this.t(...categoryLabel(category)); }
   protected price(item: ProductSummary): string { return formatRange(item.price, this.locale); }
-  protected productPath(item: ProductSummary): string { return this.t('/shop/', '/ar/shop/') + item.slug; }
+  protected productPath(item: ProductSummary): string { return this.t('/shop-preview/', '/ar/shop-preview/') + item.slug; }
   protected select(category: Category | undefined): void { this.category.set(category); }
   protected spotlight(item: ProductSummary): void { this.selectedSlug.set(item.slug); }
   protected openViewer(item: ProductSummary): void {

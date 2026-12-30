@@ -23,6 +23,7 @@ export const storefrontRoutes: Routes = [
     component: StorefrontShell,
     children: [
       ...catalogRoutes('shop', 'en'),
+      {path:'account',loadComponent:()=>import('./account-page').then(m=>m.AccountPage)},
       ...catalogRoutes('ar/shop', 'ar'),
       {
         path: 'cart',

@@ -213,6 +213,7 @@ export class CheckoutSession {
     } catch(e) {this.report(storeError(e));}
     finally {this.busy.set(false);}
   }
+  claimToken():string|null {try{return this.returnToken();}catch{return null;}}
   private returnToken(){const current=this.recovery()??this.tracking();if(!current||!live(current)||this.pending())throw Error('Order unavailable');return current.token;}
   returnStatus(){return firstValueFrom(this.api.returns(this.returnToken()).pipe(timeout(15000)));}
   requestReturn(body:ReturnRequest){return firstValueFrom(this.api.requestReturn(this.returnToken(),body).pipe(timeout(15000)));}

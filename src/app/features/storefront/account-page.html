@@ -1,0 +1,42 @@
+<div class="account">
+ <header class="heading"><div><p class="eyebrow">KORA / {{t('ACCOUNT','الحساب')}}</p><h1>{{t('My account','حسابي')}}</h1></div><a [routerLink]="lang.shopPath()">{{t('Continue shopping','متابعة التسوق')}} →</a></header>
+ @if(error()){<p role="alert" class="notice error">{{error()}}</p>}
+ @if(message()){<p role="status" class="notice">{{message()}}</p>}
+ @if(!api.ready()){<p role="status">{{t('Loading your account…','جارٍ تحميل حسابك…')}}</p>}
+ @else if(!api.enabled()){<section class="panel"><h2>{{t('Accounts are currently unavailable','الحسابات غير متاحة حالياً')}}</h2><p>{{t('You can still shop and check out as a guest.','يمكنك التسوق وإتمام الطلب كزائر.')}}</p><button (click)="api.ensure(true)">{{t('Retry','إعادة المحاولة')}}</button></section>}
+ @else if(!api.profile() || mode()==='complete'){
+ <section class="auth panel">
+  <h2>{{mode()==='login'?t('Welcome back','أهلاً بعودتك'):mode()==='register'?t('Create an account','إنشاء حساب'):mode()==='reset'?t('Reset password','إعادة تعيين كلمة المرور'):kind==='register'?t('Finish registration','إكمال التسجيل'):t('Choose a new password','اختر كلمة مرور جديدة')}}</h2>
+  @if(mode()==='register'||mode()==='reset'){<p>{{t('We’ll send a private verification link to your email.','سنرسل رابط تحقق خاصاً إلى بريدك الإلكتروني.')}}</p>}
+  <form (ngSubmit)="submit()" #auth="ngForm">
+   @if(mode()!=='complete'){<label>{{t('Email','البريد الإلكتروني')}}<input type="email" name="email" [(ngModel)]="email" required email autocomplete="email" maxlength="254"></label>}
+   @if(mode()==='complete'&&kind==='register'){<label>{{t('Full name','الاسم الكامل')}}<input name="name" [(ngModel)]="name" required autocomplete="name" maxlength="160"></label>}
+   @if(mode()==='login'||mode()==='complete'){<label>{{t('Password','كلمة المرور')}}<input name="password" type="password" [(ngModel)]="password" required [minlength]="mode()==='complete'?12:1" maxlength="128" [attr.autocomplete]="mode()==='complete'?'new-password':'current-password'"></label>@if(mode()==='complete'){<small>{{t('Use at least 12 characters.','استخدم 12 حرفاً على الأقل.')}}</small>}}
+   @if(mode()==='register'||mode()==='reset'){<app-checkout-challenge (token)="challenge.set($event)"/>}
+   <button class="primary" type="submit" [disabled]="busy()||auth.invalid||((mode()==='register'||mode()==='reset')&&(!challenge()||!api.emailAvailable()))">{{mode()==='login'?t('Sign in','تسجيل الدخول'):mode()==='complete'?t('Save password','حفظ كلمة المرور'):t('Send verification link','إرسال رابط التحقق')}}</button>
+  </form>
+  <div class="actions">@if(mode()!=='login'){<button class="link" (click)="switch('login')">{{t('Back to sign in','العودة لتسجيل الدخول')}}</button>}@else{@if(api.emailAvailable()){<button class="link" (click)="switch('register')">{{t('Create an account','إنشاء حساب')}}</button><button class="link" (click)="switch('reset')">{{t('Forgot password?','نسيت كلمة المرور؟')}}</button>}}</div>
+  <p>{{t('Guest checkout is always available when the store is accepting orders.','يمكنك إتمام الطلب كزائر عندما يقبل المتجر الطلبات.')}}</p>
+ </section>
+ }@else{
+ <div class="welcome"><div><h2>{{t('Welcome, ','أهلاً، ')}}{{api.profile()?.name}}</h2><p dir="ltr">{{api.profile()?.email}}</p></div><button (click)="logout()" [disabled]="busy()">{{t('Sign out','تسجيل الخروج')}}</button></div>
+ <div class="layout"><div class="main">
+ <section class="panel"><div class="section-head"><h2>{{t('Order history','سجل الطلبات')}}</h2><button class="link" (click)="reload()" [disabled]="busy()">{{t('Refresh','تحديث')}}</button></div>
+ @if(checkout.hasTracking()){<p>{{t('Link the current tracked order if it was placed with your verified email.','اربط الطلب الحالي إذا تم باستخدام بريدك الإلكتروني المؤكد.')}}</p><button (click)="claim()" [disabled]="busy()">{{t('Link current order','ربط الطلب الحالي')}}</button>}
+ @for(o of orders();track o.id){<button class="order" (click)="detail(o.id)" [disabled]="busy()"><span><strong dir="ltr">{{o.orderNumber}}</strong><small>{{o.createdAt | date:'mediumDate'}}</small></span><span>{{status(o.shipmentStatus||o.status)}}<strong>{{money(o.totalMinor)}}</strong></span></button>}@empty{<p>{{t('No linked orders yet.','لا توجد طلبات مرتبطة بعد.')}}</p>}
+ @if(next()!==null){<button (click)="more()" [disabled]="busy()">{{t('Load more','عرض المزيد')}}</button>}
+ </section>
+ @if(selected();as d){<section class="panel"><div class="section-head"><h2 dir="ltr">{{d.order.orderNumber}}</h2><button class="link" (click)="selected.set(null)">{{t('Close','إغلاق')}}</button></div><p>{{status(d.order.status)}} · {{status(d.order.paymentStatus)}}</p>@if(d.order.shipmentStatus){<p>{{t('Shipment','الشحن')}}: {{status(d.order.shipmentStatus)}} {{d.order.courier||''}} {{d.order.trackingNumber||''}}</p>}
+ @for(line of d.order.lines;track line.productId){<div class="item"><span>{{line.name}} · {{line.size||''}} × {{line.quantity}}</span><strong>{{money(line.lineTotalMinor)}}</strong></div>}
+ <div class="item"><span>{{t('Shipping','الشحن')}}</span>{{money(d.order.shippingMinor)}}</div><div class="item"><strong>{{t('Total','الإجمالي')}}</strong><strong>{{money(d.order.totalMinor)}}</strong></div>
+ @if(d.order.refundedMinor){<p>{{t('Refunded','المبلغ المسترد')}}: {{money(d.order.refundedMinor)}}</p>}
+ <app-return-request-panel [order]="d.order" [accountOrderId]="d.id"/>
+ </section>}
+ </div><aside class="main">
+ <section class="panel"><h2>{{t('Personal details','البيانات الشخصية')}}</h2><form (ngSubmit)="saveProfile()" #profileForm="ngForm"><label>{{t('Name','الاسم')}}<input name="name" [(ngModel)]="name" required maxlength="160" autocomplete="name"></label><label>{{t('Mobile','الهاتف المحمول')}}<input type="tel" name="phone" [(ngModel)]="phone" autocomplete="tel"></label><button [disabled]="busy()||profileForm.invalid">{{t('Save profile','حفظ البيانات')}}</button></form></section>
+ <section class="panel"><div class="section-head"><h2>{{t('Saved addresses','العناوين المحفوظة')}}</h2><button class="link" (click)="edit()" [disabled]="busy()||addresses().length>=10">{{t('Add','إضافة')}}</button></div>
+ @for(a of addresses();track a.id){<article class="address"><strong>{{a.label}}</strong><p>{{a.recipientName}} · <span dir="ltr">{{a.phone}}</span></p><p>{{a.address}}, {{a.city}}, {{a.governorate}}</p><div class="actions"><button class="link" (click)="edit(a)" [disabled]="busy()">{{t('Edit','تعديل')}}</button><button class="link" (click)="remove(a)" [disabled]="busy()">{{t('Remove','حذف')}}</button></div></article>}@empty{<p>{{t('Save an address to speed up checkout.','احفظ عنواناً لتسريع إتمام الطلب.')}}</p>}
+ @if(editing()){<form (ngSubmit)="saveAddress()" #addressForm="ngForm"><label>{{t('Address label','اسم العنوان')}}<input name="label" [(ngModel)]="draft.label" required maxlength="60"></label><label>{{t('Recipient','اسم المستلم')}}<input name="recipient" [(ngModel)]="draft.recipientName" required maxlength="160"></label><label>{{t('Mobile','الهاتف')}}<input name="mobile" type="tel" [(ngModel)]="draft.phone" required></label><label>{{t('Country','الدولة')}}<input readonly [value]="t('Egypt','مصر')"></label><label>{{t('Governorate','المحافظة')}}<select name="governorate" [(ngModel)]="draft.governorate" required><option value="">{{t('Select governorate','اختر المحافظة')}}</option>@for(r of regions();track r.value){<option [value]="r.value">{{t(r.nameEn,r.nameAr)}}</option>}</select></label><label>{{t('City','المدينة')}}<input name="city" [(ngModel)]="draft.city" required maxlength="100"></label><label>{{t('Street address','العنوان')}}<textarea name="address" [(ngModel)]="draft.address" required maxlength="500"></textarea></label><div class="actions"><button class="primary" [disabled]="busy()||addressForm.invalid">{{t('Save address','حفظ العنوان')}}</button><button type="button" class="link" (click)="editing.set(false)">{{t('Cancel','إلغاء')}}</button></div></form>}
+ </section></aside></div>
+ }
+</div>

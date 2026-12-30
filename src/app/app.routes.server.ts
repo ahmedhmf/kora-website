@@ -27,6 +27,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'ar/shop/:slug/variant/:variantId', renderMode: RenderMode.Prerender, getPrerenderParams: variants, fallback: PrerenderFallback.Client },
   { path: 'shop/:slug', renderMode: RenderMode.Prerender, getPrerenderParams: products, fallback: PrerenderFallback.Client },
   { path: 'ar/shop/:slug', renderMode: RenderMode.Prerender, getPrerenderParams: products, fallback: PrerenderFallback.Client },
+  { path: 'account', renderMode: RenderMode.Client },
   { path: 'cart', renderMode: RenderMode.Client },
   { path: 'checkout', renderMode: RenderMode.Client },
   { path: 'order', renderMode: RenderMode.Client },

@@ -35,10 +35,10 @@ RewriteRule ^((?:ar/)?shop(?:/[a-z0-9]+(?:-[a-z0-9]+)*(?:/variant/[1-9][0-9]{0,9
 RewriteRule ^(?:ar/)?shop/[a-z0-9]+(?:-[a-z0-9]+)*(?:/variant/[1-9][0-9]{0,9})?$ storefront-fallback.php [L]
 
 # Preserve the non-indexable client-rendered transaction routes.
-RewriteRule ^(cart|checkout|order|recover-cart)/?$ - [E=KORA_PRIVATE:1]
+RewriteRule ^(cart|checkout|order|recover-cart|account)/?$ - [E=KORA_PRIVATE:1]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^(cart|checkout|order|recover-cart)/?$ index.csr.html [L]
+RewriteRule ^(cart|checkout|order|recover-cart|account)/?$ index.csr.html [L]
 
 # Missing pages and assets must not return the prerendered homepage.
 RewriteCond %{REQUEST_FILENAME} !-f
@@ -49,6 +49,8 @@ RewriteRule ^ - [R=404,L]
 # Static performance policies; no blanket caching of dynamic PHP/API responses.
 <IfModule mod_headers.c>
   # The initial CSR shell cannot express per-transaction robots metadata.
+  Header always set Cache-Control "no-store" env=KORA_PRIVATE
+  Header always set Cache-Control "no-store" env=REDIRECT_KORA_PRIVATE
   Header always set X-Robots-Tag "noindex, follow" env=KORA_PRIVATE
   Header always set X-Robots-Tag "noindex, follow" env=REDIRECT_KORA_PRIVATE
   <FilesMatch "\.(?:webp|png|jpe?g|svg|ico|woff2)$">
@@ -60,7 +62,7 @@ RewriteRule ^ - [R=404,L]
   <FilesMatch "\.html$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
-  <FilesMatch "^(track-order|recover-cart)\.html$">
+  <FilesMatch "^(track-order|recover-cart|account-link)\.html$">
     Header always set Cache-Control "no-store"
     Header always set X-Robots-Tag "noindex, nofollow"
     Header always set Referrer-Policy "no-referrer"

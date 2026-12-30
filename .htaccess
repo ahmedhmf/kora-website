@@ -47,7 +47,7 @@ RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(cart|checkout|order|recover-cart|account|support)/?$ index.csr.html [L]
 
 # Unlinked arena preview uses the same no-store/noindex CSR shell.
-RewriteRule ^(?:ar/)?shop-preview/?$ index.csr.html [L]
+RewriteRule ^(?:ar/)?shop-preview(?:/[a-z0-9]+(?:-[a-z0-9]+)*)?/?$ index.csr.html [L]
 
 # Missing pages and assets must not return the prerendered homepage.
 RewriteCond %{REQUEST_FILENAME} !-f

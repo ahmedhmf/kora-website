@@ -15,18 +15,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     newsletterRespond(405, 'Method not allowed');
 }
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-if ($origin !== '') {
-    $host = parse_url($origin, PHP_URL_HOST);
-    $requestHost = explode(':', $_SERVER['HTTP_HOST'] ?? '')[0];
-    if (!is_string($host) || strcasecmp($host, $requestHost) !== 0) {
-        newsletterRespond(403, 'Forbidden');
-    }
+if ($origin !== '' && !in_array($origin, ['https://korafc.com', 'https://www.korafc.com'], true)) {
+    newsletterRespond(403, 'Forbidden');
 }
 if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 5000) newsletterRespond(413, 'Request too large');
-$body = json_decode(file_get_contents('php://input') ?: '', true);
+$raw = file_get_contents('php://input', false, null, 0, 5001);
+if (!is_string($raw)) newsletterRespond(400, 'Invalid request');
+if (strlen($raw) > 5000) newsletterRespond(413, 'Request too large');
+$body = json_decode($raw, true);
 if (!is_array($body)) newsletterRespond(400, 'Invalid request');
 
 if (!empty($body['website'])) newsletterRespond(200, 'Confirmation email requested');
+if (!is_string($body['email'] ?? null) || !is_string($body['turnstileToken'] ?? null) || ($body['consent'] ?? null) !== true) newsletterRespond(422, 'Please provide a valid email and consent');
 $email = trim((string) ($body['email'] ?? ''));
 $token = (string) ($body['turnstileToken'] ?? '');
 if (empty($body['consent']) || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) {
@@ -49,7 +49,7 @@ if (!is_string($secret) || $secret === '' || $secret === 'REPLACE_WITH_SECRET_KE
     newsletterRespond(503, 'Newsletter not configured');
 }
 
-session_start();
+session_start(['cookie_secure' => true, 'cookie_httponly' => true, 'cookie_samesite' => 'Lax', 'use_strict_mode' => true]);
 if (time() - (int) ($_SESSION['last_subscribe_at'] ?? 0) < 60) {
     newsletterRespond(429, 'Please wait before trying again');
 }

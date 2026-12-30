@@ -37,7 +37,7 @@ h1 {font-size:clamp(2.4rem,5.5vw,5.5rem);line-height:1.02;letter-spacing:-.04em;
 h1:lang(ar) {letter-spacing:normal;line-height:1.25;}
 .intro {color:#c6d3cd;}
 .main-image {aspect-ratio:1.12;background:radial-gradient(ellipse at 50% 50%,#fff 10%,#dce6df 100%);border:1px solid var(--arena-line);border-radius:5px;box-shadow:none;}
-.main-image app-store-media {inset:5%;}
+.main-image app-store-media {inset:5%;width:90%;height:90%;}
 .view-image {position:absolute;inset:auto 1rem 1rem auto;inset-inline-end:1rem;inset-inline-start:auto;display:flex;align-items:center;gap:.75rem;min-height:44px;padding:.65rem .9rem;background:#0c1416;color:white;font:inherit;font-weight:600;border-radius:3px;cursor:pointer;}
 .gallery-navigation {border-color:var(--arena-line);}
 .gallery-position {color:var(--arena-muted);}

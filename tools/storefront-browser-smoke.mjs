@@ -125,7 +125,9 @@ try{
   await viewer.waitFor({state:'detached'});
   await page.waitForFunction(()=>document.activeElement===document.querySelector('.spotlight-panel .inspect'));
   console.log(locale+' '+width+' ball viewer: actual photo navigation, keyboard, dialog and focus return verified');
-  await page.locator('.spotlight-panel .primary').click();
+  // Hovering pitch balls updates the spotlight, including when a dialog closes
+  // under the desktop pointer. Select a deterministic collection card here.
+  await page.locator('.card-link[href="'+preview+'/fixture-1"]').click();
   await page.waitForURL(origin+preview+'/fixture-1');
   await page.locator('.premium-product .detail-grid').waitFor({state:'visible'});
   await page.locator('.premium-product .add-cart').waitFor({state:'visible'});

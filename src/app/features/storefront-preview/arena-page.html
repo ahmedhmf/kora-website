@@ -20,7 +20,10 @@
       <div class="arena-intro">
         <p class="preview">{{ t('Storefront preview', 'معاينة المتجر') }}</p>
         <h1 id="arena-title">{{ t('KORA ARENA', 'كورا أرينا') }}</h1>
-        <p class="hero-copy">{{ t('Find the ball for your game.', 'اختر الكرة المناسبة لطريقة لعبك.') }}</p>
+        <div class="advisor-intro">
+          <p class="hero-copy">{{ t('Find the ball for your game.', 'اختر الكرة المناسبة لطريقة لعبك.') }}</p>
+          <button type="button" class="advisor-trigger" aria-haspopup="dialog" (click)="openAdvisor()">{{ t('Find your ball','اعثر على كرتك') }} <span aria-hidden="true">{{ t('→','←') }}</span></button>
+        </div>
         <div class="category-nav" role="group" [attr.aria-label]="t('Product categories', 'فئات المنتجات')">
           @for (option of categories; track option ?? 'all') {
             <button type="button" [attr.aria-pressed]="option === category()" (click)="select(option)">{{ label(option) }}</button>
@@ -92,7 +95,8 @@
         <button class="more" type="button" [disabled]="loading()" (click)="more()">{{ t('Load more','عرض المزيد') }}</button>
       }
     </section>
-    @if (drawerOpen()) { <app-shopping-drawer [locale]="locale" [quickItem]="quickItem()" (dismissed)="closeDrawer()" /> }
+    @if (advisorOpen()) { <app-ball-advisor [locale]="locale" (dismissed)="closeAdvisor()" (shop)="shopRecommendation($event)" /> }
+    @if (drawerOpen()) { <app-shopping-drawer [locale]="locale" [quickItem]="quickItem()" [preferredVariantId]="preferredVariantId()" [preferredPriceMinor]="preferredPriceMinor()" (dismissed)="closeDrawer()" /> }
     @if (viewedItem(); as item) { <app-ball-viewer [item]="item" [locale]="locale" (dismissed)="closeViewer()" /> }
   </main>
   <footer>

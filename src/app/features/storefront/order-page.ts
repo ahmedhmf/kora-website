@@ -192,6 +192,7 @@ import { formatEgp } from './storefront-format';
               }}
             </button>
           </div>
+          <p><a routerLink="/support">{{lang.pick('Need help with this order?','هل تحتاج إلى مساعدة بشأن هذا الطلب؟')}}</a></p>
           @if(order.returnsAvailable){<app-return-request-panel [order]="order" />}
         </div>
         <aside class="panel summary">

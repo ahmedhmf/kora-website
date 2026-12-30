@@ -64,12 +64,10 @@ h1:lang(ar) {letter-spacing:normal;line-height:1.25;}
 .product-story h2 {font-size:clamp(1.6rem,3.5vw,2.8rem);line-height:1.2;letter-spacing:-.025em;margin-block-end:1rem;}
 .product-story h2:lang(ar) {letter-spacing:normal;line-height:1.4;}
 .description p {color:#354d43;font-size:clamp(1rem,1.5vw,1.15rem);}
-.technology-section,.playing-section {margin-block-end:2.5rem;}
-.technology-grid,.playing-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.8rem;}
-.technology-card {min-width:0;background:linear-gradient(145deg,#243936,#122221);color:#f0f3ef;padding:clamp(1rem,2.5vw,2rem);border-radius:4px;border-block-start:3px solid #c91018;}
-.technology-card dt,.playing-grid dt {font-size:.92rem;font-weight:600;margin-block-end:.6rem;}
-.technology-card dt {color:#b6c4be;}
-.technology-card dd,.playing-grid dd {font-size:clamp(1.05rem,2vw,1.35rem);font-weight:600;overflow-wrap:anywhere;white-space:pre-line;}
+.playing-section {margin-block-end:2.5rem;}
+.playing-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.8rem;}
+.playing-grid dt {font-size:.92rem;font-weight:600;margin-block-end:.6rem;}
+.playing-grid dd {font-size:clamp(1.05rem,2vw,1.35rem);font-weight:600;overflow-wrap:anywhere;white-space:pre-line;}
 .playing-grid > div {border:1px solid #c9d4cd;background:white;padding:clamp(1rem,2vw,1.5rem);border-radius:4px;}
 .playing-grid dt {color:#52655c;}
 .state {color:var(--arena-muted);max-width:1512px;margin-inline:auto;}

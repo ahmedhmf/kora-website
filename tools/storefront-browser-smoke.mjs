@@ -120,25 +120,29 @@ try{
     await page.locator('#account-email').fill('fixture@example.com');
     await page.locator('#account-password').fill('fixture-password');
     await page.locator('.password-toggle').click();
-    assert.equal(await page.locator('#account-password').getAttribute('type'),'text');
+    // Angular renders signal changes asynchronously; wait for both visible states.
+    await page.locator('#account-password[type="text"]').waitFor({state:'visible'});
     await page.locator('.password-toggle').click();
+    await page.locator('#account-password[type="password"]').waitFor({state:'visible'});
     await page.locator('.auth-primary').click();
     await page.locator('.welcome').waitFor({state:'visible'});
     assert.match(await page.locator('.welcome').textContent(),/Fixture Customer/);
     await page.locator('.welcome button').click();
     await page.locator('.auth-switch').waitFor({state:'visible'});
     await page.locator('.auth-switch button').nth(1).click();
+    await page.locator('#account-password').waitFor({state:'detached'});
     await page.locator('#account-email').fill('fixture@example.com');
-    await page.waitForFunction(()=>!document.querySelector('.auth-primary')?.disabled);
-    await page.locator('.auth-primary').click();
+    await page.locator('form .auth-primary:enabled').waitFor({state:'visible'});
+    await page.locator('form .auth-primary').click();
     await page.locator('.email-confirmation').waitFor({state:'visible'});
     assert.match(await page.locator('.email-confirmation').textContent(),/fixture@example.com/);
     await assertLayout(page,locale+' '+width+' registration verification');
     await page.locator('.auth-inner > .auth-link').click();
     await page.locator('.forgot').click();
+    await page.locator('#account-password').waitFor({state:'detached'});
     await page.locator('#account-email').fill('fixture@example.com');
-    await page.waitForFunction(()=>!document.querySelector('.auth-primary')?.disabled);
-    await page.locator('.auth-primary').click();
+    await page.locator('form .auth-primary:enabled').waitFor({state:'visible'});
+    await page.locator('form .auth-primary').click();
     await page.locator('.email-confirmation').waitFor({state:'visible'});
     await assertLayout(page,locale+' '+width+' reset verification');
    }

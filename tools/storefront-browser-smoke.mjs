@@ -135,6 +135,10 @@ try{
   assert.notDeepEqual(cameraLayout.sky,cameraLayout.turf,'projected scene painted');
   assert.ok(cameraLayout.turf[1]>cameraLayout.turf[0],'green foreground turf');
   console.log(locale+' '+width+' ground-level Arena: full-width projected stadium and rendered turf verified');
+  // A full-bleed pitch may sit under the previous mouse position. Select
+  // the fixture deliberately before checking its three approved images.
+  await page.locator('.lineup-select button').first().click();
+  await page.locator('.spotlight-panel .primary[href="'+preview+'/fixture-1"]').waitFor({state:'visible'});
   await page.locator('.spotlight-panel .inspect').click();
   const viewer=page.locator('dialog.viewer[open]');
   await viewer.waitFor({state:'visible'});

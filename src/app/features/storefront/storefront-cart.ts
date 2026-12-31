@@ -1,6 +1,7 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { computed, DestroyRef, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { CartLine, ProductDetail, ProductVariant, StoreLocale } from './storefront.models';
+import { displayMedia, primaryMedia } from './storefront-variant-media';
 import { mediaUrl } from './storefront-api';
 
 export const CART_STORAGE_KEY = 'kora.store.cart.v1';
@@ -91,8 +92,7 @@ export function liveSnapshot(detail: ProductDetail, variant: ProductVariant): Ca
     !validPrice(variant.price.amountMinor)
   )
     return null;
-  const media = Array.isArray(detail.media) ? detail.media : [];
-  const image = media.find((m) => m?.primary) ?? media[0];
+  const image = primaryMedia(displayMedia(detail,variant));
   return normalizeSnapshot(
     {
       locale: detail.locale,

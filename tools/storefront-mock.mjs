@@ -80,6 +80,7 @@ function fixture(locale, index) {
     price: { ...money, amountMinor },
     availability: inStock ? 'in_stock' : 'out_of_stock',
     maxOrderQuantity: inStock ? 5 : 0,
+    ...(index===1 && i===1 ? {media:[(({art,...image})=>({...image,primary:true}))(media[1])]} : {}),
   }));
   const amounts = variants.map((v) => v.price.amountMinor);
   const { art, primary, ...image } = media[0];

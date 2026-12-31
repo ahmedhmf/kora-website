@@ -97,11 +97,16 @@ describe('parallel KORA Arena preview', () => {
       productId:i+10,size:String(i+1),color:i%2?'Blue':'Red',price:{currency:'EGP',minorUnitExponent:2,taxInclusive:true,amountMinor:100000+i*10000},
       availability:i===2?'out_of_stock':'in_stock',maxOrderQuantity:i===2?0:2,
     }));
-    request.flush({...item,locale:'en',variants,media:[{...item.image,primary:true}]});
+    const variantImage={...item.image,id:'aaaaaaaa-0000-4000-8000-000000000003',path:'/storefront/v1/products/test-ball/media/aaaaaaaa-0000-4000-8000-000000000003',primary:true};
+    variants[1].media=[variantImage];
+    request.flush({...item,locale:'en',variants,media:[{...item.image,primary:true},{...variantImage,primary:false}]});
     harness.detectChanges();
     expect(root.querySelectorAll('.variant-ball')).toHaveLength(3);
     expect(root.querySelector('.variant-ball[data-variant-id="11"]')?.textContent).toContain('Size 2 · Blue');
     expect(root.querySelector('.variant-ball[data-variant-id="11"]')?.textContent).toContain('1,100');
+    expect(root.querySelector('.variant-ball[data-variant-id="11"] img')?.getAttribute('src')).toContain(variantImage.id);
+    expect(root.querySelector('.variant-ball[data-variant-id="10"]')?.textContent).toContain('Model photo');
+    expect(root.querySelector('.variant-ball[data-variant-id="11"]')?.textContent).not.toContain('Model photo');
     expect(root.querySelector<HTMLButtonElement>('.variant-ball[data-variant-id="12"]')?.disabled).toBe(true);
     expect(root.querySelector('.variant-ball[data-variant-id="12"]')?.textContent).toContain('Out of stock');
     root.querySelector<HTMLButtonElement>('.lineup-next')!.click(); harness.detectChanges();

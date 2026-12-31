@@ -125,9 +125,16 @@ try{
    const title=document.querySelector('#arena-title').getBoundingClientRect();
    const photo=document.querySelector('img.pitch-photo');
    return {width:stage.width,viewport:document.documentElement.clientWidth,stageTop:stage.top,titleTop:title.top,
-    photoWidth:photo.naturalWidth,photoHeight:photo.naturalHeight};
+    photoWidth:photo.naturalWidth,photoHeight:photo.naturalHeight,stageHeight:stage.height,viewportHeight:window.innerHeight,
+    headerTop:document.querySelector('.arena-header').getBoundingClientRect().top,
+    headerBottom:document.querySelector('.arena-header').getBoundingClientRect().bottom,
+    footerTop:document.querySelector('.arena footer').getBoundingClientRect().top};
   });
   assert.ok(Math.abs(cameraLayout.width-cameraLayout.viewport)<=2,'stadium is full width');
+  assert.ok(cameraLayout.stageHeight>=cameraLayout.viewportHeight-2,'stadium fills the viewport height');
+  assert.ok(Math.abs(cameraLayout.stageTop-cameraLayout.headerTop)<=2,'navigation overlays the stadium');
+  assert.ok(cameraLayout.titleTop>=cameraLayout.headerBottom,'title clears navigation');
+  assert.ok(cameraLayout.footerTop>=cameraLayout.stageTop+cameraLayout.viewportHeight-2,'footer below the pitch viewport');
   assert.ok(cameraLayout.titleTop>=cameraLayout.stageTop,'title over stadium');
   assert.ok(cameraLayout.photoWidth>1000 && cameraLayout.photoHeight>600,'photographic stadium loaded');
   await page.locator('.lineup-next').click();
@@ -147,6 +154,8 @@ try{
   await page.locator('.variants-trigger[data-slug="fixture-1"]').click();
   await page.locator('.variant-ball[data-variant-id="10"]').waitFor({state:'visible'});
   assert.equal(await page.locator('.variant-ball').count(),3);
+  assert.match(await page.locator('.variant-ball[data-variant-id="11"] img').getAttribute('src'),/000000000011/,'assigned variant picture');
+  assert.match(await page.locator('.variant-ball[data-variant-id="10"] img').getAttribute('src'),/000000000010/,'model photo fallback');
   assert.equal(await page.locator('.variant-ball[data-variant-id="12"]').isDisabled(),true);
   await page.locator('.lineup-next').click();
   await page.locator('.variant-ball[data-variant-id="14"]').waitFor({state:'visible'});
@@ -196,6 +205,7 @@ try{
   await page.locator('.variant-ball[data-variant-id="11"]').click();
   await drawer.locator('#quick-variant').waitFor({state:'visible'});
   assert.equal(await drawer.locator('#quick-variant').inputValue(),'11','exact pitch SKU revalidated');
+  assert.match(await drawer.locator('.quick-image img').getAttribute('src'),/000000000011/,'quick shop uses assigned variant photo');
   await drawer.locator('.close').click();
   await drawer.waitFor({state:'detached'});
   await page.locator('.variant-back').click();

@@ -308,7 +308,7 @@
       }
     }
     @if (viewer(); as summary) {
-      <app-ball-viewer [item]="summary" [locale]="lang.locale()" [initialMediaId]="activeMediaId()" [showDetailsLink]="false" (dismissed)="closeViewer()" />
+      <app-ball-viewer [item]="summary" [locale]="lang.locale()" [initialMediaId]="activeMediaId()" [variantId]="selectedId()" [showDetailsLink]="false" (dismissed)="closeViewer()" />
     }
   } @else if (error(); as failure) {
     <div class="state panel">

@@ -31,6 +31,8 @@ export interface ProductVariant {
   color: string | null;
   price: RetailPrice;
   availability: Availability;
+  /** Optional approved photos assigned to this SKU; model gallery is the fallback. */
+  media?: ProductMedia[];
   /** Advisory currently purchasable quantity, capped by the guest order limit. */
   maxOrderQuantity?: number;
 }

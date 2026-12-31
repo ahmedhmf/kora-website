@@ -35,3 +35,10 @@ test('preserves curated bilingual FAQ answers and omits malformed, duplicate or 
   assert.deepEqual(normalized.faqs,[{key:'cleaning',question:'كيف أنظف هذه الكرة؟',answer:'إجابة تجريبية'}]);
   assert.equal(normalizeProduct({...product,faqs:undefined},product.slug,'ar').faqs,undefined);
 });
+
+test('preserves approved variant photos and rejects foreign or unlisted references',()=>{
+  const product=fixture.en.products[0],primary=product.media[0];
+  const normalized=normalizeProduct({...product,variants:[{...product.variants[0],media:[{...primary,private:'secret'},{...primary,id:'ffffffff-ffff-4fff-8fff-ffffffffffff'}]}]},product.slug,'en');
+  assert.deepEqual(normalized.variants[0].media,[primary]);
+  assert.equal(normalizeProduct({...product,variants:[{...product.variants[0],media:[{...primary,path:'/storefront/v1/products/other/media/'+primary.id}]}]},product.slug,'en').variants[0].media,undefined);
+});

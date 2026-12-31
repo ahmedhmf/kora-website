@@ -55,10 +55,17 @@ export function normalizeProduct(p,slug,locale) {
   assert.equal(p.slug,slug); assert.equal(p.locale,locale);
   assert.ok(Array.isArray(p.variants)&&p.variants.length>0&&p.variants.length<=250);
   assert.ok(Array.isArray(p.media)&&p.media.length>0&&p.media.length<=100);
-  const variants = p.variants.map(v=>({productId:minor(v.productId),gtin:typeof v.gtin==='string' && /^[0-9]{8,14}$/.test(v.gtin) ? v.gtin : null,size:v.size===null?null:str(v.size,200),color:v.color===null?null:str(v.color,200),price:{...price(v.price),amountMinor:minor(v.price.amountMinor)},availability:availability(v.availability),...(Number.isInteger(v.maxOrderQuantity)&&v.maxOrderQuantity>=0&&v.maxOrderQuantity<=20?{maxOrderQuantity:v.maxOrderQuantity}:{})}));
-  assert.equal(new Set(variants.map(v=>v.productId)).size,variants.length);
   const media=p.media.map(m=>({...image(m,slug),primary:flag(m.primary)}));
   assert.equal(media.filter(m=>m.primary).length,1);
+  const variants = p.variants.map(v=>{
+    const assigned = [];
+    if (Array.isArray(v.media)) for (const reference of v.media.slice(0,media.length)) {
+      const match=media.find(m=>m.id===reference?.id && m.path===reference?.path);
+      if (match&&!assigned.some(m=>m.id===match.id)) assigned.push({...match,primary:assigned.length===0});
+    }
+    return {productId:minor(v.productId),gtin:typeof v.gtin==='string' && /^[0-9]{8,14}$/.test(v.gtin) ? v.gtin : null,size:v.size===null?null:str(v.size,200),color:v.color===null?null:str(v.color,200),price:{...price(v.price),amountMinor:minor(v.price.amountMinor)},availability:availability(v.availability),...(Number.isInteger(v.maxOrderQuantity)&&v.maxOrderQuantity>=0&&v.maxOrderQuantity<=20?{maxOrderQuantity:v.maxOrderQuantity}:{}),...(assigned.length?{media:assigned}:{})};
+  });
+  assert.equal(new Set(variants.map(v=>v.productId)).size,variants.length);
   const specifications=normalizeSpecifications(p.specifications,locale);
   const faqs=normalizeFaqs(p.faqs,locale);
   return {...listing(p),locale,description:str(p.description,100000),seoTitle:str(p.seoTitle,1000),seoDescription:str(p.seoDescription,10000),...(specifications.length?{specifications}:{}),...(faqs.length?{faqs}:{}),variants,media};

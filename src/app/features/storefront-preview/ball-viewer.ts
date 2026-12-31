@@ -5,6 +5,7 @@ import { Subscription } from 'rxjs';
 import { StorefrontApi } from '../storefront/storefront-api';
 import { StorefrontMedia } from '../storefront/storefront-media';
 import { CatalogImage, ProductSummary, StoreLocale } from '../storefront/storefront.models';
+import { assignedMedia, displayMedia } from '../storefront/storefront-variant-media';
 import { formatRange } from '../storefront/storefront-format';
 import { resolveTurntable, TURNTABLE_CATALOG, wrappedFrame } from './turntable-frames';
 
@@ -20,6 +21,7 @@ export class BallViewer {
   readonly locale = input.required<StoreLocale>();
   readonly dismissed = output<void>();
   readonly initialMediaId = input<string | null>(null);
+  readonly variantId = input<number | null>(null);
   readonly showDetailsLink = input(true);
   private readonly api = inject(StorefrontApi);
   private readonly doc = inject(DOCUMENT);
@@ -60,7 +62,7 @@ export class BallViewer {
         this.destroyRef.onDestroy(() => query.removeEventListener('change', changed));
       }
     });
-    effect(() => this.load(this.item(), this.locale()));
+    effect(() => this.load(this.item(), this.locale(), this.variantId()));
     this.destroyRef.onDestroy(() => {
       this.request?.unsubscribe();
       this.stop();
@@ -83,10 +85,10 @@ export class BallViewer {
   protected backdrop(event: MouseEvent): void {
     if (event.target === this.dialog()?.nativeElement) this.close();
   }
-  protected retry(): void { this.load(this.item(), this.locale()); }
+  protected retry(): void { this.load(this.item(), this.locale(), this.variantId()); }
   protected productPath(): string { return this.t('/shop-preview/', '/ar/shop-preview/') + this.item().slug; }
 
-  private load(item: ProductSummary, locale: StoreLocale): void {
+  private load(item: ProductSummary, locale: StoreLocale, variantId:number | null): void {
     this.request?.unsubscribe();
     this.cancelPreload();
     this.stop();
@@ -100,14 +102,17 @@ export class BallViewer {
     this.failed.set(false);
     this.request = this.api.product(item.slug, locale).subscribe({
       next: product => {
-        const media = product.media.filter(image => {
+        const variant=product.variants?.find(v=>v.productId===variantId);
+        const assigned=assignedMedia(product,variant);
+        const media = displayMedia(product,variant).filter(image => {
           try { this.api.image(image.path); return image.path.startsWith('/storefront/v1/products/' + item.slug + '/media/'); }
           catch { return false; }
         });
         this.photos.set(media.length ? Array.from(new Map(media.map(image => [image.id, image])).values()) : [item.image]);
         const initial = this.photos().findIndex(image => image.id === this.initialMediaId());
         this.index.set(Math.max(0, initial));
-        const resolved = resolveTurntable(media, this.catalog[item.slug]);
+        // A model-wide rotation is not proof of the selected variant's colour.
+        const resolved = assigned.length ? null : resolveTurntable(media, this.catalog[item.slug]);
         this.spin.set(resolved);
         // Keep photos visible until the shopper explicitly activates the complete rotation.
         this.loading.set(false);

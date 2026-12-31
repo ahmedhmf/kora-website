@@ -95,6 +95,7 @@ describe('P5 shopping drawer',()=>{
     http.expectOne(api+'/test-ball?locale=en').flush(assigned);harness.detectChanges();
     expect(root.querySelector<HTMLSelectElement>('dialog.shopping-drawer select')?.value).toBe('1');
     expect(root.querySelector<HTMLButtonElement>('dialog.shopping-drawer .quick-add')?.disabled).toBe(false);
+    root.querySelector<HTMLButtonElement>('dialog.shopping-drawer .close')!.click();harness.detectChanges();
   });
   it('opens localized cart, blocks increases on failed verification, retries, and cancels in-flight requests on close',async()=>{
     const cart=TestBed.inject(StorefrontCart);cart.add(detail,1,1);

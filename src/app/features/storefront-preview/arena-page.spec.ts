@@ -8,7 +8,7 @@ import { routes } from '../../app.routes';
 import { CanonicalUrlService } from '../../core/seo/canonical-url.service';
 import { provideLandingTranslations } from '../../core/i18n/landing-i18n';
 import { STOREFRONT_API_BASE } from '../storefront/storefront-api';
-import { ProductSummary } from '../storefront/storefront.models';
+import { ProductDetail, ProductSummary } from '../storefront/storefront.models';
 
 const api = 'https://test.invalid/api/storefront/v1/products';
 const item: ProductSummary = {
@@ -42,7 +42,9 @@ describe('parallel KORA Arena preview', () => {
     expect(root.querySelector('.pitch-lines')).not.toBeNull();
     expect(root.querySelector('.pitch-ball')?.getAttribute('href')).toBe('/shop-preview/test-ball');
     expect(root.querySelector('.pitch-photo')?.getAttribute('src')).toBe('/assets/kora/arena-real-pitch.webp');
-    expect(root.querySelector('.spotlight-price')?.textContent).toContain('3,199');
+    expect(root.querySelector('.ball-caption')?.textContent).toContain('3,199');
+    expect(root.querySelector('.arena-experience, .spotlight-panel')).toBeNull();
+    expect(root.querySelector('.stage .category-nav')).not.toBeNull();
     expect(root.querySelector('.product-grid')).toBeNull();
     expect(root.querySelector('.arena-header a[href="/shop"]')).not.toBeNull();
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toContain('noindex');
@@ -83,6 +85,37 @@ describe('parallel KORA Arena preview', () => {
     expect(root.querySelectorAll('.pitch-ball')).toHaveLength(3);
     expect(root.querySelector('.pitch-ball')?.getAttribute('href')).toBe('/shop-preview/ball-0');
   });
+  it('shows every exact SKU on the pitch, keeps unavailable options visible and returns to the product lineup', async () => {
+    const harness = await RouterTestingHarness.create('/shop-preview');
+    http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[item],nextCursor:null});
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    root.querySelector<HTMLButtonElement>('.variants-trigger')!.click();
+    harness.detectChanges();
+    const request = http.expectOne(api+'/test-ball?locale=en');
+    const variants: ProductDetail['variants'] = Array.from({length:5}, (_,i)=>({
+      productId:i+10,size:String(i+1),color:i%2?'Blue':'Red',price:{currency:'EGP',minorUnitExponent:2,taxInclusive:true,amountMinor:100000+i*10000},
+      availability:i===2?'out_of_stock':'in_stock',maxOrderQuantity:i===2?0:2,
+    }));
+    request.flush({...item,locale:'en',variants,media:[{...item.image,primary:true}]});
+    harness.detectChanges();
+    expect(root.querySelectorAll('.variant-ball')).toHaveLength(3);
+    expect(root.querySelector('.variant-ball[data-variant-id="11"]')?.textContent).toContain('Size 2 · Blue');
+    expect(root.querySelector('.variant-ball[data-variant-id="11"]')?.textContent).toContain('1,100');
+    expect(root.querySelector<HTMLButtonElement>('.variant-ball[data-variant-id="12"]')?.disabled).toBe(true);
+    expect(root.querySelector('.variant-ball[data-variant-id="12"]')?.textContent).toContain('Out of stock');
+    root.querySelector<HTMLButtonElement>('.lineup-next')!.click(); harness.detectChanges();
+    expect(root.querySelectorAll('.variant-ball')).toHaveLength(2);
+    expect(root.querySelector('.variant-ball[data-variant-id="14"]')).not.toBeNull();
+    expect(root.querySelector<HTMLButtonElement>('.lineup-next')?.disabled).toBe(true);
+    root.querySelector<HTMLButtonElement>('.variant-back')!.click(); harness.detectChanges();
+    expect(root.querySelector('.pitch-ball[href="/shop-preview/test-ball"]')).not.toBeNull();
+    expect(root.querySelector('.variant-ball')).toBeNull();
+    root.querySelector<HTMLButtonElement>('.variants-trigger')!.click(); harness.detectChanges();
+    const pending = http.expectOne(api+'/test-ball?locale=en');
+    root.querySelector<HTMLButtonElement>('.variant-back')!.click(); harness.detectChanges();
+    expect(pending.cancelled).toBe(true);
+  });
   it('opens the read-only viewer from the arena, browses real photos and links to premium product details', async () => {
     // jsdom does not implement native modal methods; Chromium exercises them in the browser suite.
     const proto = HTMLDialogElement.prototype;
@@ -95,7 +128,11 @@ describe('parallel KORA Arena preview', () => {
       http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[item],nextCursor:null});
       harness.detectChanges();
       const root = harness.routeNativeElement!;
-      root.querySelector<HTMLButtonElement>('.spotlight-panel .inspect')!.click();
+      root.querySelector<HTMLButtonElement>('.variants-trigger')!.click();
+      harness.detectChanges();
+      http.expectOne(api+'/test-ball?locale=en').flush({...item,locale:'en',variants:[],media:[{...item.image,primary:true}]});
+      harness.detectChanges();
+      root.querySelector<HTMLButtonElement>('.variant-toolbar .inspect')!.click();
       harness.detectChanges();
       const request = http.expectOne(api+'/test-ball?locale=en');
       expect(request.request.method).toBe('GET');

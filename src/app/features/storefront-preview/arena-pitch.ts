@@ -1,8 +1,9 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { StorefrontMedia } from '../storefront/storefront-media';
-import { ProductSummary, StoreLocale } from '../storefront/storefront.models';
-import { formatRange } from '../storefront/storefront-format';
+import { ProductSummary, ProductVariant, StoreLocale } from '../storefront/storefront.models';
+import { formatEgp, formatRange } from '../storefront/storefront-format';
+import { orderableQuantity } from '../storefront/storefront-cart';
 import { drawPitch } from './pitch-camera';
 
 @Component({
@@ -15,11 +16,13 @@ import { drawPitch } from './pitch-camera';
 export class ArenaPitch {
   readonly locale = input.required<StoreLocale>();
   readonly arena = input.required<ProductSummary[]>();
-  readonly selectedSlug = input<string>();
+  readonly variantItem = input<ProductSummary | null>(null);
+  readonly variants = input<ProductVariant[]>([]);
   readonly loading = input(false);
   readonly hasItems = input(false);
   readonly error = input(false);
-  readonly spotlight = output<ProductSummary>();
+  readonly variantsRequested = output<ProductSummary>();
+  readonly variantShop = output<ProductVariant>();
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('scene');
   constructor() {
     const destroy = inject(DestroyRef);
@@ -51,6 +54,11 @@ export class ArenaPitch {
   protected t(en: string, ar: string): string { return this.locale() === 'ar' ? ar : en; }
   protected price(item: ProductSummary): string { return formatRange(item.price,this.locale()); }
   protected productPath(item: ProductSummary): string { return this.t('/shop-preview/', '/ar/shop-preview/') + item.slug; }
+  protected variantLabel(variant: ProductVariant): string {
+    return [variant.size ? this.t('Size ','مقاس ') + variant.size : '',variant.color].filter(Boolean).join(' · ') || this.t('Standard','قياسي');
+  }
+  protected variantPrice(variant: ProductVariant): string { return formatEgp(variant.price.amountMinor,this.locale()); }
+  protected canShop(variant: ProductVariant): boolean { return (orderableQuantity(variant) ?? 0) > 0; }
   protected availability(item: ProductSummary): string {
     return item.availability === 'in_stock' ? this.t('In stock', 'متوفر') : this.t('Out of stock', 'غير متوفر');
   }

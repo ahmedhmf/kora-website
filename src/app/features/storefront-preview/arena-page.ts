@@ -20,7 +20,7 @@ import { errorMessage } from '../storefront/storefront-errors';
   selector: 'app-arena-page',
   imports: [RouterLink, StorefrontMedia, ArenaPitch, BallViewer, ShoppingDrawer, BallAdvisor],
   templateUrl: './arena-page.html',
-  styleUrls: ['./arena-page.scss','./arena-shopping.scss','./arena-advisor.scss'],
+  styleUrls: ['./arena-page.scss','./arena-shopping.scss','./arena-advisor.scss','./arena-stadium.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ArenaPage {

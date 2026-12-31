@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { StorefrontApi, StoreError, storeError } from '../storefront/storefront-api';
@@ -9,22 +9,23 @@ import { ArenaPitch } from './arena-pitch';
 import { BallViewer } from './ball-viewer';
 import { ShoppingDrawer } from './shopping-drawer';
 import { BallAdvisor } from './ball-advisor';
-import { StorefrontMedia } from '../storefront/storefront-media';
 import { ReferralCode } from '../storefront/referral-code';
-import { Category, ProductSummary, StoreLocale } from '../storefront/storefront.models';
+import { Category, ProductDetail, ProductSummary, ProductVariant, StoreLocale } from '../storefront/storefront.models';
 import { categories, categoryLabel } from '../storefront/storefront-filters';
-import { formatRange, mergeCatalog } from '../storefront/storefront-format';
+import { mergeCatalog } from '../storefront/storefront-format';
 import { errorMessage } from '../storefront/storefront-errors';
 
 @Component({
   selector: 'app-arena-page',
-  imports: [RouterLink, StorefrontMedia, ArenaPitch, BallViewer, ShoppingDrawer, BallAdvisor],
+  imports: [RouterLink, ArenaPitch, BallViewer, ShoppingDrawer, BallAdvisor],
   templateUrl: './arena-page.html',
   styleUrls: ['./arena-page.scss','./arena-shopping.scss','./arena-advisor.scss','./arena-stadium.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ArenaPage {
   private readonly route = inject(ActivatedRoute);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly api = inject(StorefrontApi);
   private readonly language = inject(StorefrontLanguage);
   private readonly cart = inject(StorefrontCart);
@@ -37,7 +38,14 @@ export class ArenaPage {
   protected readonly loading = signal(true);
   protected readonly error = signal<StoreError | null>(null);
   protected readonly cursor = signal<string | null>(null);
-  protected readonly selectedSlug = signal<string | null>(null);
+  protected readonly variantItem = signal<ProductSummary | null>(null);
+  protected readonly variantDetail = signal<ProductDetail | null>(null);
+  protected readonly variantLoading = signal(false);
+  protected readonly variantError = signal<StoreError | null>(null);
+  protected readonly variantOffset = signal(0);
+  protected readonly variants = computed(() => this.variantDetail()?.variants ?? []);
+  protected readonly visibleVariants = computed(() => this.variants().slice(this.variantOffset(),this.variantOffset()+3));
+  private variantRequest?: Subscription;
   protected readonly viewedItem = signal<ProductSummary | null>(null);
   protected readonly drawerOpen = signal(false);
   protected readonly quickItem = signal<ProductSummary | null>(null);
@@ -50,8 +58,12 @@ export class ArenaPage {
   protected readonly lineupOffset = signal(0);
   protected readonly arena = computed(() => this.items().slice(this.lineupOffset(), this.lineupOffset() + 3));
   protected readonly canNext = computed(() => this.lineupOffset() + 3 < this.items().length || this.cursor() !== null);
-  protected readonly selected = computed(() => this.arena().find(item => item.slug === this.selectedSlug()) ?? this.arena()[0]);
   protected readonly count = this.cart.count;
+  protected readonly onPitchOffset = computed(() => this.variantItem() ? this.variantOffset() : this.lineupOffset());
+  protected readonly onPitchCount = computed(() => this.variantItem() ? this.visibleVariants().length : this.arena().length);
+  protected readonly onPitchTotal = computed(() => this.variantItem() ? this.variants().length : this.items().length);
+  protected readonly onPitchLoading = computed(() => this.variantItem() ? this.variantLoading() : this.loading());
+  protected readonly onPitchNext = computed(() => this.variantItem() ? this.variantOffset()+3 < this.variants().length : this.canNext());
   private request?: Subscription;
   private readonly seenCursors = new Set<string>();
 
@@ -68,28 +80,63 @@ export class ArenaPage {
       this.request?.unsubscribe();
       this.items.set([]);
       this.cursor.set(null);
-      this.selectedSlug.set(null);
       this.lineupOffset.set(0);
       this.seenCursors.clear();
       this.fetchPage(category);
     });
     inject(DestroyRef).onDestroy(() => {
       this.request?.unsubscribe();
+      this.variantRequest?.unsubscribe();
       if (!hadClass) root.classList.remove('kora-storefront-active');
     });
   }
 
   protected t(en: string, ar: string): string { return this.locale === 'ar' ? ar : en; }
   protected label(category: Category | undefined): string { return this.t(...categoryLabel(category)); }
-  protected price(item: ProductSummary): string { return formatRange(item.price, this.locale); }
   protected productPath(item: ProductSummary): string { return this.t('/shop-preview/', '/ar/shop-preview/') + item.slug; }
   protected select(category: Category | undefined): void { this.category.set(category); }
-  protected spotlight(item: ProductSummary): void { this.selectedSlug.set(item.slug); }
-  protected openDrawer(item: ProductSummary | null = null): void {
+  protected showVariants(item: ProductSummary): void {
+    this.variantItem.set(item);
+    this.loadVariants(item);
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('.variant-back')?.focus(), {injector:this.injector});
+  }
+  protected loadVariants(item: ProductSummary): void {
+    this.variantRequest?.unsubscribe();
+    this.variantDetail.set(null);
+    this.variantOffset.set(0);
+    this.variantLoading.set(true);
+    this.variantError.set(null);
+    this.variantRequest = this.api.product(item.slug,this.locale).subscribe({
+      next: detail => {
+        if (detail.slug !== item.slug || !Array.isArray(detail.variants)) this.variantError.set('unexpected');
+        else this.variantDetail.set(detail);
+        this.variantLoading.set(false);
+      },
+      error: error => { this.variantError.set(storeError(error)); this.variantLoading.set(false); },
+    });
+  }
+  protected backToProducts(): void {
+    const slug = this.variantItem()?.slug;
+    this.variantRequest?.unsubscribe();
+    this.variantItem.set(null);
+    this.variantDetail.set(null);
+    this.variantError.set(null);
+    this.variantLoading.set(false);
+    this.variantOffset.set(0);
+    afterNextRender(() => {
+      [...this.host.nativeElement.querySelectorAll<HTMLElement>('.variants-trigger')].find(button => button.dataset['slug'] === slug)?.focus();
+    }, {injector:this.injector});
+  }
+  protected shopVariant(variant: ProductVariant): void {
+    const item = this.variantItem();
+    if (!item) return;
+    this.openDrawer(item,variant);
+  }
+  protected openDrawer(item: ProductSummary | null = null, variant?: ProductVariant): void {
     this.drawerFocus = this.doc.activeElement as HTMLElement | null;
     this.quickItem.set(item);
-    this.preferredVariantId.set(null);
-    this.preferredPriceMinor.set(null);
+    this.preferredVariantId.set(variant?.productId ?? null);
+    this.preferredPriceMinor.set(variant?.price.amountMinor ?? null);
     this.drawerOpen.set(true);
   }
   protected closeDrawer(): void {
@@ -130,22 +177,22 @@ export class ArenaPage {
     this.returnFocus = null;
     queueMicrotask(() => { if (target?.isConnected) target.focus(); });
   }
-  protected availability(item: ProductSummary): string {
-    return item.availability === 'in_stock' ? this.t('In stock', 'متوفر') : this.t('Out of stock', 'غير متوفر');
-  }
   protected message(error: StoreError): string { return this.t(...errorMessage(error)); }
   protected retry(): void {
     if (!this.loading()) this.fetchPage(this.category(), this.cursor() ?? undefined);
   }
   protected previousLineup(): void {
+    if (this.variantItem()) { this.variantOffset.update(offset => Math.max(0,offset-3)); return; }
     this.lineupOffset.update(offset => Math.max(0, offset - 3));
-    this.selectedSlug.set(null);
   }
   protected nextLineup(): void {
+    if (this.variantItem()) {
+      if (this.variantOffset()+3 < this.variants().length) this.variantOffset.update(offset => offset+3);
+      return;
+    }
     if (this.loading()) return;
     if (this.lineupOffset() + 3 < this.items().length) {
       this.lineupOffset.update(offset => offset + 3);
-      this.selectedSlug.set(null);
     } else if (this.cursor() !== null) {
       this.fetchPage(this.category(), this.cursor()!, true);
     }
@@ -164,7 +211,6 @@ export class ArenaPage {
         // Never skip products previously hidden by a partially filled lineup.
         if (advance && before >= offset + 3 && this.items().length > offset + 3) {
           this.lineupOffset.set(offset + 3);
-          this.selectedSlug.set(null);
         }
         if (page.nextCursor !== null && (page.nextCursor === cursor || this.seenCursors.has(page.nextCursor))) {
           this.cursor.set(null);

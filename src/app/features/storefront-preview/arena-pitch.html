@@ -13,14 +13,36 @@
           </div>
           @if (loading() && !hasItems()) {
             <p class="stage-message" role="status">{{ t('Loading the lineup…', 'جارٍ تحميل المجموعة…') }}</p>
+          } @else if (variantItem(); as item) {
+            @if (variants().length) {
+              <div class="lineup variant-lineup" [attr.data-count]="variants().length">
+                @for (variant of variants(); track variant.productId) {
+                  <div class="pitch-entry">
+                    <button class="pitch-ball variant-ball" type="button" [attr.data-variant-id]="variant.productId"
+                      [disabled]="!canShop(variant)" aria-haspopup="dialog" (click)="variantShop.emit(variant)">
+                      <span class="ball-media"><app-store-media [path]="item.image.path" [alt]="''" [width]="item.image.width" [height]="item.image.height" [eager]="true" sizes="(max-width: 640px) 125px, 260px" /></span>
+                      <span class="ball-caption">
+                        <strong>{{ variantLabel(variant) }}</strong>
+                        <small>{{ variantPrice(variant) }}</small>
+                        <small class="variant-stock" [class.unavailable]="!canShop(variant)">{{ canShop(variant) ? t('Quick shop +','تسوق سريع +') : t('Out of stock','غير متوفر') }}</small>
+                      </span>
+                    </button>
+                  </div>
+                }
+              </div>
+            } @else if (!error()) {
+              <p class="stage-message">{{ t('No variants available.', 'لا توجد خيارات متاحة.') }}</p>
+            }
           } @else if (arena().length) {
             <div class="lineup" [attr.data-count]="arena().length">
               @for (item of arena(); track item.slug) {
-                <a class="pitch-ball" [class.spotlight]="selectedSlug() === item.slug" [routerLink]="productPath(item)"
-                   (pointerenter)="spotlight.emit(item)" (focus)="spotlight.emit(item)" [attr.aria-label]="item.name + ', ' + price(item) + ', ' + availability(item)">
-                  <span class="ball-media"><app-store-media [path]="item.image.path" [alt]="item.image.alt || item.name" [width]="item.image.width" [height]="item.image.height" [eager]="true" sizes="(max-width: 640px) 125px, (max-width: 1050px) 220px, 320px" /></span>
-                  <span class="ball-caption"><strong>{{ item.name }}</strong><small>{{ price(item) }}</small></span>
-                </a>
+                <div class="pitch-entry">
+                  <a class="pitch-ball" [routerLink]="productPath(item)" [attr.aria-label]="item.name + ', ' + price(item) + ', ' + availability(item)">
+                    <span class="ball-media"><app-store-media [path]="item.image.path" [alt]="item.image.alt || item.name" [width]="item.image.width" [height]="item.image.height" [eager]="true" sizes="(max-width: 640px) 125px, (max-width: 1050px) 220px, 320px" /></span>
+                    <span class="ball-caption"><strong>{{ item.name }}</strong><small>{{ price(item) }}</small>@if (item.availability !== 'in_stock') {<small class="variant-stock unavailable">{{ availability(item) }}</small>}</span>
+                  </a>
+                  <button class="variants-trigger" type="button" [attr.data-slug]="item.slug" [attr.aria-label]="t('Show variants: ','اعرض الخيارات: ') + item.name" (click)="variantsRequested.emit(item)">{{ t('Variants','الخيارات') }} <span aria-hidden="true">+</span></button>
+                </div>
               }
             </div>
           } @else {

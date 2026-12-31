@@ -112,7 +112,8 @@ try{
   await pilot.click();
   await page.waitForURL(origin+preview);
   await page.locator('.pitch-ball').first().waitFor({state:'visible'});
-  assert.equal(await page.locator('.product-grid').count(),0,'no duplicate catalog grid');
+  assert.equal(await page.locator('.product-grid,.arena-experience,.spotlight-panel').count(),0,'no area below the pitch');
+  assert.equal(await page.locator('.stage .category-nav').count(),1,'filters live on the pitch');
   assert.equal(await page.locator('.arena').getAttribute('dir'),locale==='ar'?'rtl':'ltr');
   assert.match(await page.locator('meta[name="robots"]').getAttribute('content'),/noindex/);
   const previewLayout=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
@@ -138,11 +139,17 @@ try{
   await page.locator('.lineup-prev').click();
   await page.locator('.pitch-ball[href="'+preview+'/fixture-1"]').waitFor({state:'visible'});
   console.log(locale+' '+width+' ground-level Arena: realistic stadium image, pitch-only catalog and paging verified');
-  // A full-bleed pitch may sit under the previous mouse position. Select
-  // the fixture deliberately before checking its three approved images.
-  await page.locator('.lineup-select button').first().click();
-  await page.locator('.spotlight-panel .primary[href="'+preview+'/fixture-1"]').waitFor({state:'visible'});
-  await page.locator('.spotlight-panel .inspect').click();
+  await page.locator('.variants-trigger[data-slug="fixture-1"]').click();
+  await page.locator('.variant-ball[data-variant-id="10"]').waitFor({state:'visible'});
+  assert.equal(await page.locator('.variant-ball').count(),3);
+  assert.equal(await page.locator('.variant-ball[data-variant-id="12"]').isDisabled(),true);
+  await page.locator('.lineup-next').click();
+  await page.locator('.variant-ball[data-variant-id="14"]').waitFor({state:'visible'});
+  assert.equal(await page.locator('.variant-ball').count(),2);
+  assert.equal(await page.locator('.lineup-next').isDisabled(),true);
+  await page.locator('.lineup-prev').click();
+  await page.locator('.variant-ball[data-variant-id="11"]').waitFor({state:'visible'});
+  await page.locator('.variant-toolbar .inspect').click();
   const viewer=page.locator('dialog.viewer[open]');
   await viewer.waitFor({state:'visible'});
   await viewer.locator('.thumbs button').first().waitFor({state:'visible'});
@@ -155,10 +162,9 @@ try{
   await viewer.locator('.position').filter({hasText:'3 / 3'}).waitFor({state:'visible'});
   await page.keyboard.press('Escape');
   await viewer.waitFor({state:'detached'});
-  await page.waitForFunction(()=>document.activeElement===document.querySelector('.spotlight-panel .inspect'));
+  await page.waitForFunction(()=>document.activeElement===document.querySelector('.variant-toolbar .inspect'));
   console.log(locale+' '+width+' ball viewer: actual photo navigation, keyboard, dialog and focus return verified');
-  await page.locator('.lineup-select button').first().click();
-  const quick=page.locator('.spotlight-panel .quick-shop');
+  const quick=page.locator('.variant-toolbar .quick-shop');
   await quick.click();
   const drawer=page.locator('dialog.shopping-drawer[open]');
   await drawer.waitFor({state:'visible'});
@@ -182,6 +188,13 @@ try{
   await drawer.locator('.close').click();
   await drawer.waitFor({state:'detached'});
   console.log(locale+' '+width+' quick shop: variant selection, cart increase, remove, empty state and focus return verified');
+  await page.locator('.variant-ball[data-variant-id="11"]').click();
+  await drawer.locator('#quick-variant').waitFor({state:'visible'});
+  assert.equal(await drawer.locator('#quick-variant').inputValue(),'11','exact pitch SKU revalidated');
+  await drawer.locator('.close').click();
+  await drawer.waitFor({state:'detached'});
+  await page.locator('.variant-back').click();
+  await page.locator('.variants-trigger[data-slug="fixture-1"]').waitFor({state:'visible'});
   await page.locator('.advisor-trigger').click();
   const advisor=page.locator('dialog.ball-advisor[open]');
   await advisor.waitFor({state:'visible'});

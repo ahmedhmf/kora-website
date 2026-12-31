@@ -38,7 +38,9 @@ describe('P5 shopping drawer',()=>{
     const harness=await RouterTestingHarness.create('/shop-preview');
     http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[summary],nextCursor:null});harness.detectChanges();
     const root=harness.routeNativeElement!,cart=TestBed.inject(StorefrontCart);
-    root.querySelector<HTMLButtonElement>('.spotlight-panel .quick-shop')!.click();harness.detectChanges();
+    root.querySelector<HTMLButtonElement>('.variants-trigger')!.click();harness.detectChanges();
+    http.expectOne(api+'/test-ball?locale=en').flush(detail);harness.detectChanges();
+    root.querySelector<HTMLButtonElement>('.variant-toolbar .quick-shop')!.click();harness.detectChanges();
     http.expectOne(api+'/test-ball?locale=en').flush(detail);harness.detectChanges();
     const drawer=root.querySelector('dialog.shopping-drawer')!;
     const select=drawer.querySelector<HTMLSelectElement>('select')!;
@@ -64,6 +66,20 @@ describe('P5 shopping drawer',()=>{
     drawer.querySelector<HTMLButtonElement>('.close')!.click();harness.detectChanges();
     expect(root.querySelector('dialog')).toBeNull();
     expect(root.querySelector('.cart-trigger')?.textContent).toContain('0');
+  });
+  it('revalidates and preselects the exact SKU chosen on the field',async()=>{
+    const harness=await RouterTestingHarness.create('/shop-preview');
+    http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[summary],nextCursor:null});harness.detectChanges();
+    const root=harness.routeNativeElement!;
+    root.querySelector<HTMLButtonElement>('.variants-trigger')!.click();harness.detectChanges();
+    http.expectOne(api+'/test-ball?locale=en').flush(detail);harness.detectChanges();
+    root.querySelector<HTMLButtonElement>('.variant-ball[data-variant-id="1"]')!.click();harness.detectChanges();
+    http.expectOne(api+'/test-ball?locale=en').flush(detail);harness.detectChanges();
+    const drawer=root.querySelector('dialog.shopping-drawer')!;
+    expect(drawer.querySelector<HTMLSelectElement>('select')?.value).toBe('1');
+    expect(drawer.querySelector<HTMLButtonElement>('.quick-add')?.disabled).toBe(false);
+    drawer.querySelector<HTMLButtonElement>('.close')!.click();harness.detectChanges();
+    expect(root.querySelector('dialog')).toBeNull();
   });
   it('opens localized cart, blocks increases on failed verification, retries, and cancels in-flight requests on close',async()=>{
     const cart=TestBed.inject(StorefrontCart);cart.add(detail,1,1);

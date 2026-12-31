@@ -4,6 +4,7 @@
     <nav [attr.aria-label]="lang.pick('Store navigation','التنقل في المتجر')">
       <a [routerLink]="previewPath()">{{ lang.pick('Arena','أرينا') }}</a>
       <a [routerLink]="classicPath()">{{ lang.pick('Classic product page','صفحة المنتج الحالية') }}</a>
+      <a routerLink="/account" [queryParams]="{from:'arena'}">{{ lang.pick('Account','حسابي') }}</a>
       <button class="cart-trigger" type="button" aria-haspopup="dialog" (click)="openDrawer()">{{ lang.pick('Cart','السلة') }} <span class="cart-count">{{ number(cart.count()) }}</span></button>
     </nav>
     <div class="language" [attr.aria-label]="lang.pick('Language','اللغة')">

@@ -22,11 +22,11 @@
                   <div class="pitch-entry">
                     <button class="pitch-ball variant-ball" type="button" [attr.data-variant-id]="variant.productId"
                       [disabled]="!canShop(variant)" aria-haspopup="dialog" (click)="variantShop.emit(variant)">
-                      <span class="ball-media"><app-store-media [path]="photo.path" [alt]="''" [width]="photo.width" [height]="photo.height" [eager]="true" sizes="(max-width: 640px) 125px, 260px" /></span>
+                      <span class="ball-media"><app-store-media [rotation]="variant.rotation" [path]="photo.path" [alt]="''" [width]="photo.width" [height]="photo.height" [eager]="true" sizes="(max-width: 640px) 125px, 260px" /></span>
                       <span class="ball-caption">
                         <strong>{{ variantLabel(variant) }}</strong>
                         <small>{{ variantPrice(variant) }}</small>
-                        @if (!assigned) { <small>{{ t('Model photo','صورة الموديل') }}</small> }
+                        @if (!assigned && !variant.rotation) { <small>{{ t('Model photo','صورة الموديل') }}</small> }
                         <small class="variant-stock" [class.unavailable]="!canShop(variant)">{{ canShop(variant) ? t('Quick shop +','تسوق سريع +') : t('Out of stock','غير متوفر') }}</small>
                       </span>
                     </button>
@@ -42,16 +42,16 @@
                 @let rear = layers().get(item.slug) ?? [];
                 <div class="pitch-entry">
                   <div class="model-cluster" [class.has-layers]="rear.length" [attr.data-layers]="rear.length">
-                    @for (layer of rear; track layer.image.path) {
+                    @for (layer of rear; track layer.key) {
                       <button type="button" class="rear-ball" [attr.data-variant-id]="layer.variants.length === 1 ? layer.variants[0].productId : null"
                         [attr.aria-label]="layerLabel(item,layer)" [attr.title]="layerLabel(item,layer)"
                         [attr.aria-haspopup]="layer.variants.length === 1 && canShop(layer.variants[0]) ? 'dialog' : null"
                         (click)="selectLayer(item,layer)">
-                        <span class="rear-media"><app-store-media [path]="layer.image.path" [alt]="''" [width]="layer.image.width" [height]="layer.image.height" [eager]="true" sizes="(max-width: 640px) 90px, 220px" /></span>
+                        <span class="rear-media"><app-store-media [rotation]="layer.rotation" [path]="layer.image.path" [alt]="''" [width]="layer.image.width" [height]="layer.image.height" [eager]="true" sizes="(max-width: 640px) 90px, 220px" /></span>
                       </button>
                     }
                   <a class="pitch-ball" [routerLink]="productPath(item)" [attr.aria-label]="item.name + ', ' + price(item) + ', ' + availability(item)">
-                    <span class="ball-media"><app-store-media [path]="item.image.path" [alt]="item.image.alt || item.name" [width]="item.image.width" [height]="item.image.height" [eager]="true" sizes="(max-width: 640px) 125px, (max-width: 1050px) 220px, 320px" /></span>
+                    <span class="ball-media"><app-store-media [rotation]="item.rotation ?? lineupDetails().get(item.slug)?.rotation" [path]="item.image.path" [alt]="item.image.alt || item.name" [width]="item.image.width" [height]="item.image.height" [eager]="true" sizes="(max-width: 640px) 125px, (max-width: 1050px) 220px, 320px" /></span>
                     <span class="ball-caption"><strong>{{ item.name }}</strong><small>{{ price(item) }}</small>@if (item.availability !== 'in_stock') {<small class="variant-stock unavailable">{{ availability(item) }}</small>}</span>
                   </a>
                   </div>

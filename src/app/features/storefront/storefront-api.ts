@@ -40,6 +40,11 @@ export function mediaUrl(base: string, path: string): string {
   return base.replace(/\/+$/, '') + path;
 }
 
+export function rotationUrl(base:string,path:string):string {
+  if(!/^\/storefront\/v1\/products\/[a-z0-9]+(?:-[a-z0-9]+)*\/rotation\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(path))throw Error('Invalid public rotation path');
+  return base.replace(/\/+$/,'')+path;
+}
+
 export type StoreError =
   'invalid' | 'unavailable' | 'conflict' | 'rate-limited' | 'temporary' | 'network' | 'unexpected';
 
@@ -167,6 +172,8 @@ export class StorefrontApi {
         }),
     );
   }
+
+  rotation(path:string):string {return rotationUrl(this.base,path);}
 
   image(path: string): string {
     return mediaUrl(this.base, path);

@@ -24,7 +24,11 @@ export interface CatalogImage {
 export interface ProductMedia extends CatalogImage {
   primary: boolean;
 }
+export interface BallRotation {
+  id:string; path:string; width:number; height:number; columns:number; delays:number[];
+}
 export interface ProductVariant {
+  rotation?:BallRotation;
   productId: number;
   gtin?: string | null;
   size: string | null;
@@ -45,6 +49,7 @@ export interface Listing {
   shortDescription: string;
 }
 export interface ProductSummary extends Listing {
+  rotation?:BallRotation;
   price: PriceRange;
   availability: Availability;
   image: CatalogImage;
@@ -52,6 +57,7 @@ export interface ProductSummary extends Listing {
 export interface PublicSpecification { key: string; label: string; value: string; }
 export interface PublicFaq { key: string; question: string; answer: string; }
 export interface ProductDetail extends Listing {
+  rotation?:BallRotation;
   specifications?: PublicSpecification[];
   faqs?: PublicFaq[];
   locale: StoreLocale;

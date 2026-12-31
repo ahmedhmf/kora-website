@@ -13,6 +13,13 @@ const artworks = new Map(
     ]),
   ),
 );
+// Synthetic transparent four-frame sprite and matching first-frame poster.
+const rotationAtlas=Buffer.from('UklGRm4BAABXRUJQVlA4TGEBAAAvf8AfECcgECA0yRKkXSCQxLY/xxwCgSScsUed/wDeQQtw1EiSI+0ZALcMTovgDAHLH9V0VbZK5z8R/Xfkto0k2QkEz3acdr4wfRTezaO5Lo/RWLPwCuohvKUrB64ctmbQmiFrB2xzdl6z/zVvTwBLAEsASwBHBEMEQwRDBE0ISQhJCEkIRQxBjLxq5q6ZO6+aG7HkRsyr5EYsuRGfX+M73TceLW3/f3r5/3vP/9x4+ufm8/eGeO/J965478v3znjvzffueO/P3x3xuyd+d8Xvvvjd+bV6v4zmOpxHYy3Ca6iz8IauHLhy2JpBa4asHbDN2Xst/te8PQEsASwBLAEcEQwRDBEMETQhJCEkISQhFDEEMfKqmbtm7rxqbsSSGzGvkhux5EZ8fo3vdN84t7T5/+nl/+89/3Pj6Z+bz98b4r0n37vivS/fO+O9N9+7470/f3fE75743RW/++J35zvxBAA=','base64');
+const rotationPoster=Buffer.from('UklGRpQAAABXRUJQVlA4TIgAAAAvP8APEA8wMmM+KPMf8GAT2baTRy6/hC8FaSANKUigzPzw7iXTR/Rfkdu2DXvdtV8hT4zdgc65Sg3OWbU61yjnnEtEWpXBGTCxVwYOg4WjquFE2GpXTsSBhLUoYx2qWI/MuQHZ/7n+D+f/df6f5/9NOXAunBPnxjlyrpwz50494F5wT7g3N4YA','base64');
+const rotationFixture=(slug,slot)=>{
+  const id='a0b00000-0000-4000-8000-'+String(slot).padStart(12,'0');
+  return {id,path:base+'/'+slug+'/rotation/'+id,width:64,height:64,columns:2,delays:[120,160,180,200]};
+};
 const definitions = [
   {
     category: 'football',
@@ -80,7 +87,7 @@ function fixture(locale, index) {
     price: { ...money, amountMinor },
     availability: inStock ? 'in_stock' : 'out_of_stock',
     maxOrderQuantity: inStock ? 5 : 0,
-    ...(index===1 && i===1 ? {media:[(({art,...image})=>({...image,primary:true}))(media[1])]} : {}),
+    ...(index===1 && i===1 ? {media:[(({art,...image})=>({...image,primary:true}))(media[1])],rotation:rotationFixture(slug,111)} : {}),
   }));
   const amounts = variants.map((v) => v.price.amountMinor);
   const { art, primary, ...image } = media[0];
@@ -94,6 +101,7 @@ function fixture(locale, index) {
     price: { ...money, minAmountMinor: Math.min(...amounts), maxAmountMinor: Math.max(...amounts) },
     availability: variants.some((v) => v.availability === 'in_stock') ? 'in_stock' : 'out_of_stock',
     image,
+    ...(index===1?{rotation:rotationFixture(slug,110)}:{}),
   };
   const detail = {
     slug,
@@ -107,6 +115,7 @@ function fixture(locale, index) {
     seoDescription: description,
     locale,
     variants,
+    ...(summary.rotation?{rotation:summary.rotation}:{}),
     // Synthetic advisor and technology data; not actual KORA product claims.
     specifications: definition.category === 'football' ? [
       {key:'construction',label:'Construction',value:locale==='ar'?'تصنيع تجريبي':'Fixture construction'},
@@ -307,6 +316,8 @@ createServer(async (req, res) => {
     });
   }
   for (const product of products) {
+    const rotation=[product.detail.rotation,...product.detail.variants.map(v=>v.rotation)].filter(Boolean).find(r=>url.pathname===r.path||url.pathname===r.path+'/poster');
+    if(rotation){res.writeHead(200,{'Content-Type':'image/webp'});return res.end(url.pathname.endsWith('/poster')?rotationPoster:rotationAtlas);}
     const media = product.media.find((i) => url.pathname === i.path);
     if (media) {
       res.writeHead(200, { 'Content-Type': 'image/webp' });

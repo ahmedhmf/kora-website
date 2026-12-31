@@ -1,14 +1,16 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { StorefrontMedia } from '../storefront/storefront-media';
-import { ProductDetail, ProductMedia, ProductSummary, ProductVariant, StoreLocale } from '../storefront/storefront.models';
+import { BallRotation, CatalogImage, ProductDetail, ProductSummary, ProductVariant, StoreLocale } from '../storefront/storefront.models';
 import { formatEgp, formatRange } from '../storefront/storefront-format';
 import { assignedMedia, primaryMedia } from '../storefront/storefront-variant-media';
 import { orderableQuantity } from '../storefront/storefront-cart';
 import { drawPitch } from './pitch-camera';
 
 interface BallLayer {
-  image: ProductMedia;
+  key:string;
+  image: CatalogImage;
+  rotation?:BallRotation;
   variants: ProductVariant[];
 }
 
@@ -19,10 +21,12 @@ export function ballLayers(item: ProductSummary, detail?: ProductDetail): BallLa
   const groups = new Map<string,BallLayer>();
   for (const variant of detail.variants) {
     const image = primaryMedia(assignedMedia(detail,variant));
-    if (!image || image.path === item.image.path) continue;
-    const existing = groups.get(image.path);
+    const rotation=variant.rotation;
+    if (!rotation&&(!image || image.path === item.image.path)) continue;
+    const key=rotation?.path??image!.path;
+    const existing = groups.get(key);
     if (existing) existing.variants.push(variant);
-    else groups.set(image.path,{image,variants:[variant]});
+    else groups.set(key,{key,image:image??item.image,rotation,variants:[variant]});
   }
   return [...groups.values()].slice(0,3);
 }

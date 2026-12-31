@@ -1,7 +1,9 @@
         <div class="stage" [attr.dir]="locale() === 'ar' ? 'rtl' : 'ltr'">
           <div class="stadium-glow" aria-hidden="true"></div>
           <canvas #scene class="pitch-scene" aria-hidden="true"></canvas>
-          <div class="scene-intro"><ng-content /></div>
+          <img class="pitch-photo" src="/assets/kora/arena-real-pitch.webp" alt="" aria-hidden="true" fetchpriority="high" decoding="async">
+          <div class="pitch-shade" aria-hidden="true"></div>
+          <div class="scene-intro"><ng-content select=".arena-intro" /></div>
           <div class="pitch" aria-hidden="true">
             <div class="pitch-lines">
               <span class="halfway"></span><span class="centre-circle"></span><span class="centre-dot"></span>
@@ -22,6 +24,7 @@
               }
             </div>
           } @else {
-            <p class="stage-message">{{ error() ? t('The lineup is temporarily unavailable.', 'المجموعة غير متاحة مؤقتًا.') : t('Explore available products below.', 'استكشف المنتجات المتاحة أدناه.') }}</p>
+            <p class="stage-message">{{ error() ? t('The lineup is temporarily unavailable.', 'المجموعة غير متاحة مؤقتًا.') : t('No products found in this category.', 'لا توجد منتجات في هذه الفئة.') }}</p>
           }
+          <div class="scene-controls"><ng-content select="[arenaControls]" /></div>
         </div>

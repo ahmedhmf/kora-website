@@ -28,10 +28,15 @@
 .box-far,.six-far {top:0;border-top:0;}
 .pitch-scene {position:absolute;inset:0;width:100%;height:100%;z-index:-1;display:block;opacity:0;pointer-events:none;}
 .pitch-scene[data-rendered=true] {opacity:1;}
+/* Original photographic backdrop; canvas and CSS remain a network-error fallback. */
+.pitch-photo,.pitch-shade {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.pitch-photo {object-fit:cover;object-position:center 65%;z-index:0;color:transparent;}
+.pitch-shade {z-index:0;background:linear-gradient(180deg,#0710149c 0%,transparent 42%,#07140b18 65%,#07130db5 100%);}
+.scene-controls {position:absolute;z-index:4;inset-inline:var(--arena-gutter);bottom:.75rem;display:flex;justify-content:center;}
 .scene-intro {position:absolute;z-index:3;inset-block-start:clamp(1.3rem,4vw,3rem);inset-inline:var(--arena-gutter);pointer-events:none;}
 /* Product photos remain real, accessible links above the projected field. */
 .lineup {
-  position:absolute;inset:36% max(var(--arena-gutter),9%) 5%;display:grid;align-items:end;
+  position:absolute;inset:36% max(var(--arena-gutter),9%) 13%;display:grid;align-items:end;
   grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.3rem,1.8vw,2rem);direction:ltr;
   max-width:1100px;margin-inline:auto;
 }
@@ -80,7 +85,7 @@
 @media(max-width:640px) {
   .stage {height:clamp(410px,64svh,530px);min-height:410px;}
   .scene-intro {inset-block-start:1.15rem;}
-  .lineup {inset:42% 3% 7%;gap:.25rem;}
+  .lineup {inset:42% 3% 17%;gap:.25rem;}
   .pitch-ball:nth-child(2),.pitch-ball:nth-child(3) {padding-block-end:2.5rem;}
   .lineup[data-count='2'] .pitch-ball:nth-child(2) {padding-block-end:0;}
   .pitch-ball:first-child .ball-media {width:min(122%,128px);}

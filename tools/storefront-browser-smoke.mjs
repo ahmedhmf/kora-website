@@ -134,7 +134,7 @@ try{
   await page.locator('.lineup-next').click();
   await page.locator('.lineup-next:not([disabled])').waitFor({state:'visible'});
   await page.locator('.lineup-next').click();
-  await page.locator('.pitch-ball[href="'+preview+'/fixture-6"]').waitFor({state:'visible'});
+  await page.locator('.pitch-ball[href="'+preview+'/fixture-5"]').waitFor({state:'visible'});
   await page.locator('.lineup-prev').click();
   await page.locator('.pitch-ball[href="'+preview+'/fixture-1"]').waitFor({state:'visible'});
   console.log(locale+' '+width+' ground-level Arena: realistic stadium image, pitch-only catalog and paging verified');

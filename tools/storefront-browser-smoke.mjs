@@ -151,6 +151,25 @@ try{
    return [...document.querySelectorAll('.variants-trigger')].every(button=>button.getBoundingClientRect().bottom<=controls.top);
   });
   assert.ok(noPitchOverlap,'lineup actions must stay above pagination');
+  const rear = page.locator('.rear-ball[data-variant-id="11"]');
+  await rear.waitFor({state:'visible'});
+  assert.match(await rear.locator('img').getAttribute('src'),/000000000011/,'main pitch uses assigned variant photo');
+  assert.match(await page.locator('.variants-trigger[data-slug="fixture-1"]').textContent(),/\((5|٥)\)/,'complete SKU count');
+  // Click an exposed edge rather than the deliberately overlapped centre.
+  const exposed = await rear.evaluate(button=>{
+    const rect=button.getBoundingClientRect();
+    for (const x of [.85,.9,.75,.5,.25]) for (const y of [.35,.2,.15,.5]) {
+      const px=rect.width*x,py=rect.height*y;
+      if (button.contains(document.elementFromPoint(rect.left+px,rect.top+py))) return {x:px,y:py};
+    }
+    return null;
+  });
+  assert.ok(exposed,'rear variant has an exposed interactive area');
+  await rear.click({position:exposed});
+  const layeredDrawer=page.locator('dialog.shopping-drawer[open]');
+  await layeredDrawer.locator('#quick-variant').waitFor({state:'visible'});
+  assert.equal(await layeredDrawer.locator('#quick-variant').inputValue(),'11','rear ball opens exact revalidated SKU');
+  await layeredDrawer.locator('.close').click();
   await page.locator('.variants-trigger[data-slug="fixture-1"]').click();
   await page.locator('.variant-ball[data-variant-id="10"]').waitFor({state:'visible'});
   assert.equal(await page.locator('.variant-ball').count(),3);

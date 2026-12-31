@@ -1,11 +1,31 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, output, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { StorefrontMedia } from '../storefront/storefront-media';
-import { ProductDetail, ProductSummary, ProductVariant, StoreLocale } from '../storefront/storefront.models';
+import { ProductDetail, ProductMedia, ProductSummary, ProductVariant, StoreLocale } from '../storefront/storefront.models';
 import { formatEgp, formatRange } from '../storefront/storefront-format';
 import { assignedMedia, primaryMedia } from '../storefront/storefront-variant-media';
 import { orderableQuantity } from '../storefront/storefront-cart';
 import { drawPitch } from './pitch-camera';
+
+interface BallLayer {
+  image: ProductMedia;
+  variants: ProductVariant[];
+}
+
+// One layer per distinct approved photo; size-only variants sharing a photo
+// remain individually selectable in the full lineup.
+export function ballLayers(item: ProductSummary, detail?: ProductDetail): BallLayer[] {
+  if (!detail || detail.variants.length < 2) return [];
+  const groups = new Map<string,BallLayer>();
+  for (const variant of detail.variants) {
+    const image = primaryMedia(assignedMedia(detail,variant));
+    if (!image || image.path === item.image.path) continue;
+    const existing = groups.get(image.path);
+    if (existing) existing.variants.push(variant);
+    else groups.set(image.path,{image,variants:[variant]});
+  }
+  return [...groups.values()].slice(0,3);
+}
 
 @Component({
   selector: 'app-arena-pitch',
@@ -17,6 +37,8 @@ import { drawPitch } from './pitch-camera';
 export class ArenaPitch {
   readonly locale = input.required<StoreLocale>();
   readonly arena = input.required<ProductSummary[]>();
+  readonly lineupDetails = input<ReadonlyMap<string,ProductDetail>>(new Map());
+  protected readonly layers = computed(() => new Map(this.arena().map(item => [item.slug,ballLayers(item,this.lineupDetails().get(item.slug))])));
   readonly variantItem = input<ProductSummary | null>(null);
   readonly variantDetail = input<ProductDetail | null>(null);
   readonly variants = input<ProductVariant[]>([]);
@@ -25,6 +47,20 @@ export class ArenaPitch {
   readonly error = input(false);
   readonly variantsRequested = output<ProductSummary>();
   readonly variantShop = output<ProductVariant>();
+  readonly layerShop = output<{item:ProductSummary;variant:ProductVariant}>();
+  protected layerLabel(item: ProductSummary, layer: BallLayer): string {
+    return item.name + ' · ' + layer.variants.map(variant => this.variantLabel(variant)).join(' / ') +
+      ' · ' + (layer.variants.length === 1 && this.canShop(layer.variants[0]) ? this.t('Quick shop','تسوق سريع') : this.t('Show variants','اعرض الخيارات'));
+  }
+  protected selectLayer(item: ProductSummary, layer: BallLayer): void {
+    if (layer.variants.length === 1 && this.canShop(layer.variants[0])) {
+      this.layerShop.emit({item,variant:layer.variants[0]});
+    } else this.variantsRequested.emit(item);
+  }
+  protected variantCount(item: ProductSummary): string {
+    const count = this.lineupDetails().get(item.slug)?.variants.length;
+    return count ? new Intl.NumberFormat(this.t('en-EG','ar-EG')).format(count) : '';
+  }
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('scene');
   constructor() {
     const destroy = inject(DestroyRef);

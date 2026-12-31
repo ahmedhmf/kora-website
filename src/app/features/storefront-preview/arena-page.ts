@@ -57,6 +57,7 @@ export class ArenaPage {
   private returnFocus: HTMLElement | null = null;
   protected readonly lineupOffset = signal(0);
   protected readonly arena = computed(() => this.items().slice(this.lineupOffset(), this.lineupOffset() + 3));
+  protected readonly lineupDetails = signal<ReadonlyMap<string, ProductDetail>>(new Map());
   protected readonly canNext = computed(() => this.lineupOffset() + 3 < this.items().length || this.cursor() !== null);
   protected readonly count = this.cart.count;
   protected readonly onPitchOffset = computed(() => this.variantItem() ? this.variantOffset() : this.lineupOffset());
@@ -83,6 +84,23 @@ export class ArenaPage {
       this.lineupOffset.set(0);
       this.seenCursors.clear();
       this.fetchPage(category);
+    });
+    // Only the three visible models need detail requests. A failed preview must
+    // never hide the model or prevent opening the full, freshly loaded selector.
+    effect(onCleanup => {
+      const visible = this.arena();
+      this.lineupDetails.set(new Map());
+      const requests = new Subscription();
+      for (const item of visible) {
+        requests.add(this.api.product(item.slug,this.locale).subscribe({
+          next: detail => {
+            if (detail.slug !== item.slug || !Array.isArray(detail.variants)) return;
+            this.lineupDetails.update(current => new Map(current).set(item.slug,detail));
+          },
+          error: () => { /* Keep the main ball and variants control available. */ },
+        }));
+      }
+      onCleanup(() => requests.unsubscribe());
     });
     inject(DestroyRef).onDestroy(() => {
       this.request?.unsubscribe();

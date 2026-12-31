@@ -37,6 +37,7 @@ describe('P5 shopping drawer',()=>{
   it('requires explicit variant choice, respects stock, and refreshes the same cart without accepting price changes',async()=>{
     const harness=await RouterTestingHarness.create('/shop-preview');
     http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[summary],nextCursor:null});harness.detectChanges();
+    http.expectOne(api+'/test-ball?locale=en').flush(detail);harness.detectChanges();
     const root=harness.routeNativeElement!,cart=TestBed.inject(StorefrontCart);
     root.querySelector<HTMLButtonElement>('.variants-trigger')!.click();harness.detectChanges();
     http.expectOne(api+'/test-ball?locale=en').flush(detail);harness.detectChanges();
@@ -70,6 +71,7 @@ describe('P5 shopping drawer',()=>{
   it('revalidates and preselects the exact SKU chosen on the field',async()=>{
     const harness=await RouterTestingHarness.create('/shop-preview');
     http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[summary],nextCursor:null});harness.detectChanges();
+    http.expectOne(api+'/test-ball?locale=en').flush(detail);harness.detectChanges();
     const root=harness.routeNativeElement!;
     root.querySelector<HTMLButtonElement>('.variants-trigger')!.click();harness.detectChanges();
     http.expectOne(api+'/test-ball?locale=en').flush(detail);harness.detectChanges();
@@ -81,10 +83,24 @@ describe('P5 shopping drawer',()=>{
     drawer.querySelector<HTMLButtonElement>('.close')!.click();harness.detectChanges();
     expect(root.querySelector('dialog')).toBeNull();
   });
+  it('opens exact quick shop directly from a rear ball on the main lineup',async()=>{
+    const harness=await RouterTestingHarness.create('/shop-preview');
+    http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[summary],nextCursor:null});harness.detectChanges();
+    const rearImage={...image,id:image.id.slice(0,-1)+'2',path:image.path.slice(0,-1)+'2',primary:false};
+    const assigned={...detail,media:[...detail.media,rearImage],variants:[{...detail.variants[0],media:[{...rearImage,primary:true}]},detail.variants[1]]};
+    http.expectOne(api+'/test-ball?locale=en').flush(assigned);harness.detectChanges();
+    const root=harness.routeNativeElement!;
+    root.querySelector<HTMLButtonElement>('.rear-ball[data-variant-id="1"]')!.click();harness.detectChanges();
+    expect(root.querySelector('.variant-ball')).toBeNull();
+    http.expectOne(api+'/test-ball?locale=en').flush(assigned);harness.detectChanges();
+    expect(root.querySelector<HTMLSelectElement>('dialog.shopping-drawer select')?.value).toBe('1');
+    expect(root.querySelector<HTMLButtonElement>('dialog.shopping-drawer .quick-add')?.disabled).toBe(false);
+  });
   it('opens localized cart, blocks increases on failed verification, retries, and cancels in-flight requests on close',async()=>{
     const cart=TestBed.inject(StorefrontCart);cart.add(detail,1,1);
     const harness=await RouterTestingHarness.create('/ar/shop-preview');
     http.expectOne(api+'?locale=ar&limit=12').flush({market:'EG',locale:'ar',items:[summary],nextCursor:null});harness.detectChanges();
+    http.expectOne(api+'/test-ball?locale=ar').flush(detail);harness.detectChanges();
     const root=harness.routeNativeElement!;
     root.querySelector<HTMLButtonElement>('.cart-trigger')!.click();harness.detectChanges();
     http.expectOne(api+'/test-ball?locale=ar').flush('Unavailable',{status:503,statusText:'Unavailable'});harness.detectChanges();

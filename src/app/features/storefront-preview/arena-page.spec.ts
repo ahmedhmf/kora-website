@@ -27,6 +27,13 @@ describe('parallel KORA Arena preview', () => {
     http = TestBed.inject(HttpTestingController);
     TestBed.inject(CanonicalUrlService);
   });
+  function flushPreviews(harness: RouterTestingHarness): void {
+    for (const request of http.match(req => req.url.startsWith(api+'/'))) {
+      const slug=request.request.url.split('/').pop()!;
+      request.flush({...item,slug,variants:[],media:[{...item.image,primary:true}]});
+    }
+    harness.detectChanges();
+  }
   afterEach(() => {
     http.verify();
     localStorage.removeItem('kora.store.locale');
@@ -34,7 +41,7 @@ describe('parallel KORA Arena preview', () => {
   it('renders actual catalog data, premium product links, filters and non-indexable preview metadata', async () => {
     const harness = await RouterTestingHarness.create('/shop-preview');
     http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[item],nextCursor:'next'});
-    harness.detectChanges();
+    harness.detectChanges(); flushPreviews(harness);
     const root = harness.routeNativeElement!;
     expect(root.querySelector('h1')?.textContent).toContain('KORA ARENA');
     expect(root.querySelector('app-arena-pitch .scene-intro h1')).not.toBeNull();
@@ -51,13 +58,13 @@ describe('parallel KORA Arena preview', () => {
     expect(document.querySelector('link[rel="canonical"]')).toBeNull();
     root.querySelector<HTMLButtonElement>('.lineup-next')!.click();
     http.expectOne(api+'?locale=en&limit=12&cursor=next').flush({market:'EG',locale:'en',items:[item,{...item,slug:'second',name:'Second ball'}],nextCursor:null});
-    harness.detectChanges();
+    harness.detectChanges(); flushPreviews(harness);
     expect(root.querySelectorAll('.pitch-ball')).toHaveLength(2);
     expect(root.querySelector('.lineup-next')?.hasAttribute('disabled')).toBe(true);
     [...root.querySelectorAll<HTMLButtonElement>('.category-nav button')].find(b=>b.textContent?.trim()==='Handball')!.click();
-    harness.detectChanges();
+    harness.detectChanges(); flushPreviews(harness);
     http.expectOne(api+'?locale=en&category=handball&limit=12').flush({market:'EG',locale:'en',items:[],nextCursor:null});
-    harness.detectChanges();
+    harness.detectChanges(); flushPreviews(harness);
     expect(root.querySelector('.stage-message')?.textContent).toContain('No products found');
     expect(root.querySelectorAll('.pitch-ball')).toHaveLength(0);
   });
@@ -65,30 +72,67 @@ describe('parallel KORA Arena preview', () => {
     const harness = await RouterTestingHarness.create('/shop-preview');
     const entries = Array.from({length: 4}, (_, i) => ({...item, slug:'ball-'+i, name:'Ball '+i, category:i === 3 ? 'lifestyle' : 'football'}));
     http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:entries,nextCursor:'empty'});
-    harness.detectChanges();
+    harness.detectChanges(); flushPreviews(harness);
     const root = harness.routeNativeElement!;
-    const next = () => { root.querySelector<HTMLButtonElement>('.lineup-next')!.click(); harness.detectChanges(); };
+    const next = () => { root.querySelector<HTMLButtonElement>('.lineup-next')!.click(); harness.detectChanges(); flushPreviews(harness); };
     expect(root.querySelectorAll('.pitch-ball')).toHaveLength(3);
     next();
     expect(root.querySelector('.pitch-ball')?.getAttribute('href')).toBe('/shop-preview/ball-3');
     next();
     http.expectOne(api+'?locale=en&limit=12&cursor=empty').flush({market:'EG',locale:'en',items:[],nextCursor:'last'});
-    harness.detectChanges();
+    harness.detectChanges(); flushPreviews(harness);
     next();
     http.expectOne(api+'?locale=en&limit=12&cursor=last').flush({market:'EG',locale:'en',items:[{...item,slug:'last-ball'}],nextCursor:null});
-    harness.detectChanges();
+    harness.detectChanges(); flushPreviews(harness);
     expect(root.querySelectorAll('.pitch-ball')).toHaveLength(2);
     expect(root.querySelector('.pitch-ball[href="/shop-preview/last-ball"]')).not.toBeNull();
     expect(root.querySelector('.lineup-next')?.hasAttribute('disabled')).toBe(true);
     root.querySelector<HTMLButtonElement>('.lineup-prev')!.click();
-    harness.detectChanges();
+    harness.detectChanges(); flushPreviews(harness);
     expect(root.querySelectorAll('.pitch-ball')).toHaveLength(3);
     expect(root.querySelector('.pitch-ball')?.getAttribute('href')).toBe('/shop-preview/ball-0');
+  });
+  it('layers distinct approved variant photos, keeps all choices accessible and cancels stale preview requests', async () => {
+    const harness = await RouterTestingHarness.create('/shop-preview');
+    http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[item],nextCursor:null});
+    harness.detectChanges();
+    const images = [2,3].map(n => ({...item.image,id:'aaaaaaaa-0000-4000-8000-00000000000'+n,path:item.image.path.slice(0,-1)+n,primary:false}));
+    const variants: ProductDetail['variants'] = Array.from({length:5}, (_,i)=>({
+      productId:i+10,size:'5',color:'Colour '+i,price:{currency:'EGP',minorUnitExponent:2,taxInclusive:true,amountMinor:100000},
+      availability:'in_stock',maxOrderQuantity:2,media:i===0?[{...item.image,primary:true}]:i===4?[]:[images[i===3?1:0]],
+    }));
+    const detail={...item,locale:'en',variants,media:[{...item.image,primary:true},...images]};
+    http.expectOne(api+'/test-ball?locale=en').flush(detail);
+    harness.detectChanges();
+    const root=harness.routeNativeElement!;
+    expect(root.querySelectorAll('.rear-ball')).toHaveLength(2);
+    expect(root.querySelector('.variants-trigger')?.textContent).toContain('(5)');
+    expect(root.querySelector('.rear-ball')?.getAttribute('aria-label')).toContain('Colour 1');
+    expect(root.querySelector('.rear-ball')?.getAttribute('aria-label')).toContain('Colour 2');
+    // Shared photo opens the full lineup instead of guessing which SKU.
+    root.querySelector<HTMLButtonElement>('.rear-ball')!.click();
+    harness.detectChanges();
+    http.expectOne(api+'/test-ball?locale=en').flush(detail);
+    harness.detectChanges();
+    expect(root.querySelectorAll('.variant-ball')).toHaveLength(3);
+    root.querySelector<HTMLButtonElement>('.variant-back')!.click();
+    harness.detectChanges();
+    expect(root.querySelectorAll('.rear-ball')).toHaveLength(2);
+    root.querySelector<HTMLButtonElement>('.category-nav button:nth-child(2)')!.click();
+    harness.detectChanges();
+    http.expectOne(api+'?locale=en&category=football&limit=12').flush({market:'EG',locale:'en',items:[item],nextCursor:null});
+    harness.detectChanges();
+    const pending=http.expectOne(api+'/test-ball?locale=en');
+    root.querySelector<HTMLButtonElement>('.category-nav button:nth-child(3)')!.click();
+    harness.detectChanges();
+    expect(pending.cancelled).toBe(true);
+    http.expectOne(api+'?locale=en&category=handball&limit=12').flush({market:'EG',locale:'en',items:[],nextCursor:null});
+    harness.detectChanges();
   });
   it('shows every exact SKU on the pitch, keeps unavailable options visible and returns to the product lineup', async () => {
     const harness = await RouterTestingHarness.create('/shop-preview');
     http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[item],nextCursor:null});
-    harness.detectChanges();
+    harness.detectChanges(); flushPreviews(harness);
     const root = harness.routeNativeElement!;
     root.querySelector<HTMLButtonElement>('.variants-trigger')!.click();
     harness.detectChanges();
@@ -131,7 +175,7 @@ describe('parallel KORA Arena preview', () => {
     try {
       const harness = await RouterTestingHarness.create('/shop-preview');
       http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[item],nextCursor:null});
-      harness.detectChanges();
+      harness.detectChanges(); flushPreviews(harness);
       const root = harness.routeNativeElement!;
       root.querySelector<HTMLButtonElement>('.variants-trigger')!.click();
       harness.detectChanges();
@@ -171,7 +215,7 @@ describe('parallel KORA Arena preview', () => {
     await harness.navigateByUrl('/ar/shop-preview');
     expect(pending.cancelled).toBe(true);
     http.expectOne(api+'?locale=ar&limit=12').flush({market:'EG',locale:'ar',items:[{...item,name:'كرة تجريبية',availability:'out_of_stock'}],nextCursor:null});
-    harness.detectChanges();
+    harness.detectChanges(); flushPreviews(harness);
     const root = harness.routeNativeElement!;
     expect(root.querySelector('.arena')?.getAttribute('dir')).toBe('rtl');
     expect(root.querySelector('.pitch-ball')?.getAttribute('href')).toBe('/ar/shop-preview/test-ball');

@@ -64,6 +64,7 @@ describe('P6 Arena advisor',()=>{
   it('follows opaque empty pages, checks detail, recommends a specific SKU and revalidates it in quick shop',async()=>{
     const harness=await RouterTestingHarness.create('/shop-preview');
     http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[item],nextCursor:null});harness.detectChanges();
+    http.expectOne(api+'/test-ball?locale=en').flush(detail);harness.detectChanges();
     const root=harness.routeNativeElement!;
     root.querySelector<HTMLButtonElement>('.advisor-trigger')!.click();harness.detectChanges();
     http.expectNone(api+'?locale=en&category=football&limit=12');

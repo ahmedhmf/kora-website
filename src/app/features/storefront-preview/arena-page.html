@@ -17,9 +17,9 @@
 
   <main>
     <section class="arena-hero" aria-labelledby="arena-title">
-      <app-arena-pitch [locale]="locale" [arena]="arena()" [variantItem]="variantItem()" [variantDetail]="variantDetail()" [variants]="visibleVariants()"
+      <app-arena-pitch [locale]="locale" [arena]="arena()" [lineupDetails]="lineupDetails()" [variantItem]="variantItem()" [variantDetail]="variantDetail()" [variants]="visibleVariants()"
         [loading]="onPitchLoading()" [hasItems]="!!onPitchCount()" [error]="variantItem() ? !!variantError() : !!error()"
-        (variantsRequested)="showVariants($event)" (variantShop)="shopVariant($event)">
+        (variantsRequested)="showVariants($event)" (variantShop)="shopVariant($event)" (layerShop)="openDrawer($event.item,$event.variant)">
         <div class="arena-intro">
           <h1 id="arena-title" [class.variant-title]="variantItem()">{{ variantItem()?.name || t('KORA ARENA', 'كورا أرينا') }}</h1>
           @if (variantItem(); as item) {

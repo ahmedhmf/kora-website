@@ -41,6 +41,8 @@ try{
  for(const [width,locale] of [[320,'en'],[390,'ar'],[1440,'en']]){
   const context=await browser.newContext({viewport:{width,height:900},locale:locale==='ar'?'ar-EG':'en-US'});
   const page=await context.newPage();const errors=[];page.on('pageerror',err=>errors.push(err.message));
+  const customerFixture={id:'fixture-customer',email:'fixture@example.com',name:'Fixture Customer',phone:null,revision:1,verifiedAt:'2026-01-01'};
+  let customerSession=null;
   // Disable all real external traffic, including analytics and live Turnstile/API.
   await context.route('**/*',async route=>{
    const url=new URL(route.request().url());
@@ -51,7 +53,19 @@ try{
     const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization'};
     if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
     // Exercise live client with synthetic bundle, account and support configuration.
-    if(target.startsWith('/storefront/v1/account/session'))return route.fulfill({json:{enabled:true,emailAvailable:true,profile:null},headers});
+    if(target.startsWith('/storefront/v1/account/session'))return route.fulfill({json:{enabled:true,emailAvailable:true,profile:customerSession},headers});
+    if(target==='/storefront/v1/account/register'||target==='/storefront/v1/account/reset'){
+     const body=route.request().postDataJSON();assert.equal(body.email,'fixture@example.com');assert.equal(body.locale,locale);assert.ok(body.turnstileToken);
+     return route.fulfill({json:{ok:true},headers});
+    }
+    if(target==='/storefront/v1/account/login'){
+     const body=route.request().postDataJSON();
+     if(body.email!=='fixture@example.com'||body.password!=='fixture-password')return route.fulfill({status:401,json:{message:'Invalid credentials'},headers});
+     customerSession=customerFixture;return route.fulfill({json:{profile:customerSession},headers});
+    }
+    if(target==='/storefront/v1/account/logout'){customerSession=null;return route.fulfill({json:{ok:true},headers});}
+    if(target.startsWith('/storefront/v1/account/orders?'))return route.fulfill({json:{items:[],nextOffset:null},headers});
+    if(target==='/storefront/v1/account/addresses')return route.fulfill({json:{items:[],regions:[]},headers});
     if(target.startsWith('/storefront/v1/support/config'))return route.fulfill({json:{enabled:true,guestAvailable:true},headers});
     if(target.startsWith('/storefront/v1/merchandising')){
      const lang=url.searchParams.get('locale')==='ar'?'ar':'en';
@@ -101,6 +115,37 @@ try{
   for(const path of ['/account','/support']){
    await page.goto(origin+path);await page.locator('.store').waitFor({state:'visible'});await page.waitForTimeout(350);
    await assertLayout(page,locale+' '+width+' '+path.slice(1));
+   if(path==='/account'){
+    await page.locator('#account-email').waitFor({state:'visible'});
+    await page.locator('#account-email').fill('fixture@example.com');
+    await page.locator('#account-password').fill('fixture-password');
+    await page.locator('.password-toggle').click();
+    // Angular renders signal changes asynchronously; wait for both visible states.
+    await page.locator('#account-password[type="text"]').waitFor({state:'visible'});
+    await page.locator('.password-toggle').click();
+    await page.locator('#account-password[type="password"]').waitFor({state:'visible'});
+    await page.locator('.auth-primary').click();
+    await page.locator('.welcome').waitFor({state:'visible'});
+    assert.match(await page.locator('.welcome').textContent(),/Fixture Customer/);
+    await page.locator('.welcome button').click();
+    await page.locator('.auth-switch').waitFor({state:'visible'});
+    await page.locator('.auth-switch button').nth(1).click();
+    await page.locator('#account-password').waitFor({state:'detached'});
+    await page.locator('#account-email').fill('fixture@example.com');
+    await page.locator('form .auth-primary:enabled').waitFor({state:'visible'});
+    await page.locator('form .auth-primary').click();
+    await page.locator('.email-confirmation').waitFor({state:'visible'});
+    assert.match(await page.locator('.email-confirmation').textContent(),/fixture@example.com/);
+    await assertLayout(page,locale+' '+width+' registration verification');
+    await page.locator('.auth-inner > .auth-link').click();
+    await page.locator('.forgot').click();
+    await page.locator('#account-password').waitFor({state:'detached'});
+    await page.locator('#account-email').fill('fixture@example.com');
+    await page.locator('form .auth-primary:enabled').waitFor({state:'visible'});
+    await page.locator('form .auth-primary').click();
+    await page.locator('.email-confirmation').waitFor({state:'visible'});
+    await assertLayout(page,locale+' '+width+' reset verification');
+   }
   }
   const preview=locale==='ar'?'/ar/shop-preview':'/shop-preview';
   await page.goto(origin+shop);

@@ -28,7 +28,7 @@ import { StorefrontCart } from './storefront-cart';
         </a>
         <nav [attr.aria-label]="lang.pick('Store navigation', 'التنقل في المتجر')">
           <a [routerLink]="shopPath()" routerLinkActive="active">{{ premium ? lang.pick('Arena', 'أرينا') : lang.pick('Shop', 'المتجر') }}</a>
-          @if (account.enabled()) {<a routerLink="/account" routerLinkActive="active">{{lang.pick('Account','حسابي')}}</a>}
+          @if (account.enabled()) {<a routerLink="/account" [queryParams]="premium ? {from:'arena'} : null" routerLinkActive="active">{{lang.pick('Account','حسابي')}}</a>}
           <a
             [routerLink]="premium ? '/cart-preview' : '/cart'"
             routerLinkActive="active"

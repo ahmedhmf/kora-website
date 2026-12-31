@@ -1,25 +1,106 @@
+@if (!api.ready() || !api.enabled() || !api.profile() || mode()==='complete') {
+  <div class="auth-screen">
+    <aside class="account-visual">
+      <div class="visual-copy">
+        <h2>{{t('Your KORA account','حسابك في كورا')}}</h2>
+        <p>{{t('Track your orders, save your delivery addresses and check out faster.','تابع طلباتك واحفظ عناوين التوصيل وأتمم طلباتك بشكل أسرع.')}}</p>
+      </div>
+      <img src="/assets/kora/optimized-v1/4th-1280.webp" width="1280" height="720" alt="" decoding="async">
+      <div class="visual-footer"><img src="/assets/kora/Logo.svg" width="110" height="24" alt="KORA"><span>{{t('Designed in Egypt. Engineered in Germany.','تصميم مصري. هندسة ألمانية.')}}</span></div>
+    </aside>
+    <section class="auth-content" aria-labelledby="auth-title" [attr.aria-busy]="busy() || !api.ready()">
+      <div class="auth-inner">
+        <a class="shop-back" [routerLink]="shopPath()"><span aria-hidden="true">{{t('←','→')}}</span> {{continueLabel()}}</a>
+        @if (!api.ready()) {
+          <h1 id="auth-title">{{t('My account','حسابي')}}</h1><p role="status">{{t('Loading your account…','جارٍ تحميل حسابك…')}}</p>
+        } @else if (!api.enabled()) {
+          <h1 id="auth-title">{{t('Accounts are currently unavailable','الحسابات غير متاحة حالياً')}}</h1>
+          <p>{{t('You can still shop and check out as a guest.','يمكنك التسوق وإتمام الطلب كزائر.')}}</p>
+          <button type="button" class="auth-primary" (click)="api.ensure(true)">{{t('Retry','إعادة المحاولة')}}</button>
+        } @else {
+          @if ((mode()==='login' || mode()==='register') && !sentEmail() && api.emailAvailable()) {
+            <div class="auth-switch" role="group" [attr.aria-label]="t('Account access','الدخول إلى الحساب')">
+              <button type="button" [attr.aria-pressed]="mode()==='login'" [disabled]="busy()" (click)="switch('login')">{{t('Sign in','تسجيل الدخول')}}</button>
+              <button type="button" [attr.aria-pressed]="mode()==='register'" [disabled]="busy()" (click)="switch('register')">{{t('Create account','إنشاء حساب')}}</button>
+            </div>
+          }
+          <h1 id="auth-title" #authHeading tabindex="-1">{{authTitle()}}</h1>
+          @if (error()) {<p class="auth-notice error" role="alert">{{error()}}</p>}
+          @if (message()) {<p class="auth-notice" role="status">{{message()}}</p>}
+          @if (sentEmail()) {
+            <div class="email-confirmation" role="status">
+              <div class="mail-mark" aria-hidden="true">✉</div>
+              <p>{{t('If eligible, a private link will arrive at:','إذا كان الطلب مؤهلاً، سيصلك رابط خاص على:')}}</p>
+              <strong dir="ltr">{{sentEmail()}}</strong>
+              <p>{{t('Open the link to continue. If you don’t see it, check your spam folder.','افتح الرابط للمتابعة. إذا لم تجده، تحقق من مجلد الرسائل غير المرغوب فيها.')}}</p>
+            </div>
+            <button type="button" class="auth-primary" (click)="resend()" [disabled]="busy()">{{t('Resend link or change email','إعادة إرسال الرابط أو تغيير البريد')}}</button>
+            <button type="button" class="auth-link" (click)="switch('login')" [disabled]="busy()">{{t('Back to sign in','العودة لتسجيل الدخول')}}</button>
+          } @else {
+            <p class="auth-intro">
+              @switch (mode()) {
+                @case ('login') { {{t('Sign in with your email and password.','سجل الدخول باستخدام بريدك الإلكتروني وكلمة المرور.')}} }
+                @case ('register') { {{t('First, verify your email. Then you can set up your secure KORA account.','تحقق من بريدك الإلكتروني أولاً، ثم أكمل إعداد حساب كورا الآمن.')}} }
+                @case ('reset') { {{t('Enter your email and we’ll send a private password reset link if eligible.','أدخل بريدك الإلكتروني وسنرسل رابطاً خاصاً لإعادة تعيين كلمة المرور إذا كان الطلب مؤهلاً.')}} }
+                @case ('complete') { {{kind==='register'?t('Set up your name and password to finish registration.','أدخل اسمك وكلمة المرور لإكمال التسجيل.'):t('Enter and confirm your new password below.','أدخل كلمة المرور الجديدة وأكدها أدناه.')}} }
+              }
+            </p>
+            @if (mode()==='login' && !api.emailAvailable()) {<p>{{t('New accounts and password recovery are temporarily unavailable.','إنشاء الحسابات واستعادة كلمة المرور غير متاحين مؤقتاً.')}}</p>}
+            <form (ngSubmit)="submit(auth)" #auth="ngForm" novalidate>
+              <fieldset [disabled]="busy()">
+                @if (mode()!=='complete') {
+                  <label for="account-email">{{t('Email address','البريد الإلكتروني')}}</label>
+                  <input id="account-email" dir="ltr" type="email" name="email" [(ngModel)]="email" #emailField="ngModel" required email autocomplete="email" maxlength="254" inputmode="email" autocapitalize="none" spellcheck="false" [attr.aria-invalid]="emailField.invalid && emailField.touched" [attr.aria-describedby]="emailField.invalid && emailField.touched?'email-error':null">
+                  @if (emailField.invalid && emailField.touched) {<small class="field-error" id="email-error">{{t('Enter a valid email address.','أدخل بريداً إلكترونياً صالحاً.')}}</small>}
+                }
+                @if (mode()==='complete' && kind==='register') {
+                  <label for="account-name">{{t('Full name','الاسم الكامل')}}</label>
+                  <input id="account-name" name="name" [(ngModel)]="name" #nameField="ngModel" required autocomplete="name" maxlength="160" [attr.aria-invalid]="(nameField.invalid || !name.trim()) && nameField.touched">
+                  @if ((nameField.invalid || !name.trim()) && nameField.touched) {<small class="field-error">{{t('Enter your full name.','أدخل اسمك الكامل.')}}</small>}
+                }
+                @if (mode()==='login' || mode()==='complete') {
+                  <label for="account-password">{{t('Password','كلمة المرور')}}</label>
+                  <div class="password-field">
+                    <input id="account-password" dir="ltr" name="password" [type]="showPassword()?'text':'password'" [(ngModel)]="password" #passwordField="ngModel" required [minlength]="mode()==='complete'?12:1" maxlength="128" [attr.autocomplete]="mode()==='complete'?'new-password':'current-password'" [attr.aria-invalid]="passwordField.invalid && passwordField.touched" [attr.aria-describedby]="mode()==='complete'?'password-guidance':null">
+                    <button type="button" class="password-toggle" [attr.aria-pressed]="showPassword()" aria-controls="account-password" [attr.aria-label]="showPassword()?t('Hide password','إخفاء كلمة المرور'):t('Show password','إظهار كلمة المرور')" (click)="showPassword.set(!showPassword())">{{showPassword()?t('Hide','إخفاء'):t('Show','إظهار')}}</button>
+                  </div>
+                  @if (mode()==='complete') {
+                    <small id="password-guidance" [class.field-error]="passwordField.invalid && passwordField.touched">{{t('Use 12–128 characters. A unique passphrase is recommended.','استخدم من 12 إلى 128 حرفاً. ننصح بعبارة مرور فريدة.')}}</small>
+                    <label for="account-confirm">{{t('Confirm password','تأكيد كلمة المرور')}}</label>
+                    <div class="password-field">
+                      <input id="account-confirm" dir="ltr" name="confirmPassword" [type]="showConfirmation()?'text':'password'" [(ngModel)]="confirmPassword" #confirmationField="ngModel" required maxlength="128" autocomplete="new-password" [attr.aria-invalid]="confirmationField.touched && confirmPassword!==password" [attr.aria-describedby]="confirmationField.touched && confirmPassword!==password?'confirm-error':null">
+                      <button type="button" class="password-toggle" [attr.aria-pressed]="showConfirmation()" aria-controls="account-confirm" [attr.aria-label]="showConfirmation()?t('Hide password confirmation','إخفاء تأكيد كلمة المرور'):t('Show password confirmation','إظهار تأكيد كلمة المرور')" (click)="showConfirmation.set(!showConfirmation())">{{showConfirmation()?t('Hide','إخفاء'):t('Show','إظهار')}}</button>
+                    </div>
+                    @if (confirmationField.touched && confirmPassword!==password) {<small class="field-error" id="confirm-error">{{t('Passwords do not match.','كلمتا المرور غير متطابقتين.')}}</small>}
+                  } @else {
+                    @if (passwordField.invalid && passwordField.touched) {<small class="field-error">{{t('Enter your password.','أدخل كلمة المرور.')}}</small>}
+                    @if (api.emailAvailable()) {<button class="auth-link forgot" type="button" (click)="switch('reset')">{{t('Forgot password?','نسيت كلمة المرور؟')}}</button>}
+                  }
+                }
+                @if (mode()==='register' || mode()==='reset') {
+                  <app-checkout-challenge (token)="challenge.set($event)"/>
+                }
+                <button class="auth-primary" type="submit" [disabled]="busy() || ((mode()==='register'||mode()==='reset')&&(!challenge()||!api.emailAvailable()))">
+                  {{busy()?t('Please wait…','يرجى الانتظار…'):mode()==='login'?t('Sign in','تسجيل الدخول'):mode()==='complete'?(kind==='register'?t('Create account','إنشاء الحساب'):t('Save new password','حفظ كلمة المرور الجديدة')):t('Send verification link','إرسال رابط التحقق')}}
+                </button>
+              </fieldset>
+            </form>
+            @if (mode()==='complete' && api.emailAvailable()) {<button class="auth-link" type="button" [disabled]="busy()" (click)="switch(kind)">{{t('Request a new link','اطلب رابطاً جديداً')}}</button>}
+            @if (mode()!=='login') {<button class="auth-link" type="button" [disabled]="busy()" (click)="switch('login')">{{t('Back to sign in','العودة لتسجيل الدخول')}}</button>}
+          }
+        }
+        <div class="auth-bottom">
+          <p>{{t('You don’t need an account to shop with KORA. Guest checkout remains available when the store is accepting orders.','لا تحتاج إلى حساب للتسوق من كورا. يمكنك إتمام الطلب كزائر عندما يقبل المتجر الطلبات.')}}</p>
+          <div><a routerLink="/privacy-policy">{{t('Privacy policy','سياسة الخصوصية')}}</a><a routerLink="/support">{{t('Need help?','هل تحتاج إلى مساعدة؟')}}</a></div>
+        </div>
+      </div>
+    </section>
+  </div>
+} @else {
 <div class="account">
- <p><a routerLink="/support">{{t('Customer support & my requests','دعم العملاء وطلباتي')}}</a></p>
- <header class="heading"><div><p class="eyebrow">KORA / {{t('ACCOUNT','الحساب')}}</p><h1>{{t('My account','حسابي')}}</h1></div><a [routerLink]="lang.shopPath()">{{t('Continue shopping','متابعة التسوق')}} →</a></header>
+ <header class="heading"><div><h1>{{t('My account','حسابي')}}</h1></div><a [routerLink]="shopPath()">{{continueLabel()}} {{t('→','←')}}</a></header>
  @if(error()){<p role="alert" class="notice error">{{error()}}</p>}
  @if(message()){<p role="status" class="notice">{{message()}}</p>}
- @if(!api.ready()){<p role="status">{{t('Loading your account…','جارٍ تحميل حسابك…')}}</p>}
- @else if(!api.enabled()){<section class="panel"><h2>{{t('Accounts are currently unavailable','الحسابات غير متاحة حالياً')}}</h2><p>{{t('You can still shop and check out as a guest.','يمكنك التسوق وإتمام الطلب كزائر.')}}</p><button (click)="api.ensure(true)">{{t('Retry','إعادة المحاولة')}}</button></section>}
- @else if(!api.profile() || mode()==='complete'){
- <section class="auth panel">
-  <h2>{{mode()==='login'?t('Welcome back','أهلاً بعودتك'):mode()==='register'?t('Create an account','إنشاء حساب'):mode()==='reset'?t('Reset password','إعادة تعيين كلمة المرور'):kind==='register'?t('Finish registration','إكمال التسجيل'):t('Choose a new password','اختر كلمة مرور جديدة')}}</h2>
-  @if(mode()==='register'||mode()==='reset'){<p>{{t('We’ll send a private verification link to your email.','سنرسل رابط تحقق خاصاً إلى بريدك الإلكتروني.')}}</p>}
-  <form (ngSubmit)="submit()" #auth="ngForm">
-   @if(mode()!=='complete'){<label>{{t('Email','البريد الإلكتروني')}}<input type="email" name="email" [(ngModel)]="email" required email autocomplete="email" maxlength="254"></label>}
-   @if(mode()==='complete'&&kind==='register'){<label>{{t('Full name','الاسم الكامل')}}<input name="name" [(ngModel)]="name" required autocomplete="name" maxlength="160"></label>}
-   @if(mode()==='login'||mode()==='complete'){<label>{{t('Password','كلمة المرور')}}<input name="password" type="password" [(ngModel)]="password" required [minlength]="mode()==='complete'?12:1" maxlength="128" [attr.autocomplete]="mode()==='complete'?'new-password':'current-password'"></label>@if(mode()==='complete'){<small>{{t('Use at least 12 characters.','استخدم 12 حرفاً على الأقل.')}}</small>}}
-   @if(mode()==='register'||mode()==='reset'){<app-checkout-challenge (token)="challenge.set($event)"/>}
-   <button class="primary" type="submit" [disabled]="busy()||auth.invalid||((mode()==='register'||mode()==='reset')&&(!challenge()||!api.emailAvailable()))">{{mode()==='login'?t('Sign in','تسجيل الدخول'):mode()==='complete'?t('Save password','حفظ كلمة المرور'):t('Send verification link','إرسال رابط التحقق')}}</button>
-  </form>
-  <div class="actions">@if(mode()!=='login'){<button class="link" (click)="switch('login')">{{t('Back to sign in','العودة لتسجيل الدخول')}}</button>}@else{@if(api.emailAvailable()){<button class="link" (click)="switch('register')">{{t('Create an account','إنشاء حساب')}}</button><button class="link" (click)="switch('reset')">{{t('Forgot password?','نسيت كلمة المرور؟')}}</button>}}</div>
-  <p>{{t('Guest checkout is always available when the store is accepting orders.','يمكنك إتمام الطلب كزائر عندما يقبل المتجر الطلبات.')}}</p>
- </section>
- }@else{
  <div class="welcome"><div><h2>{{t('Welcome, ','أهلاً، ')}}{{api.profile()?.name}}</h2><p dir="ltr">{{api.profile()?.email}}</p></div><button (click)="logout()" [disabled]="busy()">{{t('Sign out','تسجيل الخروج')}}</button></div>
  <div class="layout"><div class="main">
  <section class="panel"><div class="section-head"><h2>{{t('Order history','سجل الطلبات')}}</h2><button class="link" (click)="reload()" [disabled]="busy()">{{t('Refresh','تحديث')}}</button></div>
@@ -40,5 +121,7 @@
  @for(a of addresses();track a.id){<article class="address"><strong>{{a.label}}</strong><p>{{a.recipientName}} · <span dir="ltr">{{a.phone}}</span></p><p>{{a.address}}, {{a.city}}, {{a.governorate}}</p><div class="actions"><button class="link" (click)="edit(a)" [disabled]="busy()">{{t('Edit','تعديل')}}</button><button class="link" (click)="remove(a)" [disabled]="busy()">{{t('Remove','حذف')}}</button></div></article>}@empty{<p>{{t('Save an address to speed up checkout.','احفظ عنواناً لتسريع إتمام الطلب.')}}</p>}
  @if(editing()){<form (ngSubmit)="saveAddress()" #addressForm="ngForm"><label>{{t('Address label','اسم العنوان')}}<input name="label" [(ngModel)]="draft.label" required maxlength="60"></label><label>{{t('Recipient','اسم المستلم')}}<input name="recipient" [(ngModel)]="draft.recipientName" required maxlength="160"></label><label>{{t('Mobile','الهاتف')}}<input name="mobile" type="tel" [(ngModel)]="draft.phone" required></label><label>{{t('Country','الدولة')}}<input readonly [value]="t('Egypt','مصر')"></label><label>{{t('Governorate','المحافظة')}}<select name="governorate" [(ngModel)]="draft.governorate" required><option value="">{{t('Select governorate','اختر المحافظة')}}</option>@for(r of regions();track r.value){<option [value]="r.value">{{t(r.nameEn,r.nameAr)}}</option>}</select></label><label>{{t('City','المدينة')}}<input name="city" [(ngModel)]="draft.city" required maxlength="100"></label><label>{{t('Street address','العنوان')}}<textarea name="address" [(ngModel)]="draft.address" required maxlength="500"></textarea></label><div class="actions"><button class="primary" [disabled]="busy()||addressForm.invalid">{{t('Save address','حفظ العنوان')}}</button><button type="button" class="link" (click)="editing.set(false)">{{t('Cancel','إلغاء')}}</button></div></form>}
  </section></aside></div>
- }
+
+ <p><a routerLink="/support">{{t('Customer support & my requests','دعم العملاء وطلباتي')}}</a></p>
 </div>
+}

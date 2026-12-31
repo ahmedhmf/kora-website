@@ -6,7 +6,7 @@
     <nav [attr.aria-label]="t('Store navigation', 'التنقل في المتجر')">
       <a class="active" aria-current="page" [routerLink]="t('/shop-preview','/ar/shop-preview')">{{ t('Arena', 'أرينا') }}</a>
       <a [routerLink]="t('/shop','/ar/shop')">{{ t('Classic shop', 'المتجر الحالي') }}</a>
-      <a routerLink="/account">{{ t('Account', 'حسابي') }}</a>
+      <a routerLink="/account" [queryParams]="{from:'arena'}">{{ t('Account', 'حسابي') }}</a>
       <button type="button" class="cart cart-trigger" aria-haspopup="dialog" (click)="openDrawer()">{{ t('Cart', 'السلة') }} <span>{{ number(count()) }}</span></button>
     </nav>
     <div class="language" [attr.aria-label]="t('Language','اللغة')">

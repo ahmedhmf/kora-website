@@ -139,6 +139,11 @@ try{
   await page.locator('.lineup-prev').click();
   await page.locator('.pitch-ball[href="'+preview+'/fixture-1"]').waitFor({state:'visible'});
   console.log(locale+' '+width+' ground-level Arena: realistic stadium image, pitch-only catalog and paging verified');
+  const noPitchOverlap = await page.evaluate(()=>{
+   const controls = document.querySelector('.scene-controls').getBoundingClientRect();
+   return [...document.querySelectorAll('.variants-trigger')].every(button=>button.getBoundingClientRect().bottom<=controls.top);
+  });
+  assert.ok(noPitchOverlap,'lineup actions must stay above pagination');
   await page.locator('.variants-trigger[data-slug="fixture-1"]').click();
   await page.locator('.variant-ball[data-variant-id="10"]').waitFor({state:'visible'});
   assert.equal(await page.locator('.variant-ball').count(),3);

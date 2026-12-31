@@ -24,7 +24,7 @@
           <h1 id="arena-title" [class.variant-title]="variantItem()">{{ variantItem()?.name || t('KORA ARENA', 'كورا أرينا') }}</h1>
           @if (variantItem(); as item) {
             <div class="variant-toolbar">
-              <button type="button" class="variant-back" (click)="backToProducts()">{{ t('← All products','كل المنتجات →') }}</button>
+              <button type="button" class="variant-back" (click)="backToProducts()">{{ t('← Back to lineup','العودة إلى المجموعة →') }}</button>
               <a class="pitch-action" [routerLink]="productPath(item)">{{ t('Product details','تفاصيل المنتج') }}</a>
               <button class="pitch-action inspect" type="button" (click)="openViewer(item)" aria-haspopup="dialog">{{ t('Inspect','استعرض') }} ↻</button>
               <button class="pitch-action quick-shop" type="button" [disabled]="item.availability !== 'in_stock'" (click)="openDrawer(item)" aria-haspopup="dialog">{{ t('Quick shop','تسوق سريع') }}</button>

@@ -118,6 +118,27 @@ try{
   const previewLayout=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
   assert.ok(previewLayout.scroll<=previewLayout.viewport+2,'arena horizontal overflow');
   assert.equal(await page.locator('.pitch-ball').first().getAttribute('href'),preview+'/fixture-1');
+  const scene=page.locator('.pitch-scene[data-rendered="true"]');
+  await scene.waitFor({state:'visible'});
+  const cameraLayout=await page.evaluate(()=>{
+   const stage=document.querySelector('app-arena-pitch .stage').getBoundingClientRect();
+   const title=document.querySelector('#arena-title').getBoundingClientRect();
+   const canvas=document.querySelector('canvas.pitch-scene');
+   const ctx=canvas.getContext('2d');
+   const pixel=(x,y)=>[...ctx.getImageData(Math.floor(canvas.width*x),Math.floor(canvas.height*y),1,1).data];
+   return {width:stage.width,viewport:document.documentElement.clientWidth,stageTop:stage.top,titleTop:title.top,
+    sky:pixel(.5,.05),turf:pixel(.5,.8),canvasWidth:canvas.width,canvasHeight:canvas.height};
+  });
+  assert.ok(Math.abs(cameraLayout.width-cameraLayout.viewport)<=2,'stadium is full width');
+  assert.ok(cameraLayout.titleTop>=cameraLayout.stageTop,'title over stadium');
+  assert.ok(cameraLayout.canvasWidth<=1800 && cameraLayout.canvasHeight<=1050,'bounded scene backing buffer');
+  assert.notDeepEqual(cameraLayout.sky,cameraLayout.turf,'projected scene painted');
+  assert.ok(cameraLayout.turf[1]>cameraLayout.turf[0],'green foreground turf');
+  console.log(locale+' '+width+' ground-level Arena: full-width projected stadium and rendered turf verified');
+  // A full-bleed pitch may sit under the previous mouse position. Select
+  // the fixture deliberately before checking its three approved images.
+  await page.locator('.lineup-select button').first().click();
+  await page.locator('.spotlight-panel .primary[href="'+preview+'/fixture-1"]').waitFor({state:'visible'});
   await page.locator('.spotlight-panel .inspect').click();
   const viewer=page.locator('dialog.viewer[open]');
   await viewer.waitFor({state:'visible'});

@@ -1,5 +1,7 @@
         <div class="stage" [attr.dir]="locale() === 'ar' ? 'rtl' : 'ltr'">
           <div class="stadium-glow" aria-hidden="true"></div>
+          <canvas #scene class="pitch-scene" aria-hidden="true"></canvas>
+          <div class="scene-intro"><ng-content /></div>
           <div class="pitch" aria-hidden="true">
             <div class="pitch-lines">
               <span class="halfway"></span><span class="centre-circle"></span><span class="centre-dot"></span>
@@ -14,7 +16,7 @@
               @for (item of arena(); track item.slug) {
                 <a class="pitch-ball" [class.spotlight]="selectedSlug() === item.slug" [routerLink]="productPath(item)"
                    (pointerenter)="spotlight.emit(item)" (focus)="spotlight.emit(item)" [attr.aria-label]="item.name + ', ' + price(item) + ', ' + availability(item)">
-                  <span class="ball-media"><app-store-media [path]="item.image.path" [alt]="item.image.alt || item.name" [width]="item.image.width" [height]="item.image.height" [eager]="true" sizes="(max-width: 640px) 140px, 240px" /></span>
+                  <span class="ball-media"><app-store-media [path]="item.image.path" [alt]="item.image.alt || item.name" [width]="item.image.width" [height]="item.image.height" [eager]="true" sizes="(max-width: 640px) 125px, (max-width: 1050px) 220px, 320px" /></span>
                   <span class="ball-caption"><strong>{{ item.name }}</strong><small>{{ price(item) }}</small></span>
                 </a>
               }

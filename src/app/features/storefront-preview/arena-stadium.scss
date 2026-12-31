@@ -1,0 +1,33 @@
+/* Edge-to-edge Arena; the original landing and classic catalog are untouched. */
+.arena-hero {padding:0;background:#0c1416;}
+.arena-intro {max-width:1512px;margin:0 auto;text-shadow:0 2px 24px #000c;pointer-events:auto;}
+.arena-intro h1 {font-size:clamp(2.6rem,6.1vw,6.4rem);line-height:1;margin:0 0 .45rem;}
+.arena-intro .hero-copy {color:#e0e9e2;margin-block-end:1rem;}
+.arena-intro .advisor-intro {justify-content:flex-start;gap:.65rem 1rem;}
+.arena-intro .advisor-trigger {background:#bd121b;border-color:#bd121b;color:#fff;text-shadow:none;}
+.arena-intro .advisor-trigger:hover {background:#a70e16;border-color:#a70e16;}
+.browse-collection {display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:4px;}
+.arena-experience {display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;padding:1rem var(--arena-gutter) clamp(1.5rem,4vw,3rem);box-sizing:content-box;}
+.arena-experience .category-nav {margin:0;}
+.spotlight-panel {display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,auto));gap:.6rem 1rem;align-items:center;min-height:0;}
+.spotlight-panel .spotlight-meta {grid-column:1/-1;}
+.spotlight-panel h2 {margin:0;font-size:clamp(1.5rem,3vw,2.4rem);}
+.spotlight-panel p {grid-column:1/-1;grid-row:3;max-width:65ch;}
+.spotlight-panel .spotlight-price {margin:0;grid-column:1;grid-row:4;}
+.spotlight-panel .primary,.spotlight-panel .quick-shop,.spotlight-panel .inspect {width:auto;margin:0;white-space:normal;}
+.spotlight-panel .lineup-select {grid-column:2/-1;grid-row:4;justify-content:flex-end;margin:0;}
+#collection-title {scroll-margin-block-start:1rem;}
+@media(max-width:920px){
+  .spotlight-panel {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .spotlight-panel h2,.spotlight-panel p,.spotlight-panel .spotlight-meta {grid-column:1/-1;grid-row:auto;}
+  .spotlight-panel .spotlight-price,.spotlight-panel .lineup-select {grid-column:1/-1;grid-row:auto;justify-content:flex-start;}
+  .spotlight-panel .primary {grid-column:1/-1;}
+}
+@media(max-width:640px){
+  .arena-intro h1 {font-size:clamp(2.2rem,9vw,3.8rem);}
+  .arena-intro .hero-copy {font-size:.98rem;margin-block-end:.65rem;}
+  .arena-intro .advisor-trigger {width:auto;padding:.45rem .7rem;gap:.6rem;font-size:.85rem;}
+  .browse-collection {font-size:.85rem;}
+  .arena-experience {padding-block-start:.8rem;}
+  .spotlight-panel {gap:.6rem;}
+}

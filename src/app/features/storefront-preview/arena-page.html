@@ -17,21 +17,22 @@
 
   <main>
     <section class="arena-hero" aria-labelledby="arena-title">
-      <div class="arena-intro">
-        <p class="preview">{{ t('Storefront preview', 'معاينة المتجر') }}</p>
-        <h1 id="arena-title">{{ t('KORA ARENA', 'كورا أرينا') }}</h1>
-        <div class="advisor-intro">
+      <app-arena-pitch [locale]="locale" [arena]="arena()" [selectedSlug]="selected()?.slug" [loading]="loading()" [hasItems]="!!items().length" [error]="!!error()" (spotlight)="spotlight($event)">
+        <div class="arena-intro">
+          <h1 id="arena-title">{{ t('KORA ARENA', 'كورا أرينا') }}</h1>
           <p class="hero-copy">{{ t('Find the ball for your game.', 'اختر الكرة المناسبة لطريقة لعبك.') }}</p>
-          <button type="button" class="advisor-trigger" aria-haspopup="dialog" (click)="openAdvisor()">{{ t('Find your ball','اعثر على كرتك') }} <span aria-hidden="true">{{ t('→','←') }}</span></button>
+          <div class="advisor-intro">
+            <button type="button" class="advisor-trigger" aria-haspopup="dialog" (click)="openAdvisor()">{{ t('Find your ball','اعثر على كرتك') }} <span aria-hidden="true">{{ t('→','←') }}</span></button>
+            <a class="browse-collection" href="#collection-title">{{ t('Browse collection','تصفح المجموعة') }}</a>
+          </div>
         </div>
+      </app-arena-pitch>
+      <div class="arena-experience">
         <div class="category-nav" role="group" [attr.aria-label]="t('Product categories', 'فئات المنتجات')">
           @for (option of categories; track option ?? 'all') {
             <button type="button" [attr.aria-pressed]="option === category()" (click)="select(option)">{{ label(option) }}</button>
           }
         </div>
-      </div>
-      <div class="arena-experience">
-        <app-arena-pitch [locale]="locale" [arena]="arena()" [selectedSlug]="selected()?.slug" [loading]="loading()" [hasItems]="!!items().length" [error]="!!error()" (spotlight)="spotlight($event)" />
         <aside class="spotlight-panel">
           @if (selected(); as item) {
             <div class="spotlight-meta">

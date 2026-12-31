@@ -37,6 +37,9 @@ describe('parallel KORA Arena preview', () => {
     harness.detectChanges();
     const root = harness.routeNativeElement!;
     expect(root.querySelector('h1')?.textContent).toContain('KORA ARENA');
+    expect(root.querySelector('app-arena-pitch .scene-intro h1')).not.toBeNull();
+    expect(root.querySelector('canvas.pitch-scene')?.getAttribute('aria-hidden')).toBe('true');
+    expect(root.querySelector('.pitch-lines')).not.toBeNull();
     expect(root.querySelector('.pitch-ball')?.getAttribute('href')).toBe('/shop-preview/test-ball');
     expect(root.querySelector('.product-card')?.textContent).toContain('3,199');
     expect(root.querySelector('.arena-header a[href="/shop"]')).not.toBeNull();

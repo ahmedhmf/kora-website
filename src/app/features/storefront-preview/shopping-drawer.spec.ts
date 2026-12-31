@@ -38,7 +38,7 @@ describe('P5 shopping drawer',()=>{
     const harness=await RouterTestingHarness.create('/shop-preview');
     http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[summary],nextCursor:null});harness.detectChanges();
     const root=harness.routeNativeElement!,cart=TestBed.inject(StorefrontCart);
-    root.querySelector<HTMLButtonElement>('.card-quick')!.click();harness.detectChanges();
+    root.querySelector<HTMLButtonElement>('.spotlight-panel .quick-shop')!.click();harness.detectChanges();
     http.expectOne(api+'/test-ball?locale=en').flush(detail);harness.detectChanges();
     const drawer=root.querySelector('dialog.shopping-drawer')!;
     const select=drawer.querySelector<HTMLSelectElement>('select')!;

@@ -47,7 +47,9 @@ export class ArenaPage {
   private advisorFocus: HTMLElement | null = null;
   private drawerFocus: HTMLElement | null = null;
   private returnFocus: HTMLElement | null = null;
-  protected readonly arena = computed(() => this.items().filter(item => item.category !== 'lifestyle').slice(0, 3));
+  protected readonly lineupOffset = signal(0);
+  protected readonly arena = computed(() => this.items().slice(this.lineupOffset(), this.lineupOffset() + 3));
+  protected readonly canNext = computed(() => this.lineupOffset() + 3 < this.items().length || this.cursor() !== null);
   protected readonly selected = computed(() => this.arena().find(item => item.slug === this.selectedSlug()) ?? this.arena()[0]);
   protected readonly count = this.cart.count;
   private request?: Subscription;
@@ -67,6 +69,7 @@ export class ArenaPage {
       this.items.set([]);
       this.cursor.set(null);
       this.selectedSlug.set(null);
+      this.lineupOffset.set(0);
       this.seenCursors.clear();
       this.fetchPage(category);
     });
@@ -134,19 +137,35 @@ export class ArenaPage {
   protected retry(): void {
     if (!this.loading()) this.fetchPage(this.category(), this.cursor() ?? undefined);
   }
-  protected more(): void {
-    const cursor = this.cursor();
-    if (!this.loading() && cursor !== null) this.fetchPage(this.category(), cursor);
+  protected previousLineup(): void {
+    this.lineupOffset.update(offset => Math.max(0, offset - 3));
+    this.selectedSlug.set(null);
+  }
+  protected nextLineup(): void {
+    if (this.loading()) return;
+    if (this.lineupOffset() + 3 < this.items().length) {
+      this.lineupOffset.update(offset => offset + 3);
+      this.selectedSlug.set(null);
+    } else if (this.cursor() !== null) {
+      this.fetchPage(this.category(), this.cursor()!, true);
+    }
   }
   protected number(value: number): string {
     return new Intl.NumberFormat(this.t('en-EG', 'ar-EG')).format(value);
   }
-  private fetchPage(category: Category | undefined, cursor?: string): void {
+  private fetchPage(category: Category | undefined, cursor?: string, advance = false): void {
     this.loading.set(true);
     this.error.set(null);
     this.request = this.api.catalog({locale:this.locale, category, limit:12, cursor}).subscribe({
       next: page => {
+        const before = this.items().length;
+        const offset = this.lineupOffset();
         this.items.update(items => mergeCatalog(items, page.items));
+        // Never skip products previously hidden by a partially filled lineup.
+        if (advance && before >= offset + 3 && this.items().length > offset + 3) {
+          this.lineupOffset.set(offset + 3);
+          this.selectedSlug.set(null);
+        }
         if (page.nextCursor !== null && (page.nextCursor === cursor || this.seenCursors.has(page.nextCursor))) {
           this.cursor.set(null);
           this.error.set('unexpected');
@@ -155,6 +174,8 @@ export class ArenaPage {
           this.cursor.set(page.nextCursor);
         }
         this.loading.set(false);
+        // Some catalog pages contain only duplicates or no matching items.
+        // Leave the next cursor available rather than trapping the shopper.
       },
       error: error => {
         this.error.set(storeError(error));

@@ -112,29 +112,32 @@ try{
   await pilot.click();
   await page.waitForURL(origin+preview);
   await page.locator('.pitch-ball').first().waitFor({state:'visible'});
-  await page.locator('.product-card').first().waitFor({state:'visible'});
+  assert.equal(await page.locator('.product-grid').count(),0,'no duplicate catalog grid');
   assert.equal(await page.locator('.arena').getAttribute('dir'),locale==='ar'?'rtl':'ltr');
   assert.match(await page.locator('meta[name="robots"]').getAttribute('content'),/noindex/);
   const previewLayout=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
   assert.ok(previewLayout.scroll<=previewLayout.viewport+2,'arena horizontal overflow');
   assert.equal(await page.locator('.pitch-ball').first().getAttribute('href'),preview+'/fixture-1');
-  const scene=page.locator('.pitch-scene[data-rendered="true"]');
-  await scene.waitFor({state:'visible'});
+  await page.waitForFunction(()=>{const photo=document.querySelector('img.pitch-photo');return photo?.complete && photo.naturalWidth>0;});
   const cameraLayout=await page.evaluate(()=>{
    const stage=document.querySelector('app-arena-pitch .stage').getBoundingClientRect();
    const title=document.querySelector('#arena-title').getBoundingClientRect();
-   const canvas=document.querySelector('canvas.pitch-scene');
-   const ctx=canvas.getContext('2d');
-   const pixel=(x,y)=>[...ctx.getImageData(Math.floor(canvas.width*x),Math.floor(canvas.height*y),1,1).data];
+   const photo=document.querySelector('img.pitch-photo');
    return {width:stage.width,viewport:document.documentElement.clientWidth,stageTop:stage.top,titleTop:title.top,
-    sky:pixel(.5,.05),turf:pixel(.5,.8),canvasWidth:canvas.width,canvasHeight:canvas.height};
+    photoWidth:photo.naturalWidth,photoHeight:photo.naturalHeight};
   });
   assert.ok(Math.abs(cameraLayout.width-cameraLayout.viewport)<=2,'stadium is full width');
   assert.ok(cameraLayout.titleTop>=cameraLayout.stageTop,'title over stadium');
-  assert.ok(cameraLayout.canvasWidth<=1800 && cameraLayout.canvasHeight<=1050,'bounded scene backing buffer');
-  assert.notDeepEqual(cameraLayout.sky,cameraLayout.turf,'projected scene painted');
-  assert.ok(cameraLayout.turf[1]>cameraLayout.turf[0],'green foreground turf');
-  console.log(locale+' '+width+' ground-level Arena: full-width projected stadium and rendered turf verified');
+  assert.ok(cameraLayout.photoWidth>1000 && cameraLayout.photoHeight>600,'photographic stadium loaded');
+  await page.locator('.lineup-next').click();
+  await page.locator('.pitch-ball[href="'+preview+'/fixture-4"]').waitFor({state:'visible'});
+  await page.locator('.lineup-next').click();
+  await page.locator('.lineup-next:not([disabled])').waitFor({state:'visible'});
+  await page.locator('.lineup-next').click();
+  await page.locator('.pitch-ball[href="'+preview+'/fixture-5"]').waitFor({state:'visible'});
+  await page.locator('.lineup-prev').click();
+  await page.locator('.pitch-ball[href="'+preview+'/fixture-1"]').waitFor({state:'visible'});
+  console.log(locale+' '+width+' ground-level Arena: realistic stadium image, pitch-only catalog and paging verified');
   // A full-bleed pitch may sit under the previous mouse position. Select
   // the fixture deliberately before checking its three approved images.
   await page.locator('.lineup-select button').first().click();
@@ -154,7 +157,8 @@ try{
   await viewer.waitFor({state:'detached'});
   await page.waitForFunction(()=>document.activeElement===document.querySelector('.spotlight-panel .inspect'));
   console.log(locale+' '+width+' ball viewer: actual photo navigation, keyboard, dialog and focus return verified');
-  const quick=page.locator('.product-card').filter({has:page.locator('a[href="'+preview+'/fixture-1"]')}).locator('.card-quick');
+  await page.locator('.lineup-select button').first().click();
+  const quick=page.locator('.spotlight-panel .quick-shop');
   await quick.click();
   const drawer=page.locator('dialog.shopping-drawer[open]');
   await drawer.waitFor({state:'visible'});
@@ -172,7 +176,7 @@ try{
   await drawer.locator('.empty').waitFor({state:'visible'});
   await page.keyboard.press('Escape');
   await drawer.waitFor({state:'detached'});
-  await page.waitForFunction(()=>document.activeElement?.classList.contains('card-quick'));
+  await page.waitForFunction(()=>document.activeElement?.classList.contains('quick-shop'));
   await page.locator('.arena-header .cart-trigger').click();
   await drawer.locator('.empty').waitFor({state:'visible'});
   await drawer.locator('.close').click();
@@ -208,8 +212,8 @@ try{
 
 
   // Hovering pitch balls updates the spotlight, including when a dialog closes
-  // under the desktop pointer. Select a deterministic collection card here.
-  await page.locator('.card-link[href="'+preview+'/fixture-1"]').click();
+  // under the desktop pointer. Select a deterministic pitch product here.
+  await page.locator('.pitch-ball[href="'+preview+'/fixture-1"]').click();
   await page.waitForURL(origin+preview+'/fixture-1');
   await page.locator('.premium-product .detail-grid').waitFor({state:'visible'});
   await page.locator('.premium-product .add-cart').waitFor({state:'visible'});

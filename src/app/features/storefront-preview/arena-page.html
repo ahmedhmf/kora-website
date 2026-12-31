@@ -23,8 +23,17 @@
           <p class="hero-copy">{{ t('Find the ball for your game.', 'اختر الكرة المناسبة لطريقة لعبك.') }}</p>
           <div class="advisor-intro">
             <button type="button" class="advisor-trigger" aria-haspopup="dialog" (click)="openAdvisor()">{{ t('Find your ball','اعثر على كرتك') }} <span aria-hidden="true">{{ t('→','←') }}</span></button>
-            <a class="browse-collection" href="#collection-title">{{ t('Browse collection','تصفح المجموعة') }}</a>
+
           </div>
+        </div>
+        <div arenaControls class="pitch-controls">
+          <button type="button" class="lineup-prev" [disabled]="lineupOffset() === 0" (click)="previousLineup()" [attr.aria-label]="t('Previous lineup','المجموعة السابقة')">{{ t('←','→') }}</button>
+          <span class="lineup-range" aria-live="polite">
+            @if (loading()) { {{ t('Loading…','جارٍ التحميل…') }} }
+            @else if (arena().length) { {{ number(lineupOffset() + 1) }}–{{ number(lineupOffset() + arena().length) }} {{ t('of','من') }} {{ number(items().length) }}{{ cursor() !== null ? '+' : '' }} }
+            @else { {{ t('No products','لا توجد منتجات') }} }
+          </span>
+          <button type="button" class="lineup-next" [disabled]="loading() || !canNext()" (click)="nextLineup()" [attr.aria-label]="t('Next lineup','المجموعة التالية')">{{ t('→','←') }}</button>
         </div>
       </app-arena-pitch>
       <div class="arena-experience">
@@ -33,6 +42,9 @@
             <button type="button" [attr.aria-pressed]="option === category()" (click)="select(option)">{{ label(option) }}</button>
           }
         </div>
+        @if (error(); as failure) {
+          <div class="notice" role="alert">{{ message(failure) }} <button type="button" (click)="retry()">{{ t('Try again','حاول مرة أخرى') }}</button></div>
+        }
         <aside class="spotlight-panel">
           @if (selected(); as item) {
             <div class="spotlight-meta">
@@ -54,48 +66,13 @@
             </div>
           } @else {
             <h2>{{ t('Your next game starts here.', 'مباراتك القادمة تبدأ هنا.') }}</h2>
-            <p>{{ t('Browse the collection below or return to our classic shop.', 'تصفح المجموعة أدناه أو عد إلى متجرنا الحالي.') }}</p>
+            <p>{{ t('Choose another category or return to our classic shop.', 'اختر فئة أخرى أو عد إلى متجرنا الحالي.') }}</p>
             <a class="primary" [routerLink]="t('/shop','/ar/shop')">{{ t('Classic shop', 'المتجر الحالي') }}</a>
           }
         </aside>
       </div>
     </section>
 
-    <section class="collection" aria-labelledby="collection-title">
-      <div class="collection-heading">
-        <div><h2 id="collection-title">{{ t('The collection','المجموعة') }}</h2><p>{{ t('Prices in EGP · Tax included', 'الأسعار بالجنيه المصري، شاملة الضريبة') }}</p></div>
-        <a [routerLink]="t('/shop','/ar/shop')">{{ t('Classic shop', 'المتجر الحالي') }} <span aria-hidden="true">{{ t('↗','↖') }}</span></a>
-      </div>
-      @if (error(); as failure) {
-        <div class="notice" role="alert">{{ message(failure) }} <button type="button" (click)="retry()">{{ t('Try again','حاول مرة أخرى') }}</button></div>
-      }
-      @if (!items().length && !loading() && !error()) {
-        <p class="notice">{{ t('No products found in this category.', 'لا توجد منتجات في هذه الفئة.') }}</p>
-      }
-      <div class="product-grid">
-        @for (item of items(); track item.slug) {
-          <article class="product-card">
-          <a class="card-link" [routerLink]="productPath(item)">
-            <div class="product-visual">
-              <app-store-media [path]="item.image.path" [alt]="item.image.alt || item.name" [width]="item.image.width" [height]="item.image.height" sizes="(max-width: 640px) 90vw, 360px" />
-              @if (item.featured) { <span class="featured">{{ t('Featured', 'مميز') }}</span> }
-            </div>
-            <div class="product-info">
-              <span class="category-label">{{ label(item.category) }}</span>
-              <h3>{{ item.name }}</h3>
-              <div class="product-bottom"><strong>{{ price(item) }}</strong><span class="stock" [class.unavailable]="item.availability !== 'in_stock'">{{ availability(item) }}</span></div>
-            </div>
-          </a>
-          <button class="quick-shop card-quick" type="button" [disabled]="item.availability !== 'in_stock'" aria-haspopup="dialog" (click)="openDrawer(item)" [attr.aria-label]="t('Quick shop: ','تسوق سريع: ') + item.name">{{ t('Quick shop','تسوق سريع') }} <span aria-hidden="true">+</span></button>
-          <button class="inspect card-inspect" type="button" (click)="openViewer(item)" [attr.aria-label]="t('Inspect ','استعرض ') + item.name">{{ t('Inspect product','استعرض المنتج') }} <span aria-hidden="true">↻</span></button>
-          </article>
-        }
-      </div>
-      @if (loading()) { <p class="notice" role="status">{{ t('Loading products…','جارٍ تحميل المنتجات…') }}</p> }
-      @if (cursor() !== null && !error()) {
-        <button class="more" type="button" [disabled]="loading()" (click)="more()">{{ t('Load more','عرض المزيد') }}</button>
-      }
-    </section>
     @if (advisorOpen()) { <app-ball-advisor [locale]="locale" (dismissed)="closeAdvisor()" (shop)="shopRecommendation($event)" /> }
     @if (drawerOpen()) { <app-shopping-drawer [locale]="locale" [quickItem]="quickItem()" [preferredVariantId]="preferredVariantId()" [preferredPriceMinor]="preferredPriceMinor()" (dismissed)="closeDrawer()" /> }
     @if (viewedItem(); as item) { <app-ball-viewer [item]="item" [locale]="locale" (dismissed)="closeViewer()" /> }

@@ -1,8 +1,9 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { StorefrontMedia } from '../storefront/storefront-media';
-import { ProductSummary, ProductVariant, StoreLocale } from '../storefront/storefront.models';
+import { ProductDetail, ProductSummary, ProductVariant, StoreLocale } from '../storefront/storefront.models';
 import { formatEgp, formatRange } from '../storefront/storefront-format';
+import { assignedMedia, primaryMedia } from '../storefront/storefront-variant-media';
 import { orderableQuantity } from '../storefront/storefront-cart';
 import { drawPitch } from './pitch-camera';
 
@@ -17,6 +18,7 @@ export class ArenaPitch {
   readonly locale = input.required<StoreLocale>();
   readonly arena = input.required<ProductSummary[]>();
   readonly variantItem = input<ProductSummary | null>(null);
+  readonly variantDetail = input<ProductDetail | null>(null);
   readonly variants = input<ProductVariant[]>([]);
   readonly loading = input(false);
   readonly hasItems = input(false);
@@ -54,6 +56,7 @@ export class ArenaPitch {
   protected t(en: string, ar: string): string { return this.locale() === 'ar' ? ar : en; }
   protected price(item: ProductSummary): string { return formatRange(item.price,this.locale()); }
   protected productPath(item: ProductSummary): string { return this.t('/shop-preview/', '/ar/shop-preview/') + item.slug; }
+  protected variantImage(variant:ProductVariant) { return primaryMedia(assignedMedia(this.variantDetail(),variant)); }
   protected variantLabel(variant: ProductVariant): string {
     return [variant.size ? this.t('Size ','مقاس ') + variant.size : '',variant.color].filter(Boolean).join(' · ') || this.t('Standard','قياسي');
   }

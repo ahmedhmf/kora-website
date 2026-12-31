@@ -17,7 +17,7 @@
 
   <main>
     <section class="arena-hero" aria-labelledby="arena-title">
-      <app-arena-pitch [locale]="locale" [arena]="arena()" [variantItem]="variantItem()" [variants]="visibleVariants()"
+      <app-arena-pitch [locale]="locale" [arena]="arena()" [variantItem]="variantItem()" [variantDetail]="variantDetail()" [variants]="visibleVariants()"
         [loading]="onPitchLoading()" [hasItems]="!!onPitchCount()" [error]="variantItem() ? !!variantError() : !!error()"
         (variantsRequested)="showVariants($event)" (variantShop)="shopVariant($event)">
         <div class="arena-intro">
@@ -29,7 +29,7 @@
               <button class="pitch-action inspect" type="button" (click)="openViewer(item)" aria-haspopup="dialog">{{ t('Inspect','استعرض') }} ↻</button>
               <button class="pitch-action quick-shop" type="button" [disabled]="item.availability !== 'in_stock'" (click)="openDrawer(item)" aria-haspopup="dialog">{{ t('Quick shop','تسوق سريع') }}</button>
             </div>
-            <p class="variant-hint">{{ t('Choose a size and colour. Images show the model, not necessarily the selected colour.','اختر المقاس واللون. الصور تعرض الموديل وقد لا تطابق اللون المختار.') }}</p>
+            <p class="variant-hint">{{ t('Choose a size and colour. Options without an assigned photo show the model image.','اختر المقاس واللون. الخيارات التي لا تحتوي على صورة مخصصة تعرض صورة الموديل.') }}</p>
             @if (variantError(); as failure) {
               <div class="notice" role="alert">{{ message(failure) }} <button type="button" (click)="loadVariants(item)">{{ t('Try again','حاول مرة أخرى') }}</button></div>
             }

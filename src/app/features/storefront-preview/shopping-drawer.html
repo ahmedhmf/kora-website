@@ -12,7 +12,7 @@
       <div class="drawer-body">
         @if (quickItem(); as item) {
           <div class="quick-product">
-            <div class="quick-image"><app-store-media [path]="item.image.path" [alt]="item.image.alt || item.name" [width]="item.image.width" [height]="item.image.height" sizes="180px" /></div>
+            <div class="quick-image">@if (quickImage(); as image) { <app-store-media [path]="image.path" [alt]="image.alt || item.name" [width]="image.width" [height]="image.height" sizes="180px" /> }</div>
             <div><h3 dir="auto">{{ detail()?.name || item.name }}</h3><a class="text-link" [routerLink]="productPath(item.slug)" (click)="close()">{{ t('Full product details','تفاصيل المنتج الكاملة') }}</a></div>
           </div>
         }

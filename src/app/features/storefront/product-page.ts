@@ -14,6 +14,7 @@ import { StorefrontApi, StoreError, storeError } from './storefront-api';
 import { StorefrontLanguage } from './storefront-language';
 import { ProductDetail } from './storefront.models';
 import { errorMessage } from './storefront-errors';
+import { assignedMedia, displayMedia, primaryMedia } from './storefront-variant-media';
 import { formatEgp } from './storefront-format';
 import { StorefrontMedia } from './storefront-media';
 import { StorefrontSeo } from './storefront-seo';
@@ -82,7 +83,7 @@ export class ProductPage {
   protected readonly colors = computed(() =>
     colorOptions(this.variants(), this.selected()?.size ?? null),
   );
-  protected readonly media = computed(() => this.detail()?.media ?? []);
+  protected readonly media = computed(() => displayMedia(this.detail(),this.selected()));
   protected readonly activeMediaIndex = computed(() =>
     this.media().findIndex((image) => image.id === this.activeMediaId()),
   );
@@ -128,11 +129,10 @@ export class ProductPage {
             return;
           }
           this.selectedId.set(selected?.productId ?? null);
+          const gallery=displayMedia(detail,selected);
           this.activeMediaId.set(
-            detail.media.find((m) => m.id === previousMedia)?.id ??
-              detail.media.find((m) => m.primary)?.id ??
-              detail.media[0]?.id ??
-              null,
+            (selected?.productId === previousId ? gallery.find(m=>m.id===previousMedia)?.id : undefined)
+              ?? primaryMedia(gallery)?.id ?? null,
           );
           if (
             !sameProduct ||
@@ -175,6 +175,8 @@ export class ProductPage {
   protected selectSize(size: string | null): void {
     const next = chooseSize(this.variants(), size, this.selected()?.color ?? null);
     if (next && next.productId !== this.selectedId()) {
+      if (assignedMedia(this.detail(),this.selected()).length || assignedMedia(this.detail(),next).length)
+        this.activeMediaId.set(primaryMedia(displayMedia(this.detail(),next))?.id ?? null);
       this.selectedId.set(next.productId);
       this.quantity.set(1);
       this.addResult.set(null);
@@ -183,6 +185,8 @@ export class ProductPage {
   protected selectColor(color: string | null): void {
     const next = chooseColor(this.variants(), this.selected()?.size ?? null, color);
     if (next && next.productId !== this.selectedId()) {
+      if (assignedMedia(this.detail(),this.selected()).length || assignedMedia(this.detail(),next).length)
+        this.activeMediaId.set(primaryMedia(displayMedia(this.detail(),next))?.id ?? null);
       this.selectedId.set(next.productId);
       this.quantity.set(1);
       this.addResult.set(null);

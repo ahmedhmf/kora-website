@@ -1,6 +1,8 @@
 :host { display: block; }
 
 .arena {
+  position:relative;
+  --arena-header-clearance:100px;
   --arena-ink: #0c1416;
   --arena-surface: #172627;
   --arena-paper: #f0f3ef;
@@ -21,6 +23,8 @@
 .arena button { font: inherit; cursor: pointer; }
 .arena button:disabled { cursor: default; opacity: .5; }
 .arena-header {
+  position:absolute;inset:0 0 auto;z-index:10;
+  background:linear-gradient(180deg,#071014dc,#07101435);
   min-height: 76px;
   padding: .8rem var(--arena-gutter);
   border-bottom: 1px solid var(--arena-line);
@@ -62,7 +66,9 @@ h1 { font-size: clamp(2.7rem, 7.5vw, 7rem); line-height: .96; letter-spacing: -.
 footer { padding: 1.5rem var(--arena-gutter); border-top: 1px solid var(--arena-line); color: var(--arena-muted); font-size: .9rem; display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
 footer a:hover { color: #fff; }
 .arena[dir='rtl'] :is(h1,h2,.preview) { letter-spacing: normal; line-height: 1.3; }
+@media (max-width: 920px) { .arena { --arena-header-clearance:132px; } }
 @media (max-width: 640px) {
+  .arena { --arena-header-clearance:150px; }
   .arena-header { gap: .5rem; padding-block: .7rem; }
   .brand img { width: 100px; height: auto; }
   .arena-header nav { order: 3; flex-basis:100%; justify-content: space-between; gap: .45rem; }

@@ -7,6 +7,7 @@ import { CartMutation, StorefrontCart, orderableQuantity, CART_MAX_ITEMS } from 
 import { CartLineView, CatalogResult, resolveCartLine } from '../storefront/storefront-cart-validation';
 import { StorefrontMedia } from '../storefront/storefront-media';
 import { ProductDetail, ProductSummary, ProductVariant, StoreLocale } from '../storefront/storefront.models';
+import { displayMedia, primaryMedia } from '../storefront/storefront-variant-media';
 import { formatEgp } from '../storefront/storefront-format';
 import { errorMessage } from '../storefront/storefront-errors';
 
@@ -40,6 +41,7 @@ export class ShoppingDrawer {
   private readonly reload = signal(0);
   private readonly results = signal(new Map<string, CatalogResult>());
   protected readonly selected = computed(() => this.detail()?.variants.find(v => v.productId === this.chosen()));
+  protected readonly quickImage = computed(() => primaryMedia(displayMedia(this.detail(),this.selected())) ?? this.quickItem()?.image);
   protected readonly capacity = computed(() => {
     const variant = this.selected();
     return variant ? this.cart.capacityFor(variant.productId, orderableQuantity(variant) ?? 0) : 0;

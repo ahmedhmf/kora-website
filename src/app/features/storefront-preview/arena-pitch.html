@@ -17,13 +17,16 @@
             @if (variants().length) {
               <div class="lineup variant-lineup" [attr.data-count]="variants().length">
                 @for (variant of variants(); track variant.productId) {
+                  @let assigned = variantImage(variant);
+                  @let photo = assigned ?? item.image;
                   <div class="pitch-entry">
                     <button class="pitch-ball variant-ball" type="button" [attr.data-variant-id]="variant.productId"
                       [disabled]="!canShop(variant)" aria-haspopup="dialog" (click)="variantShop.emit(variant)">
-                      <span class="ball-media"><app-store-media [path]="item.image.path" [alt]="''" [width]="item.image.width" [height]="item.image.height" [eager]="true" sizes="(max-width: 640px) 125px, 260px" /></span>
+                      <span class="ball-media"><app-store-media [path]="photo.path" [alt]="''" [width]="photo.width" [height]="photo.height" [eager]="true" sizes="(max-width: 640px) 125px, 260px" /></span>
                       <span class="ball-caption">
                         <strong>{{ variantLabel(variant) }}</strong>
                         <small>{{ variantPrice(variant) }}</small>
+                        @if (!assigned) { <small>{{ t('Model photo','صورة الموديل') }}</small> }
                         <small class="variant-stock" [class.unavailable]="!canShop(variant)">{{ canShop(variant) ? t('Quick shop +','تسوق سريع +') : t('Out of stock','غير متوفر') }}</small>
                       </span>
                     </button>

@@ -28,6 +28,7 @@ import { StorefrontSeo } from './storefront-seo';
 import { AnalyticsService, catalogItem } from '../../core/analytics/analytics.service';
 import { ReferralCode } from './referral-code';
 import { ProductComparison } from './product-comparison';
+import { PREMIUM_PILOT_ENABLED } from './premium-pilot';
 
 @Component({
   selector: 'app-shop-page',
@@ -38,6 +39,7 @@ import { ProductComparison } from './product-comparison';
 })
 export class ShopPage {
   protected readonly lang = inject(StorefrontLanguage);
+  protected readonly premiumPilot = PREMIUM_PILOT_ENABLED;
   private readonly api = inject(StorefrontApi);
   private readonly seo = inject(StorefrontSeo);
   private readonly analytics = inject(AnalyticsService);

@@ -58,7 +58,7 @@ describe('P5 shopping drawer',()=>{
     drawer.querySelector<HTMLButtonElement>('[aria-label="Decrease quantity: Test ball"]')!.click();harness.detectChanges();
     expect(cart.lines()[0].quantity).toBe(1);
     expect(drawer.querySelector<HTMLButtonElement>('[aria-label="Increase quantity: Test ball"]')?.disabled).toBe(false);
-    expect(drawer.querySelector('.review-cart')?.getAttribute('href')).toBe('/cart');
+    expect(drawer.querySelector('.review-cart')?.getAttribute('href')).toBe('/cart-preview');
     drawer.querySelector<HTMLButtonElement>('.remove')!.click();harness.detectChanges();
     expect(cart.count()).toBe(0);expect(drawer.textContent).toContain('Your cart is empty');
     drawer.querySelector<HTMLButtonElement>('.close')!.click();harness.detectChanges();

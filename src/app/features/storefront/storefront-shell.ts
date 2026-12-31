@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, effect, inject } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { StorefrontLanguage } from './storefront-language';
@@ -17,7 +17,7 @@ import { StorefrontCart } from './storefront-cart';
   // the shop on the client to load fresh prices, stock and shopper state.
   host: { ngSkipHydration: 'true' },
   template: `
-    <div class="store" [attr.lang]="lang.locale()" [attr.dir]="lang.direction()">
+    <div class="store" [class.premium-transaction]="premium" [attr.lang]="lang.locale()" [attr.dir]="lang.direction()">
       <header class="store-header">
         <a
           [routerLink]="lang.locale() === 'ar' ? '/ar' : '/'"
@@ -27,10 +27,10 @@ import { StorefrontCart } from './storefront-cart';
           <img src="/assets/kora/Logo.svg" alt="KORA" width="121" height="26" />
         </a>
         <nav [attr.aria-label]="lang.pick('Store navigation', 'التنقل في المتجر')">
-          <a [routerLink]="lang.shopPath()" routerLinkActive="active">{{ lang.pick('Shop', 'المتجر') }}</a>
+          <a [routerLink]="shopPath()" routerLinkActive="active">{{ premium ? lang.pick('Arena', 'أرينا') : lang.pick('Shop', 'المتجر') }}</a>
           @if (account.enabled()) {<a routerLink="/account" routerLinkActive="active">{{lang.pick('Account','حسابي')}}</a>}
           <a
-            routerLink="/cart"
+            [routerLink]="premium ? '/cart-preview' : '/cart'"
             routerLinkActive="active"
             class="cart-link"
             [attr.aria-label]="
@@ -42,6 +42,7 @@ import { StorefrontCart } from './storefront-cart';
               <span class="cart-count" aria-hidden="true">{{ cartCount() }}</span>
             }
           </a>
+          @if (premium) {<a routerLink="/cart">{{ lang.pick('Classic cart', 'السلة الحالية') }}</a>}
         </nav>
         <div class="language" [attr.aria-label]="lang.pick('Language', 'اللغة')" role="group">
           <button
@@ -86,6 +87,8 @@ import { StorefrontCart } from './storefront-cart';
 })
 export class StorefrontShell {
   protected readonly lang = inject(StorefrontLanguage);
+  protected readonly premium = inject(ActivatedRoute).snapshot.data['premiumTransaction'] === true;
+  protected shopPath(): string { return this.premium ? this.lang.pick('/shop-preview','/ar/shop-preview') : this.lang.shopPath(); }
   protected readonly account = inject(CustomerAccountApi);
   protected readonly cart = inject(StorefrontCart);
   protected readonly checkout = inject(CheckoutSession);

@@ -1,0 +1,29 @@
+.premium-checkout {
+  --arena-line:#c8d5cc; --arena-muted:#53685e; color:#0c1416;
+  max-width:1512px;padding-inline:clamp(1rem,4vw,4.5rem);
+}
+.premium-checkout .heading {border-block-end:1px solid var(--arena-line);padding-block-end:1rem;}
+.premium-checkout h1 {font-size:clamp(2rem,4.5vw,4.2rem);letter-spacing:-.03em;}
+.premium-checkout h1:lang(ar) {letter-spacing:normal;line-height:1.4;}
+.premium-checkout .layout {gap:clamp(1rem,3vw,2.5rem);}
+.premium-checkout .panel {border-color:var(--arena-line);border-radius:4px;}
+.premium-checkout legend {color:#142424;border-inline-start:3px solid #c91018;padding-inline:.6rem;}
+.premium-checkout :is(input:not([type='checkbox']):not([type='radio']),textarea,select) {border-color:#91a69a;border-radius:3px;color:#0c1416;min-height:44px;}
+.premium-checkout .accept input[type='radio'] {width:20px;height:20px;padding:0;min-height:0;}
+.premium-checkout .accept {background:#e5eee7;border-radius:3px;}
+.premium-checkout .primary {background:#bd121b;border-color:#bd121b;border-radius:3px;}
+.premium-checkout .primary:disabled {background:#dce4df;border-color:#dce4df;color:#52675f;}
+.premium-checkout .secondary {border-color:#61796c;color:#142424;border-radius:3px;}
+.premium-checkout .secondary:disabled {background:#e5ebe6;color:#53685e;}
+.premium-checkout .summary {background:#142424;color:#f0f3ef;border-color:#354840;box-shadow:0 12px 30px #132e201a;}
+.premium-checkout .summary > .panel {color:#0c1416;background:#f0f3ef;}
+.premium-checkout .summary > :is(small,.hint),.premium-checkout .summary .line small {color:#c3d0c8;}
+.premium-checkout .summary .line {border-color:#52685d;}
+.premium-checkout .summary .line > div {min-width:0;overflow-wrap:anywhere;}
+.premium-checkout .summary .line b,.premium-checkout .summary dd {white-space:normal;overflow-wrap:anywhere;text-align:end;}
+.premium-checkout .summary .total {border-color:#657b70;font-size:clamp(1.2rem,2.2vw,1.65rem);}
+.premium-checkout .summary .accept,.premium-checkout .promotion-applied {color:#142424;}
+.premium-checkout .summary > a:focus-visible,.premium-checkout .summary > button:focus-visible {outline-color:white;}
+.premium-checkout .summary .panel .secondary {margin-block-start:.5rem;}
+.premium-checkout .summary app-checkout-challenge {display:block;min-width:0;}
+@media(max-width:800px){.premium-checkout .layout{grid-template-columns:minmax(0,1fr);}}

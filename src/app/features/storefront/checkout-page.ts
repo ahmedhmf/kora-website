@@ -23,15 +23,19 @@ import {
 import { PaymentMethod, QuoteRequest, QuoteResponse, ShippingRegionLabel } from './storefront.models';
 import { ReferralCode,normalizeReferral } from './referral-code';
 import { formatEgp } from './storefront-format';
+import { TransactionProgress } from './transaction-progress';
 
 @Component({
   selector: 'app-checkout-page',
-  imports: [FormsModule, RouterLink, CheckoutChallenge, CartReminderPanel],
+  imports: [FormsModule, RouterLink, CheckoutChallenge, CartReminderPanel, TransactionProgress],
   templateUrl: './checkout-page.html',
-  styleUrl: './checkout-page.scss',
+  styleUrls: ['./checkout-page.scss','./premium-checkout.scss'],
 })
 export class CheckoutPage {
   readonly lang = inject(StorefrontLanguage);
+  readonly premium = inject(ActivatedRoute).snapshot.data['premiumTransaction'] === true;
+  shopPath(): string { return this.premium ? this.lang.pick('/shop-preview','/ar/shop-preview') : this.lang.shopPath(); }
+  cartPath(): string { return this.premium ? '/cart-preview' : '/cart'; }
   readonly cart = inject(StorefrontCart);
   readonly session = inject(CheckoutSession);
   readonly account=inject(CustomerAccountApi);readonly savedAddresses=signal<CustomerAddress[]>([]);

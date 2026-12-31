@@ -21,6 +21,15 @@ export const storefrontRoutes: Routes = [
   {
     path: '',
     component: StorefrontShell,
+    data: {premiumTransaction: true},
+    children: [
+      {path:'cart-preview', data:{premiumTransaction:true}, loadComponent:()=>import('./cart-page').then(m=>m.CartPage)},
+      {path:'checkout-preview', data:{premiumTransaction:true}, loadComponent:()=>import('./checkout-page').then(m=>m.CheckoutPage)},
+    ],
+  },
+  {
+    path: '',
+    component: StorefrontShell,
     children: [
       ...catalogRoutes('shop', 'en'),
       {path:'support',loadComponent:()=>import('./support-page').then(m=>m.SupportPage)},

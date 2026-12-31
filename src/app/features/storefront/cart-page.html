@@ -1,4 +1,5 @@
-<section class="cart-page">
+<section class="cart-page" [class.premium-cart]="premium">
+  @if(premium){<app-transaction-progress step="cart" />}
   <header class="cart-heading">
     <div>
       <h1>{{ lang.pick('Your cart', 'سلة التسوق') }}</h1>
@@ -6,7 +7,7 @@
         {{ lang.pick('Items:', 'عدد القطع:') }} <strong>{{ number(cart.count()) }}</strong>
       </p>
     </div>
-    <a class="text-link" [routerLink]="lang.shopPath()">{{
+    <a class="text-link" [routerLink]="shopPath()">{{
       lang.pick('Continue shopping', 'متابعة التسوق')
     }}</a>
   </header>
@@ -34,7 +35,7 @@
           )
         }}
       </p>
-      <a class="primary" [routerLink]="lang.shopPath()">{{ lang.pick('Shop KORA', 'تسوق كورا') }}</a>
+      <a class="primary" [routerLink]="shopPath()">{{ lang.pick('Shop KORA', 'تسوق كورا') }}</a>
     </div>
   } @else {
     <div class="cart-layout">
@@ -58,13 +59,13 @@
           <article class="cart-item">
             <a
               class="item-image"
-              [routerLink]="lang.productPath(view.line.slug)"
+              [routerLink]="productPath(view.line.slug)"
               [attr.aria-label]="name(view)"
             >
               <app-store-media [path]="image(view)" />
             </a>
             <div class="item-main">
-              <a class="item-name" [routerLink]="lang.productPath(view.line.slug)" dir="auto">{{
+              <a class="item-name" [routerLink]="productPath(view.line.slug)" dir="auto">{{
                 name(view)
               }}</a>
               @if (size(view) !== null || color(view) !== null) {
@@ -237,28 +238,28 @@
           <app-cart-reminder-panel />
         }
         @if (checkout.uncertain()) {
-          <a class="primary" routerLink="/checkout">{{
+          <a class="primary" [routerLink]="checkoutPath()">{{
             lang.pick('Recover previous order', 'استعادة الطلب السابق')
           }}</a>
         } @else if (checkoutReady() && eligible()) {
-          <a class="primary" routerLink="/checkout">{{
+          <a class="primary" [routerLink]="checkoutPath()">{{
             lang.pick('Proceed to checkout', 'إتمام الطلب')
           }}</a>
         } @else {
           <div class="checkout-unavailable" role="status">
             {{
               lang.pick(
-                'Online checkout is not available yet.',
-                'إتمام الطلب عبر الإنترنت غير متاح حالياً.'
+                premium ? (checking() ? 'Checking prices and stock…' : needsAttention() || changed() || exceedsAmount() ? 'Review your cart before checkout.' : 'Checking delivery availability or checkout is temporarily unavailable.') : 'Online checkout is not available yet.',
+                premium ? (checking() ? 'جارٍ التحقق من الأسعار والتوفر…' : needsAttention() || changed() || exceedsAmount() ? 'راجع سلتك قبل إتمام الطلب.' : 'جارٍ التحقق من التوصيل أو إتمام الطلب غير متاح مؤقتاً.') : 'إتمام الطلب عبر الإنترنت غير متاح حالياً.'
               )
             }}
           </div>
         }
-        <a [routerLink]="lang.shopPath()" class="primary">{{
+        <a [routerLink]="shopPath()" class="primary">{{
           lang.pick('Continue shopping', 'متابعة التسوق')
         }}</a>
       </aside>
     </div>
   }
-@if(cart.count()){<app-merchandising [slugs]="cartSlugs()" />}
+@if(cart.count()){<app-merchandising [slugs]="cartSlugs()" [premiumPreview]="premium" />}
 </section>

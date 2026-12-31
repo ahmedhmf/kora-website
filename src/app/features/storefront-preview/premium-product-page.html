@@ -229,7 +229,7 @@
                   {{ lang.pick('Added to your cart:', 'تمت الإضافة إلى السلة:') }}
                   <strong>{{ number(addedQuantity()) }}</strong>
                 </p>
-                <a routerLink="/cart">{{ lang.pick('View cart', 'عرض السلة') }}</a>
+                <a routerLink="/cart-preview">{{ lang.pick('View cart', 'عرض السلة') }}</a>
               </div>
             } @else {
               <p class="cart-hint" role="alert">{{ cartError(result) }}</p>
@@ -298,7 +298,7 @@
           <div class="sticky-info">
             <strong>{{ money(variant.price.amountMinor * quantity()) }}</strong>
             <small dir="auto">{{ variant.size }} @if (variant.size && variant.color) { · } {{ variant.color }} · {{ lang.pick('Qty','الكمية') }} {{ number(quantity()) }}</small>
-            @if (addResult() === 'ok') { <span role="status"><a routerLink="/cart">{{ lang.pick('Added · View cart', 'تمت الإضافة · عرض السلة') }}</a></span> }
+            @if (addResult() === 'ok') { <span role="status"><a routerLink="/cart-preview">{{ lang.pick('Added · View cart', 'تمت الإضافة · عرض السلة') }}</a></span> }
             @else if (addResult(); as result) { <small role="alert">{{ cartError(result) }}</small> }
           </div>
           <button type="button" [disabled]="!available() || quantity() > capacity()" (click)="addToCart()">

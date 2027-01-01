@@ -92,7 +92,7 @@ describe('parallel KORA Arena preview', () => {
     expect(root.querySelectorAll('.pitch-ball')).toHaveLength(3);
     expect(root.querySelector('.pitch-ball')?.getAttribute('href')).toBe('/shop-preview/ball-0');
   });
-  it('layers distinct approved variant photos, keeps all choices accessible and cancels stale preview requests', async () => {
+  it('layers exact variants even when photos are shared, keeps all choices accessible and cancels stale preview requests', async () => {
     const harness = await RouterTestingHarness.create('/shop-preview');
     http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[item],nextCursor:null});
     harness.detectChanges();
@@ -105,19 +105,21 @@ describe('parallel KORA Arena preview', () => {
     http.expectOne(api+'/test-ball?locale=en').flush(detail);
     harness.detectChanges();
     const root=harness.routeNativeElement!;
-    expect(root.querySelectorAll('.rear-ball')).toHaveLength(2);
+    expect(root.querySelectorAll('.rear-ball')).toHaveLength(3);
     expect(root.querySelector('.variants-trigger')?.textContent).toContain('(5)');
     expect(root.querySelector('.rear-ball')?.getAttribute('aria-label')).toContain('Colour 1');
-    expect(root.querySelector('.rear-ball')?.getAttribute('aria-label')).toContain('Colour 2');
-    // Shared photo opens the full lineup instead of guessing which SKU.
-    root.querySelector<HTMLButtonElement>('.rear-ball')!.click();
+    expect(root.querySelector('.rear-ball[data-variant-id="12"]')?.getAttribute('aria-label')).toContain('Colour 2');
+    expect(root.querySelector('.pitch-ball[data-variant-id="10"]')).not.toBeNull();
+    expect(root.querySelector('.rear-ball[data-variant-id="10"]')).toBeNull();
+    // Even when variants share a photo, the dedicated variant control opens every SKU.
+    root.querySelector<HTMLButtonElement>('.variants-trigger')!.click();
     harness.detectChanges();
     http.expectOne(api+'/test-ball?locale=en').flush(detail);
     harness.detectChanges();
     expect(root.querySelectorAll('.variant-ball')).toHaveLength(3);
     root.querySelector<HTMLButtonElement>('.variant-back')!.click();
     harness.detectChanges();
-    expect(root.querySelectorAll('.rear-ball')).toHaveLength(2);
+    expect(root.querySelectorAll('.rear-ball')).toHaveLength(3);
     root.querySelector<HTMLButtonElement>('.category-nav button:nth-child(2)')!.click();
     harness.detectChanges();
     http.expectOne(api+'?locale=en&category=football&limit=12').flush({market:'EG',locale:'en',items:[item],nextCursor:null});

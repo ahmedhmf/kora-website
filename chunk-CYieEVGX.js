@@ -1,1 +1,0 @@
-import"./main-DFSO2FA2.js";import"./chunk-B-0kkDAP.js";import"./chunk-CbmGS9it.js";import"./chunk-BRKbmT8W.js";import"./chunk-DP85OUBy.js";import{n as Pt}from"./chunk-hUmwYv09.js";export{Pt as ProductPage};

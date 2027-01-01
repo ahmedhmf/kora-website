@@ -17,7 +17,15 @@ export function assignedMedia(detail: ProductDetail | null | undefined, variant:
 }
 export function displayMedia(detail: ProductDetail | null | undefined, variant?: ProductVariant | null): ProductMedia[] {
   const images = assignedMedia(detail,variant);
-  return images.length ? images : Array.isArray(detail?.media) ? detail.media : [];
+  if (images.length) return images;
+  const gallery = Array.isArray(detail?.media) ? detail.media : [];
+  // A model-wide viewer (no SKU selected) can still browse all approved photos.
+  if (!variant) return gallery;
+  // Only genuinely shared photos are safe as a fallback for an unillustrated SKU.
+  const assignedIds = new Set((detail?.variants ?? []).flatMap(sku =>
+    assignedMedia(detail,sku).map(image => image.id),
+  ));
+  return gallery.filter(image => !assignedIds.has(image.id));
 }
 export function primaryMedia(images: ProductMedia[]): ProductMedia | undefined {
   return images.find(image => image.primary) ?? images[0];

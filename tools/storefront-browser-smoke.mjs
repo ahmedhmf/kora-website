@@ -218,7 +218,7 @@ try{
   const rear = page.locator('.rear-ball[data-variant-id="11"]');
   await rear.waitFor({state:'visible'});
   assert.match(await rear.locator('img').getAttribute('src'),/000000000111\/poster$/,'main pitch uses assigned variant rotation poster');
-  assert.match(await page.locator('.variants-trigger[data-slug="fixture-1"]').textContent(),/\((5|٥)\)/,'complete SKU count');
+  assert.match(await page.locator('.variants-trigger[data-slug="fixture-1"]').textContent(),locale==='ar'?/الألوان: ٣ · المقاسات: ٣/:/3 colours · 3 sizes/,'distinct colour and size counts');
   // Click an exposed edge rather than the deliberately overlapped centre.
   const exposed = await rear.evaluate(button=>{
     const rect=button.getBoundingClientRect();
@@ -354,10 +354,20 @@ try{
   await technology.locator('.layer.active[data-layer="bladder"]').waitFor({state:'visible'});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'technology horizontal overflow');
   console.log(locale+' '+width+' ball technology: selection, keyboard, published data, conceptual illustration and construction photo verified');
-  await page.locator('.premium-product .thumb').nth(1).click();
+  const gallery=page.locator('.premium-product .gallery');
+  assert.equal(await gallery.locator('.thumb').count(),2,'unassigned SKU shows shared photos only');
+  const black=page.locator('.premium-product .variant').filter({hasText:'Black'});
+  await black.click();
+  await gallery.locator('.main-image img[src*="000000000011"]').waitFor({state:'visible'});
+  assert.match(await gallery.locator('.main-image img').getAttribute('src'),/000000000011/,'selected SKU photo only');
+  assert.equal(await gallery.locator('.thumb').count(),0,'no thumbnails from other SKUs');
+  await page.locator('.premium-product .variant').filter({hasText:'White / Red'}).click();
+  await gallery.locator('.thumb').nth(1).click();
+  await gallery.locator('.main-image img[src*="000000000012"]').waitFor({state:'visible'});
+  assert.match(await gallery.locator('.main-image img').getAttribute('src'),/000000000012/,'unassigned SKU gallery excludes Black photo');
   await page.locator('.premium-product .view-image').click();
   await viewer.waitFor({state:'visible'});
-  await viewer.locator('.position').filter({hasText:'2 / 3'}).waitFor({state:'visible'});
+  await viewer.locator('.position').filter({hasText:'2 / 2'}).waitFor({state:'visible'});
   await page.keyboard.press('Escape');
   await viewer.waitFor({state:'detached'});
   await page.waitForFunction(()=>document.activeElement===document.querySelector('.view-image'));

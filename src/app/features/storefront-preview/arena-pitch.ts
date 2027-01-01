@@ -24,6 +24,22 @@ export function ballLayers(item: ProductSummary, detail?: ProductDetail): BallLa
   return (detail?.variants??[]).slice(1,4).map(variant=>ballLayer(item,detail,variant));
 }
 
+// Count distinct shopper-facing options, not SKU combinations or stock units.
+export function variantOptionsLabel(variants: ProductVariant[], locale: StoreLocale): string {
+  const count = (values: (string | null)[]) => new Set(
+    values.map(value => value?.trim().toLowerCase()).filter(Boolean),
+  ).size;
+  const colors = count(variants.map(variant => variant.color));
+  const sizes = count(variants.map(variant => variant.size));
+  const number = new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG');
+  const label = (n: number, singular: string, plural: string, arabic: string) =>
+    locale === 'ar' ? arabic + ': ' + number.format(n) : number.format(n) + ' ' + (n === 1 ? singular : plural);
+  return [
+    colors ? label(colors,'colour','colours','الألوان') : '',
+    sizes ? label(sizes,'size','sizes','المقاسات') : '',
+  ].filter(Boolean).join(' · ');
+}
+
 @Component({
   selector: 'app-arena-pitch',
   imports: [RouterLink, StorefrontMedia],
@@ -55,9 +71,8 @@ export class ArenaPitch {
       this.layerShop.emit({item,variant:layer.variants[0]});
     } else this.variantsRequested.emit(item);
   }
-  protected variantCount(item: ProductSummary): string {
-    const count = this.lineupDetails().get(item.slug)?.variants.length;
-    return count ? new Intl.NumberFormat(this.t('en-EG','ar-EG')).format(count) : '';
+  protected variantSummary(item: ProductSummary): string {
+    return variantOptionsLabel(this.lineupDetails().get(item.slug)?.variants ?? [],this.locale());
   }
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('scene');
   constructor() {

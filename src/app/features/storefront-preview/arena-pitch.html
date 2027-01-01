@@ -57,7 +57,7 @@
                     <span class="ball-caption"><strong>{{ item.name }}</strong><small>{{ price(item) }}</small>@if (item.availability !== 'in_stock') {<small class="variant-stock unavailable">{{ availability(item) }}</small>}</span>
                   </a>
                   </div>
-                  <button class="variants-trigger" type="button" [attr.data-slug]="item.slug" [attr.aria-label]="t('Show variants: ','اعرض الخيارات: ') + item.name + (variantCount(item) ? ' (' + variantCount(item) + ')' : '')" (click)="variantsRequested.emit(item)">{{ t('Variants','الخيارات') }} @if (variantCount(item); as count) { ({{ count }}) } <span aria-hidden="true">+</span></button>
+                  <button class="variants-trigger" type="button" [attr.data-slug]="item.slug" [attr.aria-label]="t('Show variants: ','اعرض الخيارات: ') + item.name + (variantSummary(item) ? ', ' + variantSummary(item) : '')" (click)="variantsRequested.emit(item)"><span>{{ variantSummary(item) || t('Variants','الخيارات') }}</span> <span aria-hidden="true">+</span></button>
                 </div>
               }
             </div>

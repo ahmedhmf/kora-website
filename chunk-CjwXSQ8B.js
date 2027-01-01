@@ -1,1 +1,0 @@
-import"./main-VRSJLAAK.js";import"./chunk-BIaRgo-T.js";import"./chunk-CgyBDCMQ.js";import"./chunk-BBzd66KC.js";import"./chunk-ImyqEzfr.js";import{n as Pt}from"./chunk-CW90-qY9.js";export{Pt as ProductPage};

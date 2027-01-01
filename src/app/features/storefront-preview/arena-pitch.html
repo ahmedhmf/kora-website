@@ -22,7 +22,7 @@
                   <div class="pitch-entry">
                     <button class="pitch-ball variant-ball" type="button" [attr.data-variant-id]="variant.productId"
                       [disabled]="!canShop(variant)" aria-haspopup="dialog" (click)="variantShop.emit(variant)">
-                      <span class="ball-media"><app-store-media [rotation]="variant.rotation" [path]="photo.path" [alt]="''" [width]="photo.width" [height]="photo.height" [eager]="true" sizes="(max-width: 640px) 125px, 260px" /></span>
+                      <span class="ball-media"><app-store-media [rotation]="variant.rotation" [path]="photo?.path ?? null" [alt]="''" [width]="photo?.width" [height]="photo?.height" [eager]="true" sizes="(max-width: 640px) 125px, 260px" /></span>
                       <span class="ball-caption">
                         <strong>{{ variantLabel(variant) }}</strong>
                         <small>{{ variantPrice(variant) }}</small>
@@ -41,19 +41,21 @@
               @for (item of arena(); track item.slug) {
                 @let rear = layers().get(item.slug) ?? [];
                 @let frontBall = front().get(item.slug);
-                @let frontPhoto = frontBall?.image ?? item.image;
+                @let frontPhoto = frontBall ? frontBall.image : item.image;
                 <div class="pitch-entry">
-                  <div class="model-cluster" [class.has-layers]="rear.length" [attr.data-layers]="rear.length">
+                  <div class="model-cluster" [class.has-layers]="rear.length" [class.has-many-layers]="rear.length > 3" [attr.data-layers]="rear.length">
+                    <div class="rear-strip">
                     @for (layer of rear; track layer.key) {
-                      <button type="button" class="rear-ball" [attr.data-variant-id]="layer.variants.length === 1 ? layer.variants[0].productId : null"
+                      <button type="button" class="rear-ball" [attr.data-colour]="layer.variants[0]?.color ?? null" [attr.data-variant-id]="layer.variants.length === 1 ? layer.variants[0].productId : null"
                         [attr.aria-label]="layerLabel(item,layer)" [attr.title]="layerLabel(item,layer)"
                         [attr.aria-haspopup]="layer.variants.length === 1 && canShop(layer.variants[0]) ? 'dialog' : null"
                         (click)="selectLayer(item,layer)">
-                        <span class="rear-media"><app-store-media [rotation]="layer.rotation" [path]="layer.image.path" [alt]="''" [width]="layer.image.width" [height]="layer.image.height" [eager]="true" sizes="(max-width: 640px) 90px, 220px" /></span>
+                        <span class="rear-media"><app-store-media [rotation]="layer.rotation" [path]="layer.image?.path ?? null" [alt]="''" [width]="layer.image?.width" [height]="layer.image?.height" [eager]="true" sizes="(max-width: 640px) 90px, 220px" /></span>
                       </button>
                     }
-                  <a class="pitch-ball" [routerLink]="productPath(item)" [attr.data-variant-id]="frontBall?.variants?.[0]?.productId ?? null" [attr.aria-label]="item.name + ', ' + price(item) + ', ' + availability(item)">
-                    <span class="ball-media"><app-store-media [rotation]="frontBall?.rotation" [path]="frontPhoto.path" [alt]="frontPhoto.alt || item.name" [width]="frontPhoto.width" [height]="frontPhoto.height" [eager]="true" sizes="(max-width: 640px) 125px, (max-width: 1050px) 220px, 320px" /></span>
+                    </div>
+                  <a class="pitch-ball" [routerLink]="productPath(item)" [attr.data-variant-id]="frontBall?.variants?.[0]?.productId ?? null" [attr.data-colour]="frontBall?.variants?.[0]?.color ?? null" [attr.aria-label]="item.name + ', ' + price(item) + ', ' + availability(item)">
+                    <span class="ball-media"><app-store-media [rotation]="frontBall?.rotation" [path]="frontPhoto?.path ?? null" [alt]="frontPhoto?.alt || item.name" [width]="frontPhoto?.width" [height]="frontPhoto?.height" [eager]="true" sizes="(max-width: 640px) 125px, (max-width: 1050px) 220px, 320px" /></span>
                     <span class="ball-caption"><strong>{{ item.name }}</strong><small>{{ price(item) }}</small>@if (item.availability !== 'in_stock') {<small class="variant-stock unavailable">{{ availability(item) }}</small>}</span>
                   </a>
                   </div>

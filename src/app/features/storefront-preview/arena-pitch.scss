@@ -133,5 +133,16 @@
 @media(max-width:640px) {
   .has-layers .pitch-ball .ball-media {width:76%;}
   .rear-ball {width:62%;}
-  .variants-trigger {white-space:normal;}
+}
+
+/* Preserve the overlapping pitch composition for up to four colours.
+   Larger colour ranges use a compact, scrollable row so no colour is dropped. */
+.rear-strip {display:contents;}
+.has-many-layers {padding-top:0;flex-direction:column;align-items:center;}
+.has-many-layers .rear-strip {
+  display:flex;gap:.2rem;width:100%;overflow-x:auto;
+  padding:.2rem;scrollbar-width:thin;
+}
+.has-many-layers .rear-ball {
+  position:relative;inset:auto;flex:0 0 max(44px,23%);width:auto;
 }

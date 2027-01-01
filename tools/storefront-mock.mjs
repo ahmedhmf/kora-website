@@ -87,6 +87,7 @@ function fixture(locale, index) {
     price: { ...money, amountMinor },
     availability: inStock ? 'in_stock' : 'out_of_stock',
     maxOrderQuantity: inStock ? 5 : 0,
+    ...(index===1 && i===0 ? {rotation:rotationFixture(slug,110)} : {}),
     ...(index===1 && i===1 ? {media:[(({art,...image})=>({...image,primary:true}))(media[1])],rotation:rotationFixture(slug,111)} : {}),
   }));
   const amounts = variants.map((v) => v.price.amountMinor);
@@ -101,7 +102,7 @@ function fixture(locale, index) {
     price: { ...money, minAmountMinor: Math.min(...amounts), maxAmountMinor: Math.max(...amounts) },
     availability: variants.some((v) => v.availability === 'in_stock') ? 'in_stock' : 'out_of_stock',
     image,
-    ...(index===1?{rotation:rotationFixture(slug,110)}:{}),
+    ...(variants[0].rotation?{rotation:variants[0].rotation}:{}),
   };
   const detail = {
     slug,

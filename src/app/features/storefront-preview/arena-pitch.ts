@@ -14,21 +14,14 @@ interface BallLayer {
   variants: ProductVariant[];
 }
 
-// One layer per distinct approved photo; size-only variants sharing a photo
-// remain individually selectable in the full lineup.
+// The first selected SKU is the front ball. Every rear ball is an exact SKU,
+// never a model-level animation or a rotation borrowed from another colour.
+export function ballLayer(item:ProductSummary,detail:ProductDetail|undefined|null,variant?:ProductVariant):BallLayer {
+  const image=primaryMedia(assignedMedia(detail,variant))??primaryMedia(detail?.media??[])??item.image;
+  return {key:variant?String(variant.productId):item.slug,image,rotation:variant?.rotation,variants:variant?[variant]:[]};
+}
 export function ballLayers(item: ProductSummary, detail?: ProductDetail): BallLayer[] {
-  if (!detail || detail.variants.length < 2) return [];
-  const groups = new Map<string,BallLayer>();
-  for (const variant of detail.variants) {
-    const image = primaryMedia(assignedMedia(detail,variant));
-    const rotation=variant.rotation;
-    if (!rotation&&(!image || image.path === item.image.path)) continue;
-    const key=rotation?.path??image!.path;
-    const existing = groups.get(key);
-    if (existing) existing.variants.push(variant);
-    else groups.set(key,{key,image:image??item.image,rotation,variants:[variant]});
-  }
-  return [...groups.values()].slice(0,3);
+  return (detail?.variants??[]).slice(1,4).map(variant=>ballLayer(item,detail,variant));
 }
 
 @Component({
@@ -42,6 +35,7 @@ export class ArenaPitch {
   readonly locale = input.required<StoreLocale>();
   readonly arena = input.required<ProductSummary[]>();
   readonly lineupDetails = input<ReadonlyMap<string,ProductDetail>>(new Map());
+  protected readonly front = computed(() => new Map(this.arena().map(item => {const detail=this.lineupDetails().get(item.slug);return [item.slug,ballLayer(item,detail,detail?.variants[0])];})));
   protected readonly layers = computed(() => new Map(this.arena().map(item => [item.slug,ballLayers(item,this.lineupDetails().get(item.slug))])));
   readonly variantItem = input<ProductSummary | null>(null);
   readonly variantDetail = input<ProductDetail | null>(null);
@@ -97,6 +91,7 @@ export class ArenaPitch {
   protected price(item: ProductSummary): string { return formatRange(item.price,this.locale()); }
   protected productPath(item: ProductSummary): string { return this.t('/shop-preview/', '/ar/shop-preview/') + item.slug; }
   protected variantImage(variant:ProductVariant) { return primaryMedia(assignedMedia(this.variantDetail(),variant)); }
+  protected variantPhoto(item:ProductSummary,variant:ProductVariant){return ballLayer(item,this.variantDetail(),variant).image;}
   protected variantLabel(variant: ProductVariant): string {
     return [variant.size ? this.t('Size ','مقاس ') + variant.size : '',variant.color].filter(Boolean).join(' · ') || this.t('Standard','قياسي');
   }

@@ -160,6 +160,38 @@ assert.equal(shell.window.document.querySelector('meta[property="og:url"]'), nul
 assert.equal(shell.window.document.querySelectorAll('link[rel="alternate"][hreflang]').length, 0);
 shell.window.close();
 
+// Validate independently against the normalized snapshot and the initially selected SKU.
+// Do not assume that the model's primary photo is the selected SKU's photo.
+function assertProductGallery(d, product, variant, path) {
+  const assignedIds = new Set(product.variants.flatMap(v => (v.media ?? []).map(img => img.id)));
+  const gallery = variant.media?.length ? variant.media : product.media.filter(img => !assignedIds.has(img.id));
+  const main = gallery.find(img => img.primary) ?? gallery[0];
+  const url = img => 'https://world.korafc.com/api' + img.path;
+  const schema=JSON.parse(d.querySelector('script[data-kora-seo]').textContent);
+  assert.deepEqual(schema.image,gallery.map(url),path+' schema image gallery');
+  assert.equal(!!d.querySelector('.gallery-navigation'),gallery.length>1,path+' gallery navigation');
+  assert.deepEqual([...d.querySelectorAll('.thumb img')].map(img=>img.getAttribute('src')),gallery.length>1?gallery.map(url):[],path+' thumbnails');
+  if (!main) {
+    assert.equal(d.querySelector('meta[property="og:image"]'),null,path);
+    assert.equal(d.querySelector('meta[name="twitter:image"]'),null,path);
+    assert.ok(d.querySelector('.main-image .fallback'),path+' image placeholder');
+    return;
+  }
+  const mainUrl=url(main);
+  assert.equal(d.querySelector('meta[property="og:image"]')?.content,mainUrl,path+' Open Graph image');
+  assert.equal(d.querySelector('meta[name="twitter:image"]')?.content,mainUrl,path+' Twitter image');
+  const img=d.querySelector('.main-image img');
+  assert.equal(img?.getAttribute('src'),mainUrl,path+' main gallery image');
+  assert.ok(img.getAttribute('alt')?.trim(),path);
+  assert.equal(img.getAttribute('loading'),'eager',path);
+  assert.equal(img.getAttribute('fetchpriority'),'high',path);
+  if(main.width&&main.height){
+    assert.equal(img.getAttribute('width'),String(main.width),path);
+    assert.equal(img.getAttribute('height'),String(main.height),path);
+    if(main.width>320)assert.ok(img.getAttribute('srcset').includes(mainUrl+'?w=320 320w'),path);
+  }
+}
+
 const snapshot=JSON.parse(readFileSync(snapshotFile,'utf8'));
 for(const path of storePaths(snapshot)){
   const {window}=new JSDOM(readFileSync(join(directory,path.slice(1),'index.html'),'utf8'));
@@ -178,7 +210,6 @@ for(const path of storePaths(snapshot)){
     assert.equal(d.querySelectorAll('h1').length,1);
     assert.ok(d.querySelector('.purchase-policies a[href="'+(locale==='ar'?'/ar':'')+'/return-policy"]'));
     assert.ok(d.querySelector('.purchase-policies a[href="'+(locale==='ar'?'/ar':'')+'/shipping-policy"]'));
-    assert.equal(!!d.querySelector('.gallery-navigation'),product.media.length>1);
     const schema=JSON.parse(d.querySelector('script[data-kora-seo]').textContent);
     assert.equal(schema['@type'],'Product');
     assert.equal(schema.name,product.name);
@@ -190,19 +221,8 @@ for(const path of storePaths(snapshot)){
     assert.deepEqual([...d.querySelectorAll('.technical-grid dd')].map(e=>e.textContent.trim()),specs.map(s=>s.value));
     assert.deepEqual(schema.additionalProperty??[],specs.map(s=>({'@type':'PropertyValue',propertyID:s.key,name:s.label,value:s.value})));
     assert.equal(!!d.querySelector('.technical-specifications'),specs.length>0);
-    const main=product.media.find(i=>i.primary)??product.media[0];
-    const mainUrl='https://world.korafc.com/api'+main.path;
-    assert.equal(d.querySelector('meta[property="og:image"]').content,mainUrl);
-    const img=d.querySelector('.main-image img');
-    assert.equal(img.getAttribute('src'),mainUrl);
-    assert.ok(img.getAttribute('alt')?.trim());
-    assert.equal(img.getAttribute('loading'),'eager');
-    assert.equal(img.getAttribute('fetchpriority'),'high');
-    if(main.width&&main.height){
-      assert.equal(img.getAttribute('width'),String(main.width));
-      assert.equal(img.getAttribute('height'),String(main.height));
-      if(main.width>320)assert.ok(img.getAttribute('srcset').includes(mainUrl+'?w=320 320w'));
-    }
+    const selected=product.variants.find(v=>v.availability==='in_stock')??product.variants[0];
+    assertProductGallery(d,product,selected,path);
   } else {
     const hero=d.querySelector('.hero-art img');
     assert.ok(hero.getAttribute('srcset').includes('4th-1280.webp 1280w'));
@@ -220,6 +240,7 @@ for(const locale of ['en','ar']) for(const product of snapshot[locale].products)
   const schema=JSON.parse(d.querySelector('script[data-kora-seo]').textContent);
   assert.equal(schema.offers.price,(variant.price.amountMinor/100).toFixed(2),path);
   assert.equal(schema.offers.availability,'https://schema.org/'+(variant.availability==='in_stock'?'InStock':'OutOfStock'),path);
+  assertProductGallery(d,product,variant,path);
   assert.ok(d.querySelector('.price')?.textContent.trim(),path);
   assert.deepEqual([...d.querySelectorAll('.product-faq details p')].map(e=>e.textContent.trim()),(product.faqs??[]).map(f=>f.answer));
   assert.deepEqual(schema.additionalProperty??[],(product.specifications??[]).map(s=>({'@type':'PropertyValue',propertyID:s.key,name:s.label,value:s.value})));

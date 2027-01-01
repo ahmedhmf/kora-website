@@ -42,3 +42,17 @@ test('preserves approved variant photos and rejects foreign or unlisted referenc
   assert.deepEqual(normalized.variants[0].media,[primary]);
   assert.equal(normalizeProduct({...product,variants:[{...product.variants[0],media:[{...primary,path:'/storefront/v1/products/other/media/'+primary.id}]}]},product.slug,'en').variants[0].media,undefined);
 });
+
+test('build fixture exercises different default variant and model primary photos',()=>{
+  const snap=fixtureSnapshot(true);
+  for(const locale of ['en','ar']){
+    const product=normalizeProduct(snap[locale].products[0],snap[locale].products[0].slug,locale);
+    const selected=product.variants.find(v=>v.availability==='in_stock');
+    assert.equal(selected.productId,2);
+    assert.notEqual(selected.media[0].id,product.media[0].id);
+    assert.equal(selected.media.length,2);
+    const assigned=new Set(product.variants.flatMap(v=>(v.media??[]).map(img=>img.id)));
+    assert.equal(product.media.filter(img=>!assigned.has(img.id)).length,1);
+    assert.equal(product.variants[2].media,undefined);
+  }
+});

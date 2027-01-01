@@ -160,8 +160,7 @@ export class ProductPage {
       if (this.route.snapshot.data['premiumPreview']) {
         this.seo.update(item ? item.name + ' | KORA Preview' : title, item?.shortDescription ?? '', false);
       } else if (item) {
-        const variant = this.params().has('variantId') ? this.selected() : undefined;
-        this.seo.product(variant ? { ...item, variants: [variant] } : item);
+        this.seo.product(item, this.selected(), this.params().has('variantId'));
       }
       else this.seo.update(title, '', false);
     });

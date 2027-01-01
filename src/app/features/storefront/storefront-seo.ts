@@ -3,7 +3,8 @@ import { SeoService } from '../../core/seo/seo.service';
 import { PageSeo, SITE_ORIGIN } from '../../core/seo/seo.config';
 import { StorefrontApi } from './storefront-api';
 import { StorefrontLanguage } from './storefront-language';
-import { ProductDetail } from './storefront.models';
+import { ProductDetail, ProductVariant } from './storefront.models';
+import { displayMedia, primaryMedia } from './storefront-variant-media';
 import { publicSpecifications } from './public-specifications';
 
 export function storeAlternates(slug?: string) {
@@ -50,12 +51,13 @@ export class StorefrontSeo {
     this.seo.apply({ title, description, indexable, language: this.lang.locale(),
       ...(indexable ? { alternates: storeAlternates() } : {}) }, indexable ? path : undefined);
   }
-  product(detail: ProductDetail): void {
+  product(detail: ProductDetail, selected?: ProductVariant, exactVariant = false): void {
     const path = this.lang.productPath(detail.slug);
-    const images = detail.media.flatMap(image => {
+    const gallery = displayMedia(detail, selected);
+    const images = gallery.flatMap(image => {
       try { return [this.api.image(image.path)]; } catch { return []; }
     });
-    const main = detail.media.find(image => image.primary) ?? detail.media[0];
+    const main = primaryMedia(gallery);
     const page: PageSeo = {
       title: detail.seoTitle.trim() || this.lang.pick(
         detail.name + ' | ' + (detail.category === 'football' ? 'Football' : detail.category === 'handball' ? 'Handball' : 'Sports Gear') + ' in Egypt | KORA®',
@@ -63,7 +65,7 @@ export class StorefrontSeo {
       ),
       description: detail.seoDescription.trim() || detail.shortDescription || detail.name,
       language: this.lang.locale(), alternates: storeAlternates(detail.slug),
-      structuredData: productSchema(detail, SITE_ORIGIN + path, images),
+      structuredData: productSchema(exactVariant && selected ? {...detail,variants:[selected]} : detail, SITE_ORIGIN + path, images),
     };
     if (main) {
       try { page.image = { path: '', absoluteUrl: this.api.image(main.path), alt: main.alt || detail.name, type: 'image/webp' }; } catch { /* invalid media is omitted */ }

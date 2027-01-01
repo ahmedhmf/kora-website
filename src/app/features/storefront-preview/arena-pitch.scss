@@ -72,7 +72,8 @@
 
 .stage-message {position:absolute;inset:45% 0 0;display:grid;place-content:center;text-align:center;padding:1rem;color:var(--arena-paper);font-weight:600;text-shadow:0 2px 12px #000;}
 .pitch-ball:focus-visible,.variants-trigger:focus-visible {outline:2px solid #fff;outline-offset:3px;}
-.variants-trigger {display:flex;align-items:center;justify-content:center;gap:.35rem;min-height:44px;padding:.35rem .7rem;border:1px solid #e4eee280;background:#081411ed;color:#fff;border-radius:3px;font-size:.83rem;font-weight:600;white-space:nowrap;max-width:100%;}
+.variants-trigger {display:flex;align-items:center;justify-content:center;gap:.35rem;min-height:44px;padding:.35rem .7rem;border:1px solid #e4eee280;background:#081411ed;color:#fff;border-radius:3px;font-size:.83rem;font-weight:600;white-space:normal;text-align:center;line-height:1.2;max-width:100%;}
+.stage[dir="rtl"] .variants-trigger {direction:rtl;}
 .variants-trigger:hover {background:#f0f3ef;color:#081411;}
 .variant-ball {cursor:pointer;background:transparent;border:0;text-align:center;padding:0;font:inherit;}
 .variant-ball:disabled {cursor:default;filter:brightness(.84);opacity:1;}

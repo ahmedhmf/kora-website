@@ -90,6 +90,33 @@ describe('parallel premium product page',()=>{
     expect(root.querySelectorAll('.shopping-drawer .cart-row')).toHaveLength(2);
     root.querySelector<HTMLButtonElement>('.shopping-drawer .close')!.click(); harness.detectChanges();
   });
+  it('switches the complete gallery to the selected SKU and resets the active photo',async()=>{
+    const third={...product.media[1],id:'aaaaaaaa-0000-4000-8000-000000000003',path:product.media[1].path.slice(0,-1)+'3'};
+    const detail={...product,media:[...product.media,third],variants:[
+      {...product.variants[0],media:product.media},
+      {...product.variants[1],media:[third]},
+      product.variants[2],
+    ]};
+    const harness=await RouterTestingHarness.create('/shop-preview/test-ball');
+    http.expectOne(api+'/test-ball?locale=en').flush(detail);
+    harness.detectChanges();
+    const root=harness.routeNativeElement!;
+    const main=()=>root.querySelector('.main-image img')?.getAttribute('src');
+    const select=(name:string)=>{
+      [...root.querySelectorAll<HTMLButtonElement>('.variant')].find(x=>x.textContent?.trim()===name)!.click();
+      harness.detectChanges();
+    };
+    expect(root.querySelectorAll('.thumb')).toHaveLength(2);
+    root.querySelector<HTMLButtonElement>('.thumb:last-child')!.click();harness.detectChanges();
+    expect(main()).toContain(product.media[1].id);
+    select('Blue');
+    expect(main()).toContain(third.id);
+    expect(root.querySelectorAll('.thumb')).toHaveLength(0);
+    select('Red');
+    expect(main()).toContain(product.media[0].id);
+    expect(root.querySelectorAll('.thumb')).toHaveLength(2);
+    expect(root.querySelector('.thumbs')?.innerHTML).not.toContain(third.id);
+  });
   it('uses Arabic detail, preserves same product on language link, and handles failure/retry',async()=>{
     const harness=await RouterTestingHarness.create('/ar/shop-preview/test-ball');
     http.expectOne(api+'/test-ball?locale=ar').flush('Unavailable',{status:503,statusText:'Unavailable'});

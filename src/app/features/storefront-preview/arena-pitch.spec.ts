@@ -1,4 +1,4 @@
-import { ballLayer, ballLayers } from './arena-pitch';
+import { ballLayer, ballLayers, variantOptionsLabel } from './arena-pitch';
 import { BallRotation, ProductDetail, ProductMedia, ProductSummary, ProductVariant } from '../storefront/storefront.models';
 
 const money={currency:'EGP',minorUnitExponent:2,taxInclusive:true} as const;
@@ -24,5 +24,20 @@ describe('Arena exact variant ball rendering',()=>{
     expect(ballLayer(item,updated,first).rotation?.id).toBe('white');
     expect(ballLayers(item,updated).map(x=>x.variants[0].productId)).toEqual([2]);
     expect(ballLayer(item,undefined).rotation).toBeUndefined();
+  });
+});
+
+describe('Arena variant option counts',()=>{
+  it('counts unique options even across multiple sizes and unavailable SKUs',()=>{
+    const options=[white,gold,{...white,productId:4,size:'4',availability:'out_of_stock' as const},
+      {...gold,productId:5,color:' GOLD ',size:'4'}];
+    expect(variantOptionsLabel(options,'en')).toBe('2 colours · 2 sizes');
+    expect(variantOptionsLabel(options,'ar')).toBe('الألوان: ٢ · المقاسات: ٢');
+  });
+  it('omits missing dimensions and labels singular options correctly',()=>{
+    expect(variantOptionsLabel([white],'en')).toBe('1 colour · 1 size');
+    expect(variantOptionsLabel([{...white,color:null}],'en')).toBe('1 size');
+    expect(variantOptionsLabel([{...white,size:null,color:'  '}],'en')).toBe('');
+    expect(variantOptionsLabel([],'en')).toBe('');
   });
 });

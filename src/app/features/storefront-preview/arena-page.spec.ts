@@ -106,7 +106,7 @@ describe('parallel KORA Arena preview', () => {
     harness.detectChanges();
     const root=harness.routeNativeElement!;
     expect(root.querySelectorAll('.rear-ball')).toHaveLength(3);
-    expect(root.querySelector('.variants-trigger')?.textContent).toContain('(5)');
+    expect(root.querySelector('.variants-trigger')?.textContent).toContain('5 colours · 1 size');
     expect(root.querySelector('.rear-ball')?.getAttribute('aria-label')).toContain('Colour 1');
     expect(root.querySelector('.rear-ball[data-variant-id="12"]')?.getAttribute('aria-label')).toContain('Colour 2');
     expect(root.querySelector('.pitch-ball[data-variant-id="10"]')).not.toBeNull();

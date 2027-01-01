@@ -17,9 +17,30 @@ describe('approved SKU photos',()=>{
     expect(primaryMedia(displayMedia(detail,variant))?.id).toBe(red.id);
     expect(liveSnapshot(detail,variant)?.imagePath).toBe(red.path);
   });
-  it('falls back to the model for missing or foreign assignments and deduplicates',()=>{
+  it('falls back to shared model photos for missing or foreign assignments and deduplicates',()=>{
     expect(primaryMedia(displayMedia(detail,sku))?.id).toBe(model.id);
     expect(assignedMedia(detail,{...sku,media:[{...red,path:'/storefront/v1/products/other/media/'+red.id}]})).toEqual([]);
     expect(assignedMedia(detail,{...sku,media:[red,red]})).toHaveLength(1);
+  });
+});
+
+describe('variant gallery isolation',()=>{
+  const redSku={...sku,media:[red,side]};
+  const blueSku={...sku,productId:8,color:'Blue',media:[]};
+  const catalog={...detail,variants:[redSku,blueSku]};
+  it('never shows another SKU’s assigned images as fallback',()=>{
+    expect(displayMedia(catalog,redSku).map(image=>image.id)).toEqual([red.id,side.id]);
+    expect(displayMedia(catalog,blueSku)).toEqual([model]);
+    expect(liveSnapshot(catalog,blueSku)?.imagePath).toBe(model.path);
+  });
+  it('returns no images if every approved photo belongs to another SKU',()=>{
+    const allAssigned={...catalog,media:[red,side]};
+    expect(displayMedia(allAssigned,blueSku)).toEqual([]);
+  });
+  it('allows explicit shared assignments and preserves the intentional model-wide viewer',()=>{
+    const sharedSku={...blueSku,media:[side]};
+    const updated={...catalog,variants:[redSku,sharedSku]};
+    expect(displayMedia(updated,sharedSku)).toEqual([{...side,primary:true}]);
+    expect(displayMedia(updated)).toEqual(detail.media);
   });
 });

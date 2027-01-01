@@ -356,12 +356,13 @@ try{
   console.log(locale+' '+width+' ball technology: selection, keyboard, published data, conceptual illustration and construction photo verified');
   const gallery=page.locator('.premium-product .gallery');
   assert.equal(await gallery.locator('.thumb').count(),2,'unassigned SKU shows shared photos only');
-  const black=page.locator('.premium-product .variant').filter({hasText:'Black'});
+  const black=page.locator('.premium-product .details').getByRole('button',{name:'Black',exact:true});
   await black.click();
   await gallery.locator('.main-image img[src*="000000000011"]').waitFor({state:'visible'});
   assert.match(await gallery.locator('.main-image img').getAttribute('src'),/000000000011/,'selected SKU photo only');
   assert.equal(await gallery.locator('.thumb').count(),0,'no thumbnails from other SKUs');
-  await page.locator('.premium-product .variant').filter({hasText:'White / Red'}).click();
+  // Match the exact purchasable colour, not an unavailable option containing the same text.
+  await page.locator('.premium-product .details').getByRole('button',{name:'White / Red',exact:true}).click();
   await gallery.locator('.thumb').nth(1).click();
   await gallery.locator('.main-image img[src*="000000000012"]').waitFor({state:'visible'});
   assert.match(await gallery.locator('.main-image img').getAttribute('src'),/000000000012/,'unassigned SKU gallery excludes Black photo');

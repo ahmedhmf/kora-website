@@ -222,7 +222,7 @@ try{
   // Click an exposed edge rather than the deliberately overlapped centre.
   const exposed = await rear.evaluate(button=>{
     const rect=button.getBoundingClientRect();
-    for (const x of [.85,.9,.75,.5,.25]) for (const y of [.35,.2,.15,.5]) {
+    for (const x of [.85,.9,.75,.5,.25,.15,.1,.05]) for (const y of [.35,.2,.15,.1,.05,.5,.65]) {
       const px=rect.width*x,py=rect.height*y;
       if (button.contains(document.elementFromPoint(rect.left+px,rect.top+py))) return {x:px,y:py};
     }

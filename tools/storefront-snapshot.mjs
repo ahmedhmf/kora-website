@@ -97,7 +97,7 @@ export async function collectCatalog(get, locale) {
   for(const item of items)products.push(normalizeProduct(await get(origin+'/'+item.slug+'?locale='+locale),item.slug,locale));
   return {items,products};
 }
-export function fixtureSnapshot() {
+export function fixtureSnapshot(withVariantGallery = false) {
   const id='a0b00000-0000-4000-8000-000000000001',slug='seo-test-fixture';
   const base={slug,market:'EG',category:'football',featured:false};
   const retail={currency:'EGP',minorUnitExponent:2,taxInclusive:true};
@@ -106,7 +106,24 @@ export function fixtureSnapshot() {
     const img={id,alt:name,width:1600,height:1200,path:'/storefront/v1/products/'+slug+'/media/'+id};
     return {items:[{...base,name,shortDescription:name,price:{...retail,minAmountMinor:149900,maxAmountMinor:149900},availability:'in_stock',image:img}],products:[{...base,name,shortDescription:name,locale,description:name,seoTitle:name+' | KORA',seoDescription:name,specifications:normalizeSpecifications([{key:'construction',value:locale==='en'?'Fixture thermobonded':'ملحومة حرارياً (اختبار)'}],locale),faqs:normalizeFaqs([{key:'cleaning',answer:locale==='en'?'Fixture care answer':'إجابة عناية تجريبية'}],locale),variants:[{productId:1,gtin:'4006381333931',size:'5',color:null,price:{...retail,amountMinor:149900},availability:'in_stock',maxOrderQuantity:20}],media:[{...img,primary:true}]}]};
   };
-  return {source:'fixture',en:catalog('en'),ar:catalog('ar')};
+  const snapshot={source:'fixture',en:catalog('en'),ar:catalog('ar')};
+  if (withVariantGallery) for (const locale of ['en','ar']) {
+    const product=snapshot[locale].products[0];
+    const main=product.media[0];
+    const photo=n=>{
+      const id='a0b00000-0000-4000-8000-'+String(n).padStart(12,'0');
+      return {...main,id,path:'/storefront/v1/products/'+slug+'/media/'+id,primary:false};
+    };
+    const selected=photo(2), shared=photo(3), side=photo(4);
+    product.media.push(selected,shared,side);
+    const original=product.variants[0];
+    product.variants=[
+      {...original,color:'White',availability:'out_of_stock',maxOrderQuantity:0,media:[main]},
+      {...original,productId:2,color:'Gold',gtin:null,media:[{...selected,primary:true},side]},
+      {...original,productId:3,color:'Blue',gtin:null},
+    ];
+  }
+  return snapshot;
 }
 export async function liveSnapshot(get) {
   const en=await collectCatalog(get,'en'),ar=await collectCatalog(get,'ar');
@@ -126,7 +143,7 @@ async function request(url) {
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const mode=process.argv[2];assert.ok(['--live','--fixture'].includes(mode),'Use --live or --fixture');
-  const data=mode==='--live'?await liveSnapshot(request):fixtureSnapshot();
+  const data=mode==='--live'?await liveSnapshot(request):fixtureSnapshot(true);
   writeFileSync(snapshotFile,JSON.stringify(data,null,2)+'\n');
   console.log('Storefront snapshot: '+data.source+'; '+data.en.products.length+' bilingual product(s)');
 }

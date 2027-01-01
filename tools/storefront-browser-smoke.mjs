@@ -211,6 +211,10 @@ try{
    return [...document.querySelectorAll('.variants-trigger')].every(button=>button.getBoundingClientRect().bottom<=controls.top);
   });
   assert.ok(noPitchOverlap,'lineup actions must stay above pagination');
+  const frontBall=page.locator('.pitch-ball[data-variant-id="10"] app-store-media');
+  await frontBall.locator('img.rotation-poster').waitFor({state:'visible'});
+  assert.match(await frontBall.locator('img').getAttribute('src'),/000000000110\/poster$/,'front ball uses actual first variant');
+  assert.equal(await page.locator('.rear-ball[data-variant-id="10"]').count(),0,'front variant is not duplicated as rear ball');
   const rear = page.locator('.rear-ball[data-variant-id="11"]');
   await rear.waitFor({state:'visible'});
   assert.match(await rear.locator('img').getAttribute('src'),/000000000111\/poster$/,'main pitch uses assigned variant rotation poster');
@@ -218,7 +222,7 @@ try{
   // Click an exposed edge rather than the deliberately overlapped centre.
   const exposed = await rear.evaluate(button=>{
     const rect=button.getBoundingClientRect();
-    for (const x of [.85,.9,.75,.5,.25]) for (const y of [.35,.2,.15,.5]) {
+    for (const x of [.85,.9,.75,.5,.25,.15,.1,.05]) for (const y of [.35,.2,.15,.1,.05,.5,.65]) {
       const px=rect.width*x,py=rect.height*y;
       if (button.contains(document.elementFromPoint(rect.left+px,rect.top+py))) return {x:px,y:py};
     }
@@ -234,7 +238,11 @@ try{
   await page.locator('.variant-ball[data-variant-id="10"]').waitFor({state:'visible'});
   assert.equal(await page.locator('.variant-ball').count(),3);
   assert.match(await page.locator('.variant-ball[data-variant-id="11"] img').getAttribute('src'),/000000000111\/poster$/,'assigned variant rotation poster');
-  assert.match(await page.locator('.variant-ball[data-variant-id="10"] img').getAttribute('src'),/000000000010/,'model photo fallback');
+  assert.match(await page.locator('.variant-ball[data-variant-id="10"] img').getAttribute('src'),/000000000110\/poster$/,'first SKU uses its own rotation');
+  const staticBall=page.locator('.variant-ball[data-variant-id="12"] app-store-media');
+  assert.match(await staticBall.locator('img').getAttribute('src'),/000000000010/,'static photo fallback for SKU without GIF');
+  await staticBall.hover({force:true});
+  assert.equal(await staticBall.locator('canvas').count(),0,'static SKU has no animation canvas');
   assert.equal(await page.locator('.variant-ball[data-variant-id="12"]').isDisabled(),true);
   await page.locator('.lineup-next').click();
   await page.locator('.variant-ball[data-variant-id="14"]').waitFor({state:'visible'});

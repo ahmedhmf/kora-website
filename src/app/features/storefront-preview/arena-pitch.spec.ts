@@ -1,0 +1,28 @@
+import { ballLayer, ballLayers } from './arena-pitch';
+import { BallRotation, ProductDetail, ProductMedia, ProductSummary, ProductVariant } from '../storefront/storefront.models';
+
+const money={currency:'EGP',minorUnitExponent:2,taxInclusive:true} as const;
+const photo=(id:string,primary=false):ProductMedia=>({id,primary,path:'/storefront/v1/products/ball/media/'+id,alt:id});
+const rotation=(id:string):BallRotation=>({id,path:'/storefront/v1/products/ball/rotation/'+id,width:64,height:64,columns:2,delays:[100,200]});
+const model=photo('model',true),whitePhoto=photo('white'),goldPhoto=photo('gold');
+const white:ProductVariant={productId:1,size:'5',color:'White',price:{...money,amountMinor:100},availability:'in_stock',media:[whitePhoto]};
+const gold:ProductVariant={...white,productId:2,color:'Gold',media:[goldPhoto],rotation:rotation('gold')};
+const blue:ProductVariant={...white,productId:3,color:'Blue',media:[]};
+const item:ProductSummary={slug:'ball',market:'EG',category:'football',featured:false,name:'Ball',shortDescription:'',price:{...money,minAmountMinor:100,maxAmountMinor:100},availability:'in_stock',image:whitePhoto,rotation:rotation('legacy')};
+const detail:ProductDetail={...item,locale:'en',description:'',seoTitle:'',seoDescription:'',media:[model,whitePhoto,goldPhoto],variants:[white,gold,blue]};
+describe('Arena exact variant ball rendering',()=>{
+  it('keeps the first SKU static when another SKU or legacy model has a GIF',()=>{
+    const front=ballLayer(item,detail,white);
+    expect(front.image.id).toBe('white');expect(front.rotation).toBeUndefined();
+    const rear=ballLayers(item,detail);
+    expect(rear.map(x=>x.variants[0].productId)).toEqual([2,3]);
+    expect(rear[0].rotation?.id).toBe('gold');
+    expect(rear[1].rotation).toBeUndefined();expect(rear[1].image.id).toBe('model');
+  });
+  it('uses the exact first SKU animation without duplicating it in the rear lineup',()=>{
+    const first={...white,rotation:rotation('white')},updated={...detail,variants:[first,gold]};
+    expect(ballLayer(item,updated,first).rotation?.id).toBe('white');
+    expect(ballLayers(item,updated).map(x=>x.variants[0].productId)).toEqual([2]);
+    expect(ballLayer(item,undefined).rotation).toBeUndefined();
+  });
+});

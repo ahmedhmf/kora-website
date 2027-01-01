@@ -87,13 +87,13 @@ describe('P5 shopping drawer',()=>{
     const harness=await RouterTestingHarness.create('/shop-preview');
     http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[summary],nextCursor:null});harness.detectChanges();
     const rearImage={...image,id:image.id.slice(0,-1)+'2',path:image.path.slice(0,-1)+'2',primary:false};
-    const assigned={...detail,media:[...detail.media,rearImage],variants:[{...detail.variants[0],media:[{...rearImage,primary:true}]},detail.variants[1]]};
+    const assigned={...detail,media:[...detail.media,rearImage],variants:[detail.variants[0],{...detail.variants[1],availability:'in_stock',maxOrderQuantity:2,media:[{...rearImage,primary:true}]}]};
     http.expectOne(api+'/test-ball?locale=en').flush(assigned);harness.detectChanges();
     const root=harness.routeNativeElement!;
-    root.querySelector<HTMLButtonElement>('.rear-ball[data-variant-id="1"]')!.click();harness.detectChanges();
+    root.querySelector<HTMLButtonElement>('.rear-ball[data-variant-id="2"]')!.click();harness.detectChanges();
     expect(root.querySelector('.variant-ball')).toBeNull();
     http.expectOne(api+'/test-ball?locale=en').flush(assigned);harness.detectChanges();
-    expect(root.querySelector<HTMLSelectElement>('dialog.shopping-drawer select')?.value).toBe('1');
+    expect(root.querySelector<HTMLSelectElement>('dialog.shopping-drawer select')?.value).toBe('2');
     expect(root.querySelector<HTMLButtonElement>('dialog.shopping-drawer .quick-add')?.disabled).toBe(false);
     root.querySelector<HTMLButtonElement>('dialog.shopping-drawer .close')!.click();harness.detectChanges();
   });

@@ -3,25 +3,49 @@ import { RouterLink } from '@angular/router';
 import { StorefrontMedia } from '../storefront/storefront-media';
 import { BallRotation, CatalogImage, ProductDetail, ProductSummary, ProductVariant, StoreLocale } from '../storefront/storefront.models';
 import { formatEgp, formatRange } from '../storefront/storefront-format';
-import { assignedMedia, primaryMedia } from '../storefront/storefront-variant-media';
+import { assignedMedia, displayMedia, primaryMedia } from '../storefront/storefront-variant-media';
 import { orderableQuantity } from '../storefront/storefront-cart';
 import { drawPitch } from './pitch-camera';
 
 interface BallLayer {
   key:string;
-  image: CatalogImage;
+  image: CatalogImage | null;
   rotation?:BallRotation;
   variants: ProductVariant[];
 }
 
-// The first selected SKU is the front ball. Every rear ball is an exact SKU,
-// never a model-level animation or a rotation borrowed from another colour.
+// A layer uses the exact representative SKU's media, never another colour's GIF.
 export function ballLayer(item:ProductSummary,detail:ProductDetail|undefined|null,variant?:ProductVariant):BallLayer {
-  const image=primaryMedia(assignedMedia(detail,variant))??primaryMedia(detail?.media??[])??item.image;
+  const image=variant && detail
+    ? primaryMedia(displayMedia(detail,variant)) ?? null
+    : primaryMedia(detail?.media??[]) ?? item.image;
   return {key:variant?String(variant.productId):item.slug,image,rotation:variant?.rotation,variants:variant?[variant]:[]};
 }
+const colourKey = (variant: ProductVariant) => variant.color?.trim().toLowerCase() || '';
+
+// Sizes and other non-colour options remain purchasable SKUs, not separate balls.
+// Unspecified colours do not create an additional visual when named colours exist.
+export function modelBallLayers(item: ProductSummary, detail?: ProductDetail): BallLayer[] {
+  const variants = detail?.variants ?? [];
+  if (!variants.length) return [ballLayer(item,detail)];
+  const groups = new Map<string,ProductVariant[]>();
+  for (const variant of variants) {
+    const key = colourKey(variant);
+    if (!key) continue;
+    const group = groups.get(key) ?? [];
+    group.push(variant);
+    groups.set(key,group);
+  }
+  if (!groups.size) groups.set('',variants);
+  return [...groups.entries()].map(([key,group]) => {
+    // Prefer a SKU with its own media within this colour; preserve API order otherwise.
+    const representative = group.find(v => v.rotation || assignedMedia(detail,v).length) ?? group[0];
+    const layer = ballLayer(item,detail,representative);
+    return {...layer,key:key || item.slug,variants:[representative,...group.filter(v=>v!==representative)]};
+  });
+}
 export function ballLayers(item: ProductSummary, detail?: ProductDetail): BallLayer[] {
-  return (detail?.variants??[]).slice(1,4).map(variant=>ballLayer(item,detail,variant));
+  return modelBallLayers(item,detail).slice(1);
 }
 
 // Count distinct shopper-facing options, not SKU combinations or stock units.
@@ -51,8 +75,9 @@ export class ArenaPitch {
   readonly locale = input.required<StoreLocale>();
   readonly arena = input.required<ProductSummary[]>();
   readonly lineupDetails = input<ReadonlyMap<string,ProductDetail>>(new Map());
-  protected readonly front = computed(() => new Map(this.arena().map(item => {const detail=this.lineupDetails().get(item.slug);return [item.slug,ballLayer(item,detail,detail?.variants[0])];})));
-  protected readonly layers = computed(() => new Map(this.arena().map(item => [item.slug,ballLayers(item,this.lineupDetails().get(item.slug))])));
+  private readonly colourLayers = computed(() => new Map(this.arena().map(item => [item.slug,modelBallLayers(item,this.lineupDetails().get(item.slug))])));
+  protected readonly front = computed(() => new Map([...this.colourLayers()].map(([slug,layers]) => [slug,layers[0]])));
+  protected readonly layers = computed(() => new Map([...this.colourLayers()].map(([slug,layers]) => [slug,layers.slice(1)])));
   readonly variantItem = input<ProductSummary | null>(null);
   readonly variantDetail = input<ProductDetail | null>(null);
   readonly variants = input<ProductVariant[]>([]);
@@ -63,7 +88,7 @@ export class ArenaPitch {
   readonly variantShop = output<ProductVariant>();
   readonly layerShop = output<{item:ProductSummary;variant:ProductVariant}>();
   protected layerLabel(item: ProductSummary, layer: BallLayer): string {
-    return item.name + ' · ' + layer.variants.map(variant => this.variantLabel(variant)).join(' / ') +
+    return item.name + ' · ' + (layer.variants.length === 1 ? this.variantLabel(layer.variants[0]) : layer.variants[0]?.color || this.t('Standard','قياسي')) +
       ' · ' + (layer.variants.length === 1 && this.canShop(layer.variants[0]) ? this.t('Quick shop','تسوق سريع') : this.t('Show variants','اعرض الخيارات'));
   }
   protected selectLayer(item: ProductSummary, layer: BallLayer): void {

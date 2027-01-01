@@ -215,6 +215,10 @@ try{
   await frontBall.locator('img.rotation-poster').waitFor({state:'visible'});
   assert.match(await frontBall.locator('img').getAttribute('src'),/000000000110\/poster$/,'front ball uses actual first variant');
   assert.equal(await page.locator('.rear-ball[data-variant-id="10"]').count(),0,'front variant is not duplicated as rear ball');
+  const colourCluster=page.locator('.model-cluster:has(.pitch-ball[data-variant-id="10"])');
+  assert.equal(await colourCluster.locator('.rear-ball').count(),2,'three distinct colours, not five SKUs');
+  assert.deepEqual((await colourCluster.locator('[data-colour]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-colour')))).sort(),['Black','Blue','White / Red']);
+
   const rear = page.locator('.rear-ball[data-variant-id="11"]');
   await rear.waitFor({state:'visible'});
   assert.match(await rear.locator('img').getAttribute('src'),/000000000111\/poster$/,'main pitch uses assigned variant rotation poster');

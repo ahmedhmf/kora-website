@@ -1,4 +1,4 @@
-import { ballLayer, ballLayers, variantOptionsLabel } from './arena-pitch';
+import { ballLayer, ballLayers, modelBallLayers, variantOptionsLabel } from './arena-pitch';
 import { BallRotation, ProductDetail, ProductMedia, ProductSummary, ProductVariant } from '../storefront/storefront.models';
 
 const money={currency:'EGP',minorUnitExponent:2,taxInclusive:true} as const;
@@ -13,11 +13,11 @@ const detail:ProductDetail={...item,locale:'en',description:'',seoTitle:'',seoDe
 describe('Arena exact variant ball rendering',()=>{
   it('keeps the first SKU static when another SKU or legacy model has a GIF',()=>{
     const front=ballLayer(item,detail,white);
-    expect(front.image.id).toBe('white');expect(front.rotation).toBeUndefined();
+    expect(front.image?.id).toBe('white');expect(front.rotation).toBeUndefined();
     const rear=ballLayers(item,detail);
     expect(rear.map(x=>x.variants[0].productId)).toEqual([2,3]);
     expect(rear[0].rotation?.id).toBe('gold');
-    expect(rear[1].rotation).toBeUndefined();expect(rear[1].image.id).toBe('model');
+    expect(rear[1].rotation).toBeUndefined();expect(rear[1].image?.id).toBe('model');
   });
   it('uses the exact first SKU animation without duplicating it in the rear lineup',()=>{
     const first={...white,rotation:rotation('white')},updated={...detail,variants:[first,gold]};
@@ -39,5 +39,38 @@ describe('Arena variant option counts',()=>{
     expect(variantOptionsLabel([{...white,color:null}],'en')).toBe('1 size');
     expect(variantOptionsLabel([{...white,size:null,color:'  '}],'en')).toBe('');
     expect(variantOptionsLabel([],'en')).toBe('');
+  });
+});
+
+describe('Arena colour-only model lineup',()=>{
+  it('shows one ball per distinct colour, not per size or SKU',()=>{
+    const options=[white,{...white,productId:4,size:'4',color:' WHITE '},gold,
+      {...gold,productId:5,size:'4',availability:'out_of_stock' as const},blue];
+    const layers=modelBallLayers(item,{...detail,variants:options});
+    expect(layers.map(x=>x.key)).toEqual(['white','gold','blue']);
+    expect(layers.map(x=>x.variants.map(v=>v.productId))).toEqual([[1,4],[2,5],[3]]);
+    expect(layers[1].rotation?.id).toBe('gold');
+  });
+  it('shows only one ball for size-only variants or a single colour',()=>{
+    const sizes=[{...white,color:null},{...white,productId:4,size:'4',color:' '}];
+    expect(modelBallLayers(item,{...detail,variants:sizes})).toHaveLength(1);
+    expect(ballLayers(item,{...detail,variants:sizes})).toEqual([]);
+    expect(modelBallLayers(item,{...detail,variants:[white,{...white,productId:4,size:'4'}]})).toHaveLength(1);
+  });
+  it('keeps every named colour including unavailable choices and does not add an unspecified colour',()=>{
+    const variants=[white,gold,blue,...['Pink','Green','Orange'].map((color,i)=>({...blue,productId:10+i,color,availability:'out_of_stock' as const})),
+      {...blue,productId:20,color:null}];
+    const layers=modelBallLayers(item,{...detail,variants});
+    expect(layers.map(x=>x.key)).toEqual(['white','gold','blue','pink','green','orange']);
+    expect(layers[3].variants[0].availability).toBe('out_of_stock');
+  });
+  it('uses the representative SKU with its own media and never another colour’s assigned photo',()=>{
+    const unillustrated={...gold,productId:6,media:[],rotation:undefined};
+    const updated={...detail,media:[whitePhoto,goldPhoto],variants:[white,unillustrated,gold,blue]};
+    const layers=modelBallLayers(item,updated);
+    expect(layers[1].variants[0].productId).toBe(gold.productId);
+    expect(layers[1].image?.id).toBe('gold');
+    expect(layers[2].image).toBeNull();
+    expect(layers[2].rotation).toBeUndefined();
   });
 });

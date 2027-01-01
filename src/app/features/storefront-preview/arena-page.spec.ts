@@ -92,7 +92,7 @@ describe('parallel KORA Arena preview', () => {
     expect(root.querySelectorAll('.pitch-ball')).toHaveLength(3);
     expect(root.querySelector('.pitch-ball')?.getAttribute('href')).toBe('/shop-preview/ball-0');
   });
-  it('layers exact variants even when photos are shared, keeps all choices accessible and cancels stale preview requests', async () => {
+  it('layers all distinct colours even when photos are shared, keeps all choices accessible and cancels stale preview requests', async () => {
     const harness = await RouterTestingHarness.create('/shop-preview');
     http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[item],nextCursor:null});
     harness.detectChanges();
@@ -105,7 +105,7 @@ describe('parallel KORA Arena preview', () => {
     http.expectOne(api+'/test-ball?locale=en').flush(detail);
     harness.detectChanges();
     const root=harness.routeNativeElement!;
-    expect(root.querySelectorAll('.rear-ball')).toHaveLength(3);
+    expect(root.querySelectorAll('.rear-ball')).toHaveLength(4);
     expect(root.querySelector('.variants-trigger')?.textContent).toContain('5 colours · 1 size');
     expect(root.querySelector('.rear-ball')?.getAttribute('aria-label')).toContain('Colour 1');
     expect(root.querySelector('.rear-ball[data-variant-id="12"]')?.getAttribute('aria-label')).toContain('Colour 2');
@@ -119,7 +119,7 @@ describe('parallel KORA Arena preview', () => {
     expect(root.querySelectorAll('.variant-ball')).toHaveLength(3);
     root.querySelector<HTMLButtonElement>('.variant-back')!.click();
     harness.detectChanges();
-    expect(root.querySelectorAll('.rear-ball')).toHaveLength(3);
+    expect(root.querySelectorAll('.rear-ball')).toHaveLength(4);
     root.querySelector<HTMLButtonElement>('.category-nav button:nth-child(2)')!.click();
     harness.detectChanges();
     http.expectOne(api+'?locale=en&category=football&limit=12').flush({market:'EG',locale:'en',items:[item],nextCursor:null});
@@ -130,6 +130,25 @@ describe('parallel KORA Arena preview', () => {
     expect(pending.cancelled).toBe(true);
     http.expectOne(api+'?locale=en&category=handball&limit=12').flush({market:'EG',locale:'en',items:[],nextCursor:null});
     harness.detectChanges();
+  });
+  it('shows only one home-pitch ball for different sizes and retains all SKU choices',async()=>{
+    const harness=await RouterTestingHarness.create('/shop-preview');
+    http.expectOne(api+'?locale=en&limit=12').flush({market:'EG',locale:'en',items:[item],nextCursor:null});
+    harness.detectChanges();
+    const variants: ProductDetail['variants'] = ['3','4','5'].map((size,i)=>({
+      productId:i+10,size,color:null,price:{currency:'EGP',minorUnitExponent:2,taxInclusive:true,amountMinor:100000},
+      availability:'in_stock',maxOrderQuantity:2,
+    }));
+    const detail={...item,locale:'en',variants,media:[{...item.image,primary:true}]};
+    http.expectOne(api+'/test-ball?locale=en').flush(detail);
+    harness.detectChanges();
+    const root=harness.routeNativeElement!;
+    expect(root.querySelectorAll('.pitch-ball')).toHaveLength(1);
+    expect(root.querySelectorAll('.rear-ball')).toHaveLength(0);
+    expect(root.querySelector('.variants-trigger')?.textContent).toContain('3 sizes');
+    root.querySelector<HTMLButtonElement>('.variants-trigger')!.click();harness.detectChanges();
+    http.expectOne(api+'/test-ball?locale=en').flush(detail);harness.detectChanges();
+    expect(root.querySelectorAll('.variant-ball')).toHaveLength(3);
   });
   it('shows every exact SKU on the pitch, keeps unavailable options visible and returns to the product lineup', async () => {
     const harness = await RouterTestingHarness.create('/shop-preview');

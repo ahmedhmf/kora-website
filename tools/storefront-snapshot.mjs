@@ -23,10 +23,18 @@ function image(p, slug) {
     typeof p.height==='number' && Number.isInteger(p.height) && p.height>=64 && p.height<=2400 ? {width:p.width,height:p.height} : {};
   return { id:p.id, alt:str(p.alt,1000), path:p.path, ...dimensions };
 }
+function rotation(r,slug) {
+  if(!r||typeof r.id!=='string'||! /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(r.id)||r.path!== '/storefront/v1/products/'+slug+'/rotation/'+r.id)return {};
+  const {width,height,columns,delays}=r;
+  if(!Number.isInteger(width)||width<64||width>384||!Number.isInteger(height)||height<64||height>384||
+    !Array.isArray(delays)||delays.length<2||delays.length>180||!delays.every(d=>Number.isInteger(d)&&d>=20&&d<=10000)||
+    !Number.isInteger(columns)||columns<1||columns>delays.length||width*columns>2880||height*Math.ceil(delays.length/columns)>2880)return {};
+  return {rotation:{id:r.id,path:r.path,width,height,columns,delays}};
+}
 export function normalizeSummary(p) {
   const minimum=minor(p.price.minAmountMinor), maximum=minor(p.price.maxAmountMinor);
   assert.ok(minimum<=maximum);
-  return {...listing(p),price:{...price(p.price),minAmountMinor:minimum,maxAmountMinor:maximum},availability:availability(p.availability),image:image(p.image,p.slug)};
+  return {...listing(p),...rotation(p.rotation,p.slug),price:{...price(p.price),minAmountMinor:minimum,maxAmountMinor:maximum},availability:availability(p.availability),image:image(p.image,p.slug)};
 }
 const specificationLabels=JSON.parse(readFileSync(new URL('../src/app/features/storefront/public-specification-labels.json',import.meta.url),'utf8'));
 // Ignore absent, invalid or unknown optional specs without blocking a release.
@@ -63,12 +71,12 @@ export function normalizeProduct(p,slug,locale) {
       const match=media.find(m=>m.id===reference?.id && m.path===reference?.path);
       if (match&&!assigned.some(m=>m.id===match.id)) assigned.push({...match,primary:assigned.length===0});
     }
-    return {productId:minor(v.productId),gtin:typeof v.gtin==='string' && /^[0-9]{8,14}$/.test(v.gtin) ? v.gtin : null,size:v.size===null?null:str(v.size,200),color:v.color===null?null:str(v.color,200),price:{...price(v.price),amountMinor:minor(v.price.amountMinor)},availability:availability(v.availability),...(Number.isInteger(v.maxOrderQuantity)&&v.maxOrderQuantity>=0&&v.maxOrderQuantity<=20?{maxOrderQuantity:v.maxOrderQuantity}:{}),...(assigned.length?{media:assigned}:{})};
+    return {...rotation(v.rotation,slug),productId:minor(v.productId),gtin:typeof v.gtin==='string' && /^[0-9]{8,14}$/.test(v.gtin) ? v.gtin : null,size:v.size===null?null:str(v.size,200),color:v.color===null?null:str(v.color,200),price:{...price(v.price),amountMinor:minor(v.price.amountMinor)},availability:availability(v.availability),...(Number.isInteger(v.maxOrderQuantity)&&v.maxOrderQuantity>=0&&v.maxOrderQuantity<=20?{maxOrderQuantity:v.maxOrderQuantity}:{}),...(assigned.length?{media:assigned}:{})};
   });
   assert.equal(new Set(variants.map(v=>v.productId)).size,variants.length);
   const specifications=normalizeSpecifications(p.specifications,locale);
   const faqs=normalizeFaqs(p.faqs,locale);
-  return {...listing(p),locale,description:str(p.description,100000),seoTitle:str(p.seoTitle,1000),seoDescription:str(p.seoDescription,10000),...(specifications.length?{specifications}:{}),...(faqs.length?{faqs}:{}),variants,media};
+  return {...listing(p),...rotation(p.rotation,slug),locale,description:str(p.description,100000),seoTitle:str(p.seoTitle,1000),seoDescription:str(p.seoDescription,10000),...(specifications.length?{specifications}:{}),...(faqs.length?{faqs}:{}),variants,media};
 }
 
 export async function collectCatalog(get, locale) {

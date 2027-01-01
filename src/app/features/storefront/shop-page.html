@@ -80,7 +80,7 @@
           [queryParams]="filterParams(category(), featured())"
         >
           <div class="product-image">
-            <app-store-media [path]="item.image.path" [alt]="item.image.alt || item.name" [width]="item.image.width" [height]="item.image.height" sizes="(max-width: 700px) 50vw, (max-width: 1050px) 33vw, 25vw" />
+            <app-store-media [rotation]="item.rotation" [path]="item.image.path" [alt]="item.image.alt || item.name" [width]="item.image.width" [height]="item.image.height" sizes="(max-width: 700px) 50vw, (max-width: 1050px) 33vw, 25vw" />
             @if (item.featured) {
               <span class="featured-label">{{ lang.pick('Featured', 'مميز') }}</span>
             }

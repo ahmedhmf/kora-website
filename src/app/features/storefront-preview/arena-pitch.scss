@@ -69,12 +69,7 @@
 .ball-caption strong {font-size:clamp(.85rem,1.4vw,1.2rem);overflow-wrap:anywhere;}
 .ball-caption small {color:#dae4d9;font-size:clamp(.72rem,1vw,.88rem);white-space:normal;}
 .stage[dir='rtl'] .ball-caption {direction:rtl;}
-.pitch-ball:is(:hover,:focus-visible) .ball-media app-store-media {animation:ball-roll .85s cubic-bezier(.2,.7,.25,1) both;}
-@keyframes ball-roll {
-  0% {transform:translateY(0) rotate(0);}
-  45% {transform:translateY(-13px) rotate(180deg);}
-  100% {transform:translateY(-7px) rotate(360deg);}
-}
+
 .stage-message {position:absolute;inset:45% 0 0;display:grid;place-content:center;text-align:center;padding:1rem;color:var(--arena-paper);font-weight:600;text-shadow:0 2px 12px #000;}
 .pitch-ball:focus-visible,.variants-trigger:focus-visible {outline:2px solid #fff;outline-offset:3px;}
 .variants-trigger {display:flex;align-items:center;justify-content:center;gap:.35rem;min-height:44px;padding:.35rem .7rem;border:1px solid #e4eee280;background:#081411ed;color:#fff;border-radius:3px;font-size:.83rem;font-weight:600;white-space:nowrap;max-width:100%;}
@@ -134,7 +129,6 @@
 .rear-media {display:block;width:100%;height:100%;filter:drop-shadow(0 8px 7px #06120d95);}
 .rear-ball:is(:hover,:focus-visible) {z-index:3;filter:brightness(1.08);}
 .rear-ball:focus-visible {outline:2px solid #fff;outline-offset:3px;}
-.rear-ball:is(:hover,:focus-visible) app-store-media {animation:ball-roll .85s cubic-bezier(.2,.7,.25,1) both;}
 @media(max-width:640px) {
   .has-layers .pitch-ball .ball-media {width:76%;}
   .rear-ball {width:62%;}

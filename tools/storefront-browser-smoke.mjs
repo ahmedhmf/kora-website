@@ -83,6 +83,21 @@ try{
   await page.locator('a[href="'+shop+'/fixture-1"]').first().waitFor({state:'visible'});
   await page.locator('app-merchandising .offer').first().waitFor({state:'visible'});
   await assertLayout(page,locale+' '+width+' shop');
+  const ballMedia=page.locator('.product[href="'+shop+'/fixture-1"] app-store-media');
+  await ballMedia.locator('img.rotation-poster').waitFor({state:'visible'});
+  assert.match(await ballMedia.locator('img').getAttribute('src'),/000000000110\/poster$/);
+  await ballMedia.hover();
+  const canvas=ballMedia.locator('canvas[data-frame]');
+  await canvas.waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.querySelector('.product app-store-media canvas[data-frame]')?.dataset.frame!=='0');
+  await page.mouse.move(0,0);
+  const frozen=await canvas.getAttribute('data-frame');
+  await page.waitForTimeout(500);
+  assert.equal(await canvas.getAttribute('data-frame'),frozen,'mouse leave freezes the displayed frame');
+  await ballMedia.hover();
+  await page.waitForFunction(previous=>document.querySelector('.product app-store-media canvas[data-frame]')?.dataset.frame!==previous,frozen);
+  await page.mouse.move(0,0);
+  console.log(locale+' '+width+' rotation pauses and resumes');
   await page.locator('a[href="'+shop+'/fixture-1"]').first().click();
   await page.locator('app-product-page .detail-grid').waitFor({state:'visible'});
   assert.equal(await page.locator('app-ball-technology').count(),0,'classic PDP unchanged');
@@ -198,7 +213,7 @@ try{
   assert.ok(noPitchOverlap,'lineup actions must stay above pagination');
   const rear = page.locator('.rear-ball[data-variant-id="11"]');
   await rear.waitFor({state:'visible'});
-  assert.match(await rear.locator('img').getAttribute('src'),/000000000011/,'main pitch uses assigned variant photo');
+  assert.match(await rear.locator('img').getAttribute('src'),/000000000111\/poster$/,'main pitch uses assigned variant rotation poster');
   assert.match(await page.locator('.variants-trigger[data-slug="fixture-1"]').textContent(),/\((5|٥)\)/,'complete SKU count');
   // Click an exposed edge rather than the deliberately overlapped centre.
   const exposed = await rear.evaluate(button=>{
@@ -218,7 +233,7 @@ try{
   await page.locator('.variants-trigger[data-slug="fixture-1"]').click();
   await page.locator('.variant-ball[data-variant-id="10"]').waitFor({state:'visible'});
   assert.equal(await page.locator('.variant-ball').count(),3);
-  assert.match(await page.locator('.variant-ball[data-variant-id="11"] img').getAttribute('src'),/000000000011/,'assigned variant picture');
+  assert.match(await page.locator('.variant-ball[data-variant-id="11"] img').getAttribute('src'),/000000000111\/poster$/,'assigned variant rotation poster');
   assert.match(await page.locator('.variant-ball[data-variant-id="10"] img').getAttribute('src'),/000000000010/,'model photo fallback');
   assert.equal(await page.locator('.variant-ball[data-variant-id="12"]').isDisabled(),true);
   await page.locator('.lineup-next').click();
